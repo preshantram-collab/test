@@ -432,6 +432,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #lnTick .ev .t{font-family:'Barlow Condensed',sans-serif;font-weight:600;color:var(--mute);font-size:15px}
 #lnTick .ev .i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
 #lnTick .ev+.ev{border-top:1px solid var(--line)}
+#lnTick .badge{font-size:12px;padding:1px 6px;line-height:1.3;vertical-align:1px}
 #lnTick .ev>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @keyframes evIn{from{transform:translateY(-14px);opacity:0}}
 .toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 8px);display:grid;gap:9px;justify-items:center;z-index:40;pointer-events:none;padding:0 8px}
@@ -593,7 +594,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1701,7 +1702,7 @@ async function loadLine(){
   finally{LN.busy=false}
 }
 function demoLine(){
-  if(!LE.list.length){const t=Date.now();[['dep','7277','Dordrecht',-60,'Geldermalsen',-1],['arr','7280','Gorinchem',0,'Dordrecht',3],['dep','7273','Hardinxveld-Giessendam',120,'Geldermalsen',2],['arr','7284','Leerdam',0,'Dordrecht',0]].forEach(([k,nr,stn,dl,dir,m],i)=>LE.list.unshift({k,nr,stn,dl:m,dir,t:t-(8-i*2)*60000}))}
+
   const tr=[{nr:S.train,j:S.stops}];for(const k in S.cross)for(const d of S.cross[k])if(d.j)tr.push({nr:d.nr,j:d.j});
   const sh=(j,ms)=>j.map(s=>({...s,pa:s.pa&&s.pa+ms,aa:s.aa&&s.aa+ms,pd:s.pd&&s.pd+ms,ad:s.ad&&s.ad+ms}));
   tr.push({nr:String(+S.train+4),j:sh(S.stops,30*60000).map(s=>({...s,aa:s.aa&&s.aa-60000,ad:s.ad&&s.ad-60000}))});
@@ -1710,23 +1711,26 @@ function demoLine(){
   const u={};LN.trains=tr.filter(t=>!u[t.nr]&&(u[t.nr]=1));LN.t=Date.now();$('lnNote').textContent='Voorbeelddata — met je server of NS-sleutel zie je hier de echte treinen';
 }
 // ---- gebeurtenissen op de lijn: aankomst / vertrek per station + meldingen ----
-const LE={prev:{},list:[],init:false};
-try{LE.list=JSON.parse(sessionStorage.getItem('tl_lnev')||'[]')}catch(e){}
-function lnEv(o){LE.list.unshift({t:o.t||Date.now(),...o});LE.list=LE.list.slice(0,60);try{sessionStorage.setItem('tl_lnev',JSON.stringify(LE.list))}catch(e){};renderTick(true)}
-function lnEvents(now){
-  for(const t of LN.trains){const x=status(now,t.j);if(!x)continue;const key=x.k+':'+x.i,p=LE.prev[t.nr];LE.prev[t.nr]=key;
-    if(!LE.init||!p||p===key)continue;const [pk,pi]=p.split(':'),st=t.j[+pi];
-    if((x.k==='dwell'||x.k==='end')&&pk==='ride'){const s=t.j[x.i];lnEv({k:'arr',nr:t.nr,stn:s.name,t:s.aa??now,dl:dMin(s.aa,s.pa),dir:t.j.at(-1).name})}
-    else if(x.k==='ride'&&(pk==='dwell'||pk==='wait')&&st){lnEv({k:'dep',nr:t.nr,stn:st.name,t:st.ad??now,dl:dMin(st.ad,st.pd),dir:t.j.at(-1).name})}}
-  LE.init=LN.trains.length>0;
+const LE={list:[],keys:new Set(),init:false};
+try{LE.list=JSON.parse(localStorage.getItem('tl_lnev')||'[]').filter(e=>Date.now()-e.t<6*3600e3);LE.list.forEach(e=>e.key&&LE.keys.add(e.key))}catch(e){}
+const lnSave=()=>{try{localStorage.setItem('tl_lnev',JSON.stringify(LE.list.slice(0,120)))}catch(e){}};
+function lnEv(o){if(o.key&&LE.keys.has(o.key))return false;if(o.key)LE.keys.add(o.key);o.fresh=LE.init;LE.list.push({t:o.t||Date.now(),...o});return true}
+// alle aankomsten en vertrekken op de lijn uit de NS-ritdata (ook wat al gebeurd was voordat je de app opende)
+function lnEvents(now){let add=false;
+  for(const t of [...LN.trains,{nr:String(S.train),j:S.stops}]){const j=t.j||[];if(!j.length)continue;const dest=j.at(-1).name,org=j[0].name;
+    j.forEach((s,i)=>{
+      if(i>0&&s.aa!=null&&s.aa<=now&&now-s.aa<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|a`,k:'arr',nr:t.nr,stn:s.name,t:s.aa,dl:dMin(s.aa,s.pa),dir:dest,end:i===j.length-1})||add;
+      if(i<j.length-1&&s.ad!=null&&s.ad<=now&&now-s.ad<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|d`,k:'dep',nr:t.nr,stn:s.name,t:s.ad,dl:dMin(s.ad,s.pd),dir:dest,start:i===0,org})||add})}
+  if(add){LE.list.sort((a,b)=>b.t-a.t||(a.k==='dep')-(b.k==='dep'));LE.list=LE.list.filter(e=>now-e.t<6*3600e3).slice(0,120);lnSave();renderTick(true)}
+  LE.init=LE.init||LN.trains.length>0;
 }
 function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
   const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
   const row=e=>{const me=e.nr===String(S.train);
     if(e.k==='msg')return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.color||'#3a4048'}">${esc(e.icon||'i')}</span><span><b>${esc(e.title)}</b>${e.body?` <span class="k">${esc(e.body)}</span>`:''}</span></div>`;
-    return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.k==='arr'?'#2f6fd6':'#1f9d55'}">${e.k==='arr'?'↓':'↑'}</span><span><b${me?' style="color:#ff5a6a"':''}>${esc(e.nr)}</b> ${e.k==='arr'?'aangekomen in':'vertrokken uit'} <b>${esc(short(e.stn))}</b> ${e.dl?badge(e.dl):'<span class="k">op tijd</span>'} <span class="k">→ ${esc(short(e.dir))}</span></span></div>`};
+    return`<div class="ev"${e.fresh?'':' style="animation:none"'}><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.k==='arr'?'#2f6fd6':'#1f9d55'}">${e.k==='arr'?'↓':'↑'}</span><span><b${me?' style="color:#ff5a6a"':''}>${esc(e.nr)}</b> ${e.k==='arr'?(e.end?'eindpunt':'aankomst'):(e.start?'vertrek':'vertrokken')} <b>${esc(short(e.stn))}</b> ${e.dl?badge(e.dl):'<span class="k">op tijd</span>'} <span class="k">${e.k==='arr'&&e.end?'':'→ '+esc(short(e.dir))}</span></span></div>`};
   const L=LE.list.slice(0,el.classList.contains('open')?60:6);
-  const h=L.length?L.map(row).join(''):'<div class="ev"><span class="t num">--:--</span><span class="i" style="background:#3a4048">…</span><span class="k">Nog niets gebeurd. Aankomsten en vertrekken verschijnen hier.</span></div>';
+  const h=L.length?L.map(row).join(''):'<div class="ev" style="animation:none"><span class="t num">--:--</span><span class="i" style="background:#3a4048">…</span><span class="k">Nu geen treinen op de lijn. Aankomsten en vertrekken verschijnen hier.</span></div>';
   if(h!==LE.h){LE.h=h;$('lnTickV').innerHTML=h}
   $('lnTickN').textContent=LE.list.length?String(LE.list.length):'';$('lnMore').hidden=LE.list.length<=6;$('lnMore').textContent=el.classList.contains('open')?'Minder tonen':'Meer tonen';
 }
@@ -2152,7 +2156,7 @@ function bnLog(id,o){            // bewaar in het centrum; zelfde melding = bijw
   if(e){Object.assign(e,{title:o.title,body:o.body||''})}
   else{BN.log.unshift({id:id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),t:Date.now(),title:o.title,body:o.body||'',icon:o.icon||'i',color:o.color||'#3a4048',nr:o.nr||null,locked:!!o.locked});BN.log=BN.log.slice(0,80);BN.unread=(BN.unread||0)+1}
   bnSave();bnBell();if($('nc').classList.contains('on'))ncRender();
-  if(!e)try{const n=BN.log[0];lnEv({k:'msg',title:n.title,body:n.body,icon:n.icon,color:n.color,t:n.t})}catch(_){}
+  if(!e)try{const n=BN.log[0];if(/verstoring|storing|Spoorwijziging|Overstappers|^⚠/i.test(n.title)&&lnEv({key:'m|'+n.id,k:'msg',title:n.title,body:n.body,icon:n.icon,color:n.color,t:n.t})){LE.list.sort((a,b)=>b.t-a.t);lnSave();renderTick(true)}}catch(_){}
 }
 function bnHTML(o,meta){return `<span class="ti" style="background:${o.color||'#d9001b'}">${esc(o.icon||'!')}</span><span class="tb"><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span><span class="tm2">${meta}</span>`}
 function bnEl(id,o){
@@ -2313,7 +2317,7 @@ if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
 if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
-  else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0&&!S.demo)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
+  else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
   // GPS-controle: je rijdt (GPS > 15 km/u op de lijn) maar de gevolgde rit staat stil, vertrekt pas over uren of is al lang klaar
   if(!S.demo&&G.on&&G.fix&&(G.v??0)>4&&n%20===15){const x=status(Date.now()),nw=Date.now();
     if(x&&(x.k==='wait'&&x.to-nw>15*60000||x.k==='end'&&nw-x.to>5*60000)){S.info='GPS: je rijdt, maar deze rit niet. Zoek de rit die nu rijdt…';
