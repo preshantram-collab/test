@@ -173,12 +173,20 @@ function lineAnomalies() {
   $names = ['Dordrecht','Dordrecht Stadspolders','Sliedrecht Baanhoek','Sliedrecht','Hardinxveld Blauwe Zoom','Hardinxveld-Giessendam','Boven-Hardinxveld','Gorinchem','Arkel','Leerdam','Beesd','Geldermalsen'];
   $stn = nsj('/v2/stations', 86400); $uic = [];
   foreach ($stn['payload'] ?? [] as $s) if (in_array($s['namen']['lang'] ?? '', $names)) $uic[$s['namen']['lang']] = $s['UICCode'];
-  $now = time(); $nrs = [];
-  foreach (['Dordrecht','Geldermalsen'] as $t) {
+  $now = time(); $nrs = []; $cx = [];
+  foreach (['Dordrecht','Geldermalsen','Gorinchem'] as $t) {
     if (empty($uic[$t])) continue;
     foreach (['arrivals' => 'origin', 'departures' => 'direction'] as $kind => $fld) {
       $j = nsj("/v2/$kind?uicCode={$uic[$t]}&maxJourneys=30", 60);
-      foreach ($j['payload'][$kind] ?? [] as $d) if (in_array($d[$fld] ?? '', $names) && T($d['plannedDateTime'] ?? null) < $now + 4200) $nrs[(string)($d['product']['number'] ?? '')] = 1;
+      foreach ($j['payload'][$kind] ?? [] as $d) {
+        $p = T($d['plannedDateTime'] ?? null); $n0 = (string)($d['product']['number'] ?? '');
+        if (in_array($d[$fld] ?? '', $names) && $p < $now + 4200) $nrs[$n0] = 1;
+        // uitgevallen rit (bijv. dienstregelingswijziging)
+        if ($kind === 'departures' && !empty($d['cancelled']) && in_array($d['direction'] ?? '', $names) && $n0 && $p > $now - 300 && $p < $now + 5400 && empty($cx[$n0])) {
+          $why = implode(' · ', array_filter(array_map(fn($m) => $m['message'] ?? '', $d['messages'] ?? [])));
+          $cx[$n0] = ["cx-$n0", "$n0 rijdt niet", "$t → {$d['direction']} " . date('H:i', $p) . ($why ? " · $why" : ''), $n0];
+        }
+      }
     }
   }
   unset($nrs['']);
@@ -216,7 +224,7 @@ function lineAnomalies() {
   foreach ($hist as $k => $h) if (!$h || $now - end($h)[0] > 900) unset($hist[$k]);
   foreach ($base as $k => $b) if ($now - $b[1] > 3600) unset($base[$k]);
   $hist['_base'] = $base; jsave('line.json', $hist);
-  return $out;
+  return array_merge(array_values($cx), $out);
 }
 
 /* ---------- dienstherinneringen ---------- */
@@ -276,7 +284,7 @@ function cron() {
 
     // collega's die ongewoon lang stilstaan (elke 2 minuten)
     if ($lineEv === null) $lineEv = ((int)date('i') % 2 === 0) ? lineAnomalies() : [];
-    foreach ($lineEv as [$k, $t, $b, $nr]) if ($nr !== (string)$train) $ev[] = [$k, $t, $b];
+    foreach ($lineEv as [$k, $t, $b, $nr]) if ($nr !== (string)$train || strpos($k, 'cx-') === 0) $ev[] = [$k, ($nr === (string)$train ? 'Jouw rit · ' : '') . $t, $b];
     // route aangepast: vervallen stations (eerder keren, later beginnen of overslaan)
     $cxs = array_values(array_filter($st, fn($q) => !empty($q['cx'])));
     if ($cxs) {

@@ -820,7 +820,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
     <input type="password" id="fKey" autocomplete="off" placeholder="Alleen nodig zonder eigen server">
     <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:var(--ink)">Treinnummer automatisch (GPS + doorschakelen bij keren)</label></div>
     <div class="chk"><input type="checkbox" id="fWake"><label for="fWake" style="margin:0;color:var(--ink)">Scherm blijft aan zolang de app open is</label></div>
-    <div class="chk"><input type="checkbox" id="fSnd"><label for="fSnd" style="margin:0;color:var(--ink)">Meldingsgeluid (eigen klank per soort: storing, route, spoorwijziging, verstoring)</label></div>
+    <div class="chk"><input type="checkbox" id="fSnd"><label for="fSnd" style="margin:0;color:var(--ink)">Meldingsgeluid (eigen klank per soort: storing, uitval, route, spoorwijziging, verstoring)</label></div>
     <div class="chk"><input type="checkbox" id="fNotif"><label for="fNotif" style="margin:0;color:var(--ink)">Meldingen: storingen op dit traject, vertraging +2 min of meer, kruising met wachttijd, keren</label></div>
     <div class="chk"><input type="checkbox" id="fDemo"><label for="fDemo" style="margin:0;color:var(--ink)">Voorbeelddata gebruiken (zonder API)</label></div>
     <div class="chk"><input type="checkbox" id="fStatus"><label for="fStatus" style="margin:0;color:var(--ink)">Statusmelding op vergrendelscherm, bij elk station vernieuwd</label></div>
@@ -833,7 +833,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.8.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.8.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1957,7 +1957,7 @@ $('trClose').addEventListener('click',()=>$('trSheet').classList.remove('on'));
 $('trSheet').addEventListener('click',e=>{if(e.target.id==='trSheet')$('trSheet').classList.remove('on')});
 
 // ---- lijnoverzicht ----
-const LN={trains:[],t:0,sel:null,busy:false};
+const LN={trains:[],t:0,sel:null,busy:false,cx:[]};
 async function loadLine(){
   if(LN.busy)return;LN.busy=true;
   try{
@@ -1970,11 +1970,23 @@ async function loadLine(){
     for(const d of[...dD,...dG,...dR])if(names.has(d.direction)&&T(d.plannedDateTime)<now+20*60000)nrs.add(String(d.product?.number));
     nrs.delete('undefined');
     {const tt=stTr0();for(const [n,ls] of [['Dordrecht',[...aD,...dD]],['Geldermalsen',[...aG,...dG]]])for(const a of ls)for(const v of [a.plannedTrack,a.actualTrack])if(v&&/^\d+[a-z]?$/i.test(v))(tt[n]||=[]).includes(v)||tt[n].push(v);store.set('tl_sttr',JSON.stringify(tt))}
+    {const cx=new Map(),why=d=>(d.messages||[]).map(m=>m.message).filter(Boolean).join(' · ');
+      for(const [st,ls] of [['Dordrecht',dD],['Geldermalsen',dG],['Gorinchem',dR]])for(const d of ls)if(d.cancelled&&names.has(d.direction)){const nr=String(d.product?.number||''),p=T(d.plannedDateTime);if(nr&&!cx.has(nr)&&p>now-5*60000&&p<now+90*60000)cx.set(nr,{nr,from:st,dir:d.direction,p,why:why(d),full:true})}
+      LN.cx=[...cx.values()]}
     const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=await journey(nr);return j.length?{nr,j}:null}catch(e){return null}}));
-    LN.trains=tr.filter(Boolean);LN.t=Date.now();$('lnNote').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
+    LN.trains=tr.filter(Boolean);LN.t=Date.now();
+    // deels uitgevallen: stations die vervallen (eerder keren / later beginnen / overslaan)
+    for(const t of LN.trains){const c=t.j.filter(q=>q.cancelled);if(!c.length||c.length===t.j.length||LN.cx.some(x=>x.nr===t.nr))continue;const ok=t.j.filter(q=>!q.cancelled),last=t.j.at(-1),first=t.j[0];
+      const p=(ok[0]?.pd??ok[0]?.pa);if(!(p<now+90*60000)||(ok.at(-1)?.aa??ok.at(-1)?.pa)<now-5*60000)continue;
+      const txt=last.cancelled&&!first.cancelled?`keert al in ${ok.at(-1).name} (rijdt niet ${c.map(q=>q.name).join(', ')})`:first.cancelled&&!last.cancelled?`begint pas in ${ok[0].name}`:`slaat over: ${c.map(q=>q.name).join(', ')}`;
+      LN.cx.push({nr:t.nr,from:first.name,dir:last.name,p,why:'',full:false,txt})}
+    cxSync();$('lnNote').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
   finally{LN.busy=false}
 }
+function cxSync(){const now=Date.now(),L=(LN.cx||[]).filter(x=>(x.full?x.p:x.p)>now-5*60000);
+  bnSync('cx:',L.map(x=>{const mine=String(x.nr)===String(S.train)||(typeof nextRit==='function'&&String(nextRit(now)?.nr)===String(x.nr));
+    return{id:'cx:'+x.nr+':'+(x.full?'v':'d'),icon:'✕',color:'#d9001b',title:(mine?'Jouw rit · ':'')+(x.full?`${x.nr} rijdt niet`:`${x.nr} rijdt korter`),body:x.full?`${x.from} → ${x.dir} ${hm(x.p)}${x.why?' · '+x.why:''}`:`${x.from} → ${x.dir}: ${x.txt}`,nr:x.nr,tap:()=>{SV.name=null;openTrain(x.nr)}}}))}
 function demoLine(){
 
   const tr=[{nr:S.train,j:S.stops}];for(const k in S.cross)for(const d of S.cross[k])if(d.j)tr.push({nr:d.nr,j:d.j});
@@ -2621,6 +2633,7 @@ const SND={on:store.get('tl_snd','1')==='1',ctx:null,t0:Date.now(),last:0};
 function sndCtx(){try{SND.ctx||=new (window.AudioContext||window.webkitAudioContext)();if(SND.ctx.state==='suspended')SND.ctx.resume()}catch(e){}return SND.ctx}
 addEventListener('pointerdown',()=>{if(SND.on)sndCtx()},{once:true,capture:true});
 const SNDP={   // [frequentie Hz, start s, duur s, golfvorm]
+  cx:[[740,0,.16,'triangle'],[554,.18,.16,'triangle'],[415,.36,.3,'triangle']],   // rit vervalt: dalend
   ns:[[880,0,.18,'square'],[660,.2,.18,'square'],[880,.45,.18,'square'],[660,.65,.26,'square']],   // NS-storing: dringend
   rt:[[523,0,.14],[659,.15,.14],[784,.3,.14],[1047,.45,.3]],                                     // route gewijzigd: oplopend
   sp:[[784,0,.32],[523,.34,.5]],                                                                   // spoorwijziging: ding-dong
@@ -2934,7 +2947,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,checkAnom,AN,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
