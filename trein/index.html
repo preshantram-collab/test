@@ -261,7 +261,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <main class="wrap" id="lijn" hidden>
   <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
-  <div class="card spc"><div class="lth"><span class="k">Sporenplan · op schaal · scroll</span><span class="spz"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span></div><div class="spw" id="spL"></div></div>
+  <div class="card spc"><div class="lth"><span class="k">Sporenplan · schematisch · scroll</span><span class="spz"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span></div><div class="spw" id="spL"></div></div>
   <div class="card"><div class="k">Overzicht · tik een trein</div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
   <div class="card"><div class="k">Treinen op de lijn</div><table class="lt stack"><thead><tr><th>Trein</th><th>Richting</th><th>Positie</th><th>Vertraging</th></tr></thead><tbody id="lt"></tbody></table></div>
@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2162,7 +2162,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
   const extK=Math.max(0.22,55/z),ln=(x1,y1,x2,y2,a='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${L}${a}/>`;
   // ---- stationsindeling: welke x hoort bij welk spoornummer ----
   const ST={};
-  for(const [n] of LINE){const k=STKM[n],dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),tr=stTracks(n,trk,dbl),big=tr.length>2;
+  for(const [n] of LINE){const k=STKM[n],dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),all=stTracks(n,trk,dbl),u0=all.filter(v=>trk[n]?.has(v)),big=!!STTR[n],tr=big?(u0.length?u0:all.slice(-2)):all;
     const used=tr.filter(v=>trk[n]?.has(v));let m=used.length?used:[tr[0]];if(dbl&&m.length<2)m=[...new Set([...m,...tr])].slice(0,2);m=m.slice(0,dbl?2:1).sort((a,b)=>parseInt(a)-parseInt(b));
     if(!big){const xs={};tr.forEach((v,i)=>xs[v]=lv(Math.min(i,dbl?1:0)));ST[n]={k,tr,xs,big,dbl}}
     else{const gs=Math.max(12,Math.min(gp,(W-x0-90)/Math.max(1,tr.length-1-tr.indexOf(m[0])))),i0=tr.indexOf(m[0]);
@@ -2190,13 +2190,17 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
       g+=`<rect x="${X[0]-14}" y="${y-pl2/2}" width="7" height="${pl2}" ${L} stroke-width="1.6"/>`;
       for(let i=1;i+1<X.length;i+=2)g+=`<rect x="${X[i]+4}" y="${y-pl2/2}" width="${Math.max(4,X[i+1]-X[i]-8)}" height="${pl2}" ${L} stroke-width="1.6"/>`;
       if(X.length%2===0)g+=`<rect x="${X.at(-1)+7}" y="${y-pl2/2}" width="7" height="${pl2}" ${L} stroke-width="1.6"/>`;
-      s.tr.forEach(v=>g+=`<text x="${s.xs[v]}" y="${y-pl2/2-6}" ${T} font-size="10" font-weight="700" fill="${s.m.includes(v)?'var(--sl)':'var(--sm)'}" text-anchor="middle">${esc(v)}</text>`)}
+      s.tr.forEach(v=>g+=`<text x="${s.xs[v]+4}" y="${y-pl2/2-6}" ${T} font-size="10" font-weight="700" fill="var(--sm)">${esc(v)}</text>`)}
     const xl=s.big?Math.min(...Object.values(s.xs))-20:x0-22;
     g+=`<line x1="10" y1="${y}" x2="${xl}" y2="${y}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/>`;
     g+=`<text x="12" y="${y-7}" ${T} font-size="${o.big?16:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" ${T} font-size="10.5" fill="var(--sm)">km ${s.k.toFixed(3).replace('.',',')}</text>`}
   // ---- treinen ----
   let myY=null;const lab=[];
-  for(const t of TR){const x1=status(now,t.j);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
+  const stat=new Map(TR.map(t=>[t,status(now,t.j)])),turn={};
+  for(const t of TR){const x1=stat.get(t);if(x1?.k!=='wait')continue;   // keertrein: vervolgrit pas tonen als de aankomende trein er staat
+    const f=t.j[0],prev=TR.find(p=>{if(p===t||!stat.get(p))return false;const e=p.j.at(-1),ta=e.aa??e.pa,td=f.ad??f.pd;return e.name===f.name&&ta<=td+60000&&ta>td-90*60000});
+    if(prev){if(stat.get(prev).k!=='end')stat.set(t,null);else stat.set(prev,null);turn[prev.nr]=t.nr}}
+  for(const t of TR){const x1=stat.get(t);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
     const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k==null)continue;
     const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
     // in/bij een station: op het spoor dat NS opgeeft (werkelijk spoor, ook bij spoorwijziging)
@@ -2207,7 +2211,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
     const tip=dir>0?`M${tx-5} ${y+len/2} L${tx} ${y+len/2+7} L${tx+5} ${y+len/2}Z`:`M${tx-5} ${y-len/2} L${tx} ${y-len/2-7} L${tx+5} ${y-len/2}Z`;
     g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${tx-5}" y="${y-len/2}" width="10" height="${len}" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
     const near=Object.values(ST).find(s=>s.big&&Math.abs(k-s.k)<extK*1.6),rx=lv(1);
-    lab.push({y,tx,rx,near,txt:`${dir>0?'▼':'▲'} ${t.nr}${sp?' · sp '+sp:''}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
+    lab.push({y,tx,rx,near,txt:`${dir>0?'▼':'▲'} ${t.nr}${turn[t.nr]?' ↻'+turn[t.nr]:''}${sp?' · sp '+sp:''}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
   lab.sort((a,b)=>a.y-b.y);let last=-1e9,lastL=-1e9;
   for(const l of lab){const wT=l.txt.length*7.4+14;let ly,lx;
     if(l.near){const xm=Math.min(...Object.values(l.near.xs)),yn=Y(l.near.k);ly=Math.max(l.y,lastL+26);if(Math.abs(ly-yn)<24)ly=yn+(l.near===ST.Dordrecht?32:32);lastL=ly;lx=Math.max(4,xm-16-wT)}   // grote stations: label links, sporen blijven vrij
