@@ -309,7 +309,10 @@ function cron() {
         $dj = nsj('/v2/departures?uicCode=' . $s['uic'] . '&maxJourneys=25', 60); $found = false;
         foreach ($dj['payload']['departures'] ?? [] as $d) {
           $nr = (string)($d['product']['number'] ?? '');
-          if ($nr === (string)$train || ($d['direction'] ?? '') !== $first['name']) continue;
+          // tegenrichting, ook korte ritten (71xx naar Gorinchem): richting ligt aan de andere kant van dit station dan ons eindpunt
+          $L = ['Dordrecht','Dordrecht Stadspolders','Sliedrecht Baanhoek','Sliedrecht','Hardinxveld Blauwe Zoom','Hardinxveld-Giessendam','Boven-Hardinxveld','Gorinchem','Arkel','Leerdam','Beesd','Geldermalsen'];
+          $iD = array_search($d['direction'] ?? '', $L, true); $iS = array_search($s['name'], $L, true); $iE = array_search(end($st)['name'], $L, true);
+          if ($nr === (string)$train || $iD === false || $iS === false || $iE === false || $iD === $iS || ($iD <=> $iS) !== -($iE <=> $iS)) continue;
           $p = T($d['plannedDateTime'] ?? null); $a = T($d['actualDateTime'] ?? null) ?? $p; $ref = $s['pa'] ?? $s['pd'];
           if (!$p || abs($p - $ref) > 360) continue;
           $found = true; $dl = (int)round(($a - $p) / 60);

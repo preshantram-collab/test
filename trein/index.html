@@ -804,7 +804,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 </div>
 
 <script>
-const APP_VER='2.7.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.7.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -885,7 +885,8 @@ async function loadCross(){
   await Promise.all(up.map(async s=>{
     try{const j=await api('/v2/departures?uicCode='+s.uic+'&maxJourneys=25');
       const from=(s.pa??s.pd)-6*60000,to=(s.pd??s.pa)+6*60000;
-      out[s.name]=(j.payload?.departures||[]).filter(d=>String(d.product?.number)!==String(S.train)&&d.direction===S.origin)
+      out[s.name]=(j.payload?.departures||[]).filter(d=>{if(String(d.product?.number)===String(S.train))return false;const kd=STKM[d.direction],ks=STKM[s.name],ke=STKM[S.dest];   // tegenrichting: ook korte ritten (71xx naar Gorinchem)
+          return kd!=null&&ks!=null&&ke!=null&&kd!==ks&&Math.sign(kd-ks)===-Math.sign(ke-ks)})
         .map(d=>({nr:String(d.product?.number||''),dir:d.direction,p:T(d.plannedDateTime),a:T(d.actualDateTime)??T(d.plannedDateTime),track:d.actualTrack||d.plannedTrack||'',cx:!!d.cancelled}))
         .filter(d=>d.p>=from&&d.p<=to);
       for(const d of out[s.name].slice(0,1))try{d.j=await journey(d.nr)}catch(e){}
