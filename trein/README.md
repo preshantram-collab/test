@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-1.5.3-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-1.6.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie k
 
 ## Versies
 
+### v1.6.0 — 11 december 2026
+- **GPS-controle:** rijd je (GPS) terwijl de gevolgde rit stilstaat, pas over uren vertrekt of al klaar is, dan zoekt de app zelf de rit die nu rijdt
+- Stationsnaam *Dordrecht Stadspolders* gelijk aan NS (die halte werd niet herkend)
+- Minder NS-aanroepen: dezelfde rit wordt 40 s onthouden
+- **Nachtsimulatie** (`test/sim_night.py`): een hele avonddienst 17:25 – 02:05 met nep-NS en GPS, zie hieronder
+
 ### v1.5.3 — 11 december 2026
 - Rit na middernacht: NS-datum in hun eigen formaat opvragen; lukt dat niet, dan de dienstregeling van de juiste nacht gebruiken
 
@@ -92,6 +98,22 @@ Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie k
 
 ### Eerder (zonder versienummer)
 Live rit en GPS, kruisingen, keren, pushmeldingen, ritlogboek, spoorligging en kilometrering, lijnoverzicht, weer, dienstmodus met OCR, verstoringsdetectie, offline, OCC-knoppen, nachtmodus, rijweergave, overstappers in Geldermalsen.
+
+## Nachtsimulatie (test)
+
+`test/sim_night.py` speelt een complete avonddienst af (opstap 17:31, laatste rit 7290 tot 01:53) in een echte browser met een versnelde klok:
+
+- een **nep-NS** die zich gedraagt als de echte: na middernacht geeft `/v2/journey` de rit van de *volgende* nacht
+- twee varianten: NS begrijpt de datum (`respect`) of negeert hem (`ignore`)
+- **GPS** die met de dienst meerijdt, elke 10 seconden een positie
+- elke 2 minuten controle: juiste treinnummer, geen absurde aftelklok, geen JS-fouten
+
+```
+python3 -m http.server 8767        # in de map met index.html
+python3 test/sim_night.py ignore   # of: respect
+```
+
+Uitslag v1.6.0: 0 problemen in beide varianten, ook na middernacht. Dezelfde test op v1.5.2 laat precies de fout zien die op de lijn optrad ("23:54:49 tot vertrek").
 
 ## Voor ontwikkelaars
 

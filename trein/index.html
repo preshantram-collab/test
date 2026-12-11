@@ -585,7 +585,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.5.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.6.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -593,7 +593,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const S={train:store.get('tl_train','7273'),key:store.get('tl_key',''),demo:store.get('tl_demo','')==='1',auto:store.get('tl_auto','')==='1',stops:[],origin:'',dest:'',cross:{},disr:[],turn:null,stn:null,info:'',err:'',upd:0};
 // Merwedelingelijn, west → oost (voor GPS-herkenning)
-const LINE=[['Dordrecht',51.8077,4.6681],['Dordrecht Stadspolder',51.8037,4.7066],['Sliedrecht Baanhoek',51.8198,4.7467],['Sliedrecht',51.8225,4.7742],['Hardinxveld Blauwe Zoom',51.8262,4.8123],['Hardinxveld-Giessendam',51.8266,4.8340],['Boven-Hardinxveld',51.8268,4.8786],['Gorinchem',51.8351,4.9713],['Arkel',51.8662,4.9913],['Leerdam',51.8928,5.0918],['Geldermalsen',51.8818,5.2722]];
+const LINE=[['Dordrecht',51.8077,4.6681],['Dordrecht Stadspolders',51.8037,4.7066],['Sliedrecht Baanhoek',51.8198,4.7467],['Sliedrecht',51.8225,4.7742],['Hardinxveld Blauwe Zoom',51.8262,4.8123],['Hardinxveld-Giessendam',51.8266,4.8340],['Boven-Hardinxveld',51.8268,4.8786],['Gorinchem',51.8351,4.9713],['Arkel',51.8662,4.9913],['Leerdam',51.8928,5.0918],['Geldermalsen',51.8818,5.2722]];
 const LI=n=>LINE.findIndex(l=>l[0]===n);
 const inClaude=/claude/.test(location.hostname)||location.protocol==='file:';
 S.srv=store.get('tl_srv','');S.tok=store.get('tl_tok','');S.pushEp=store.get('tl_pushep','');S.status=store.get('tl_status','1')==='1';S.pushed='';
@@ -621,7 +621,9 @@ function trkChg(x){const p=x?.plannedTrack,a=x?.actualTrack;return p&&a&&String(
 const trkHTML=s=>s.tch?`<s style="opacity:.55">${esc(s.tch.p)}</s> <b style="color:#a77bff">${esc(s.tch.a)}</b>`:esc(s.track);
 // NS geeft de rit van de 'vervoersdag'. Na middernacht kan dat de rit van vannacht zijn (bijna 24 u vooruit)
 // of juist die van gisteren: dan vragen we de rit van de dag ervoor/erna op.
-async function journey(nr){
+const JC={};   // korte buffer per trein: scheelt NS-aanroepen (lijnoverzicht, kruisingen en eigen rit vragen vaak dezelfde trein)
+async function journey(nr,fresh){const c=JC[nr];if(!fresh&&c&&Date.now()-c.t<40000)return c.st;const st=await journey0(nr);JC[nr]={t:Date.now(),st};return st}
+async function journey0(nr){
   // NS-tijdformaat zoals in hun eigen antwoorden: 2026-12-11T01:04:00+0100
   const fmt=ms=>{const d=new Date(ms),o=-d.getTimezoneOffset(),p=n=>String(Math.abs(n)).padStart(2,'0');
     return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${o<0?'-':'+'}${p(Math.trunc(o/60))}${p(o%60)}`};
@@ -644,7 +646,7 @@ function normStops(j){
       tch:trkChg(a)||trkChg(d),cancelled:!!(a.cancelled||d.cancelled)}});
 }
 async function loadJourney(){
-  const st=await journey(S.train);
+  const st=await journey(S.train,true);
   if(!st.length)throw new Error('Geen ritdata voor trein '+S.train);
   S.stops=st;
   S.origin=S.stops[0].name;S.dest=S.stops.at(-1).name;
@@ -999,7 +1001,7 @@ $('route').addEventListener('click',e=>{const r=e.target.closest('[data-st]');if
 $('route').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-st]');if(r)openStation(r.dataset.st)}});
 
 // ---- dienst ----
-const STC={ddr:'Dordrecht',ddrs:'Dordrecht Stadspolder',sdtb:'Sliedrecht Baanhoek',sdt:'Sliedrecht',hdgbz:'Hardinxveld Blauwe Zoom',hdb:'Hardinxveld Blauwe Zoom',hdg:'Hardinxveld-Giessendam',bhdv:'Boven-Hardinxveld',gr:'Gorinchem',akl:'Arkel',ldm:'Leerdam',gdm:'Geldermalsen'};
+const STC={ddr:'Dordrecht',ddrs:'Dordrecht Stadspolders',sdtb:'Sliedrecht Baanhoek',sdt:'Sliedrecht',hdgbz:'Hardinxveld Blauwe Zoom',hdb:'Hardinxveld Blauwe Zoom',hdg:'Hardinxveld-Giessendam',bhdv:'Boven-Hardinxveld',gr:'Gorinchem',akl:'Arkel',ldm:'Leerdam',gdm:'Geldermalsen'};
 const stCode=c=>{const m=/^([A-Za-z]+)(\d*)$/.exec((c||'').trim());if(!m)return{n:c||'',sp:''};return{n:STC[m[1].toLowerCase()]||m[1],sp:m[2]}};
 const DTYPES={rit:'Rit',pauze:'Pauze',opstap:'Opstap',afstap:'Afstap',combineren:'Combineren',splitsen:'Splitsen',rangeren:'Rangeren',leeglopen:'Leeglopen',afsluiten:'Afsluiten',overig:'Overig'};
 const DIC={rit:'<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M9 7h6M9 21l2-4M15 21l-2-4"/>',pauze:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3"/>',
@@ -2126,9 +2128,14 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
+if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(!S.demo&&n%30===0)refresh(n%60===0);
+  // GPS-controle: je rijdt (GPS > 15 km/u op de lijn) maar de gevolgde rit staat stil, vertrekt pas over uren of is al lang klaar
+  if(!S.demo&&G.on&&G.fix&&(G.v??0)>4&&n%20===15){const x=status(Date.now()),nw=Date.now();
+    if(x&&(x.k==='wait'&&x.to-nw>15*60000||x.k==='end'&&nw-x.to>5*60000)){S.info='GPS: je rijdt, maar deze rit niet. Zoek de rit die nu rijdt…';
+      for(const k in JC)delete JC[k];autoDetect().catch(()=>{}).then(()=>refresh(true))}}
   if(S.auto&&n%45===10){const e=S.stops.at(-1),off=!S.stops.length||(e&&e.aa!=null&&Date.now()>e.aa+15*60000);
     if(off||n%180===10)autoDetect().catch(()=>{}).then(render)}},1000);
 }
