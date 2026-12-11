@@ -55,6 +55,45 @@ main.vin{animation:vin .26s cubic-bezier(.2,.8,.2,1)}
 #rep .ok{color:#3ad17a}#rep .late{color:#ff6b78}#rep .early{color:#ffb84d}
 #rep .rb{display:flex;gap:10px}#rep .rb button{flex:1;min-height:52px;border-radius:14px;border:0;font:700 17px Barlow,sans-serif;background:#ffffff1c;color:#fff}#rep .rb .pri{background:#d9001b}
 .repBtn{width:100%;text-align:left;display:flex;align-items:center;gap:12px;cursor:pointer;font:inherit;color:inherit}
+
+/* ---- eerste start ---- */
+#ob{position:fixed;inset:0;z-index:60;color:#fff;background:radial-gradient(130% 90% at 75% 10%,#3a4148 0,#1c2024 55%,#101316 100%);display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 0 max(18px,env(safe-area-inset-bottom));font-family:Barlow,sans-serif;animation:vin .4s ease}
+#ob[hidden]{display:none}
+.obSkip{position:absolute;right:16px;top:max(14px,env(safe-area-inset-top));background:#ffffff18;color:#fffc;border:0;border-radius:99px;padding:8px 14px;font:600 14px Barlow,sans-serif;z-index:2}
+.obPages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.obPages::-webkit-scrollbar{display:none}
+.obP{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px 10px;gap:6px}
+.obP h2{font:700 34px/1.05 'Barlow Condensed',sans-serif;margin:14px 0 4px}.obP h2 b{color:#ff2d45}.obP p{color:#ffffffb8;font-size:17px;line-height:1.45;max-width:360px;margin:4px 0}
+.obArt img{border-radius:30px;box-shadow:0 18px 50px #000a,0 0 0 1px #ffffff14;animation:obFloat 3.2s ease-in-out infinite}
+@keyframes obFloat{50%{transform:translateY(-8px)}}
+.obPhone{width:150px;height:200px;border-radius:30px;border:3px solid #ffffff30;background:linear-gradient(#2b3036,#1a1d21);display:grid;place-items:center;box-shadow:0 18px 50px #000a}
+.obScr{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#fffc;animation:obPop 2.6s ease-in-out infinite}.obScr img{border-radius:14px}
+@keyframes obPop{0%,30%{transform:scale(.4);opacity:0}45%{transform:scale(1.08);opacity:1}55%,100%{transform:scale(1);opacity:1}}
+.obSteps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;text-align:left;width:min(340px,100%)}
+.obSteps li{display:flex;align-items:center;gap:12px;background:#ffffff12;border-radius:14px;padding:12px 14px;font-size:16px}
+.obI{flex:0 0 38px;height:38px;border-radius:10px;background:#ffffff1c;display:grid;place-items:center;color:#4da3ff}
+.obArrow{font-size:34px;color:#4da3ff;margin-top:10px;animation:obBounce 1.1s ease-in-out infinite}@keyframes obBounce{50%{transform:translateY(10px)}}
+.obBtn{margin-top:18px;min-height:54px;padding:0 34px;border-radius:16px;border:0;background:#d9001b;color:#fff;font:700 18px Barlow,sans-serif;box-shadow:0 8px 24px #d9001b55}
+.obOk{color:#3ad17a!important;font-weight:700}
+.obPerm{display:grid;gap:10px;margin-top:16px;width:min(360px,100%)}
+.obPerm button{display:grid;grid-template-columns:40px 1fr auto;grid-template-rows:auto auto;align-items:center;text-align:left;gap:0 12px;background:#ffffff12;border:1px solid #ffffff14;border-radius:16px;padding:12px 14px;color:#fff;font:inherit}
+.obPerm span{grid-row:1/3;font-size:26px}.obPerm b{font-size:17px}.obPerm i{font-style:normal;color:#fff9;font-size:13px;grid-column:2}.obPerm em{grid-row:1/3;grid-column:3;font-style:normal;font-weight:700;color:#4da3ff}
+.obPerm em:empty::after{content:'Aanzetten'}.obPerm .ok{border-color:#3ad17a66}.obPerm .ok em{color:#3ad17a}
+.obDots{display:flex;justify-content:center;gap:8px;margin:6px 0 12px}.obDots i{width:8px;height:8px;border-radius:99px;background:#ffffff40;transition:all .3s}.obDots i.on{width:24px;background:#fff}
+.obNext{align-self:center;min-height:52px;min-width:200px;border-radius:16px;border:0;background:#ffffff1c;color:#fff;font:700 17px Barlow,sans-serif}
+#instBar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px #0004;border:1px solid var(--line);font-size:13px;animation:vin .35s ease}
+#instBar[hidden]{display:none}#instBar img{border-radius:9px}#instBar span{flex:1;color:var(--mute)}#instBar b{color:var(--ink)}
+#instBar #instHow{border:0;border-radius:99px;background:#d9001b;color:#fff;font:700 14px Barlow,sans-serif;padding:8px 14px}#instBar #instX{border:0;background:none;color:var(--mute);font-size:16px;padding:6px}
+/* ---- app-gevoel algemeen ---- */
+.tabbar a{position:relative}
+.tabbar a::before{content:'';position:absolute;top:2px;left:50%;width:56px;height:32px;margin-left:-28px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);transform:scale(.4);opacity:0;transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+.tabbar a.on::before{transform:scale(1);opacity:1}.tabbar a svg{position:relative;transition:transform .32s cubic-bezier(.3,1.6,.5,1)}.tabbar a.on svg{transform:translateY(-1px) scale(1.08)}
+button.card,.card[role=button],.repBtn,.stop{transition:transform .16s ease,box-shadow .2s}
+button.card:active,.card[role=button]:active,.repBtn:active{transform:scale(.975)}
+.panel{position:relative;padding-top:26px!important}
+.panel::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:99px;background:var(--line,#8884)}
+.sheet .panel.drag{transition:none!important}.sheet .panel{transition:transform .28s cubic-bezier(.2,.9,.25,1)}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);width:38px;height:38px;margin-left:-19px;border-radius:99px;background:var(--card);box-shadow:0 6px 20px #0003;display:grid;place-items:center;z-index:7;opacity:0;transform:translateY(-40px);pointer-events:none;color:var(--red);font-size:20px}
+#ptr.spin span{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -586,7 +625,25 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
   <div class="finNext" id="finNext"></div>
   <div class="finBtns"><button id="finGo" class="pri"></button><button id="finStay">Blijf op deze rit</button></div>
 </div>
+<div id="ptr" aria-hidden="true"><span>↻</span></div>
 <div id="rep" hidden role="dialog" aria-label="Dienstrapport"></div>
+<div id="ob" hidden role="dialog" aria-label="Welkom">
+  <button id="obSkip" class="obSkip">Overslaan</button>
+  <div class="obPages" id="obPages">
+    <section class="obP"><div class="obArt"><img src="icon-512.png" alt="" width="132" height="132"></div><h2>Trein <b>live</b></h2><p>Je rit op de Merwedelingelijn, live: volgend station, afwijking, kruisingen, spoorwijzigingen en je hele dienst.</p></section>
+    <section class="obP" id="obInst"><div class="obArt obPhone"><div class="obScr"><img src="icon-192.png" alt="" width="58" height="58"><span>Trein live</span></div></div><h2>Zet hem op je beginscherm</h2>
+      <div id="obIos"><ol class="obSteps"><li><span class="obI"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></span><span>Tik onderin Safari op <b>Deel</b></span></li><li><span class="obI"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>Kies <b>Zet op beginscherm</b></span></li><li><span class="obI"><img src="icon-180.png" alt="" width="24" height="24" style="border-radius:6px"></span><span>Open <b>Trein live</b> vanaf je beginscherm</span></li></ol><div class="obArrow" aria-hidden="true">↓</div></div>
+      <div id="obAnd" hidden><p>Dan opent hij schermvullend, zonder adresbalk, net als een gewone app.</p><button class="obBtn" id="obInstall">Installeren</button></div>
+      <div id="obDone" hidden><p class="obOk">✓ Staat op je beginscherm. Mooi.</p></div></section>
+    <section class="obP"><div class="obArt" style="font-size:72px">🔔</div><h2>Altijd op de hoogte</h2><p>Geef toestemming, dan werkt alles zoals bedoeld.</p>
+      <div class="obPerm"><button id="obNot"><span>🔔</span><b>Meldingen</b><i>storingen, spoorwijzigingen, route</i><em></em></button><button id="obGps"><span>📍</span><b>Locatie</b><i>waar je trein écht is</i><em></em></button><button id="obSnd"><span>🔊</span><b>Geluid</b><i>eigen klank per melding</i><em></em></button></div></section>
+    <section class="obP"><div class="obArt" style="font-size:72px">🚆</div><h2>Klaar voor vertrek</h2><p>Kies je trein met de rode knop linksboven, of scan je dienstkaartje bij <b>Dienst</b>. Veeg tussen tabbladen; trek de bovenbalk omlaag voor je meldingen.</p><button class="obBtn" id="obGo">Starten</button></section>
+  </div>
+  <div class="obDots" id="obDots"><i></i><i></i><i></i><i></i></div>
+  <button class="obNext" id="obNext">Volgende</button>
+</div>
+<div id="instBar" hidden><img src="icon-180.png" alt="" width="34" height="34"><span><b>Zet Trein live op je beginscherm</b><br>schermvullend, sneller, met meldingen</span><button id="instHow">Hoe?</button><button id="instX" aria-label="Sluiten">✕</button></div>
+
 <button id="rmBack" hidden>↩ Terug naar rijmodus</button>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="ncPull" aria-hidden="true"></div>
@@ -714,7 +771,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.5.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.6.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2502,7 +2559,7 @@ function sndX(kind){if(!SND.on||Date.now()-SND.t0<4000||Date.now()-SND.last<1500
     gn.gain.setValueAtTime(0,t+st);gn.gain.linearRampToValueAtTime(ty==='square'?.08:.22,t+st+.015);gn.gain.exponentialRampToValueAtTime(.0008,t+st+du);o.connect(gn).connect(c.destination);o.start(t+st);o.stop(t+st+du+.05)}}
 // vegen tussen tabbladen
 {let x0=null,y0=0,t0=0;const ORD=['live','lijn','dienst','stats'],cur=()=>location.hash==='#stats'?'stats':location.hash==='#lijn'?'lijn':location.hash==='#dienst'?'dienst':'live';
-  const blocked=t=>document.querySelector('.sheet.on')||!$('fin').hidden||!$('rep').hidden||(document.getElementById('rm')&&!$('rm').hidden)||document.getElementById('nc')?.classList.contains('on')||t.closest('input,textarea,select,#toasts,.tabbar,.top')||[...function*(e){for(;e&&e!==document.body;e=e.parentElement)yield e}(t)].some(e=>e.scrollWidth>e.clientWidth+4&&/auto|scroll/.test(getComputedStyle(e).overflowX));
+  const blocked=t=>!$('ob').hidden||document.querySelector('.sheet.on')||!$('fin').hidden||!$('rep').hidden||(document.getElementById('rm')&&!$('rm').hidden)||document.getElementById('nc')?.classList.contains('on')||t.closest('input,textarea,select,#toasts,.tabbar,.top')||[...function*(e){for(;e&&e!==document.body;e=e.parentElement)yield e}(t)].some(e=>e.scrollWidth>e.clientWidth+4&&/auto|scroll/.test(getComputedStyle(e).overflowX));
   addEventListener('touchstart',e=>{const t=e.touches[0];x0=blocked(e.target)?null:t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
   addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||Date.now()-t0>600)return;const i=ORD.indexOf(cur())+(dx<0?1:-1);if(i<0||i>=ORD.length)return;
@@ -2534,6 +2591,43 @@ function repOpen(){const d=repData(),el=$('rep');haptic(2);
   <div class="rb"><button id="repX" class="pri">Sluiten</button></div>`;
   el.hidden=false;el.scrollTop=0;$('repX').onclick=()=>{el.hidden=true;haptic()}}
 $('repOpen').addEventListener('click',repOpen);
+// ---------- eerste start: welkom, op beginscherm zetten, toestemmingen ----------
+const OB={stand:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),bip:null};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();OB.bip=e;obInstUi()});
+addEventListener('appinstalled',()=>{OB.stand=true;obInstUi();$('instBar').hidden=true});
+function obInstUi(){$('obIos').hidden=!(OB.ios&&!OB.stand);$('obAnd').hidden=OB.ios||OB.stand||!OB.bip;$('obDone').hidden=!OB.stand;
+  if(!OB.ios&&!OB.stand&&!OB.bip){$('obAnd').hidden=false;$('obInstall').hidden=true;$('obAnd').querySelector('p').textContent='Kies in het menu van je browser “App installeren” of “Toevoegen aan beginscherm”.'}}
+function obPermUi(){const set=(id,ok)=>{const b=$(id);b.classList.toggle('ok',!!ok);b.querySelector('em').textContent=ok?'✓ Aan':''};
+  set('obNot',window.Notification&&Notification.permission==='granted');set('obGps',G.on);set('obSnd',SND.on)}
+function obPage(){const P=$('obPages');return Math.round(P.scrollLeft/P.clientWidth)}
+function obGo(i){const P=$('obPages');P.scrollTo({left:i*P.clientWidth,behavior:'smooth'})}
+function obShow(at=0){const el=$('ob');el.hidden=false;obInstUi();obPermUi();requestAnimationFrame(()=>{$('obPages').scrollLeft=at*$('obPages').clientWidth;obDots()})}
+function obDots(){const i=obPage(),n=$('obPages').children.length;[...$('obDots').children].forEach((d,k)=>d.classList.toggle('on',k===i));$('obNext').style.visibility=i>=n-1?'hidden':'visible';}
+function obClose(){store.set('tl_ob','1');const el=$('ob');el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>{el.hidden=true;el.style.opacity=''},300);haptic()}
+$('obPages').addEventListener('scroll',()=>{clearTimeout(OB.st);OB.st=setTimeout(()=>{obDots();haptic()},90)},{passive:true});
+$('obNext').addEventListener('click',()=>obGo(obPage()+1));$('obSkip').addEventListener('click',obClose);$('obGo').addEventListener('click',obClose);
+$('obInstall').addEventListener('click',async()=>{if(!OB.bip)return;OB.bip.prompt();const r=await OB.bip.userChoice.catch(()=>null);if(r?.outcome==='accepted'){OB.stand=true;obInstUi()}OB.bip=null});
+$('obNot').addEventListener('click',async()=>{try{if(S.srv&&typeof enablePush==='function')await enablePush();else if(window.Notification)await Notification.requestPermission()}catch(e){}obPermUi()});
+$('obGps').addEventListener('click',()=>{if(!G.on)gpsToggle();setTimeout(obPermUi,400)});
+$('obSnd').addEventListener('click',()=>{SND.on=true;store.set('tl_snd','1');$('fSnd').checked=true;sndCtx();SND.t0=0;SND.last=0;snd('sp');obPermUi()});
+// installatiebalk in de browser (niet als app geopend), hooguit eens per 3 dagen
+function instBar(){if(OB.stand||navigator.webdriver||!store.get('tl_ob',''))return;if(Date.now()-(+store.get('tl_instx','0'))<3*864e5)return;$('instBar').hidden=false}
+$('instHow').addEventListener('click',()=>{$('instBar').hidden=true;obShow(1)});$('instX').addEventListener('click',()=>{$('instBar').hidden=true;store.set('tl_instx',String(Date.now()))});
+function obStart(){if(navigator.webdriver&&!/[?&]ob\b/.test(location.search))return;if(!store.get('tl_ob','')||/[?&]ob\b/.test(location.search))obShow(0);else setTimeout(instBar,2500)}
+// ---------- sheets omlaag vegen om te sluiten ----------
+for(const sh of document.querySelectorAll('.sheet')){const pn=sh.querySelector('.panel');if(!pn)continue;let y0=null,dy=0;
+  pn.addEventListener('touchstart',e=>{const t=e.touches[0],r=pn.getBoundingClientRect();y0=(pn.scrollTop<=0&&t.clientY-r.top<90)||t.target.closest('.hd')?t.clientY:null;dy=0},{passive:true});
+  pn.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>4){pn.classList.add('drag');pn.style.transform=`translateY(${dy}px)`}},{passive:true});
+  pn.addEventListener('touchend',()=>{if(y0==null)return;y0=null;pn.classList.remove('drag');
+    if(dy>110){pn.style.transform='translateY(100%)';haptic();setTimeout(()=>{const x=sh.querySelector('.hd .x,button.x');x?x.click():sh.classList.remove('on');pn.style.transform=''},220)}else pn.style.transform=''})}
+// ---------- Live: omlaag trekken om te verversen ----------
+{let y0=null,d=0;const P=$('ptr');
+  $('live').addEventListener('touchstart',e=>{y0=scrollY<=0&&!e.target.closest('.spw,#lnTick,.ltv')?e.touches[0].clientY:null;d=0},{passive:true});
+  $('live').addEventListener('touchmove',e=>{if(y0==null)return;d=Math.max(0,e.touches[0].clientY-y0);const k=Math.min(1,d/110);P.style.opacity=k;P.style.transform=`translateY(${-40+k*40}px) rotate(${d*2}deg)`;if(d>110&&!P._h){P._h=1;haptic()}},{passive:true});
+  $('live').addEventListener('touchend',async()=>{if(y0==null)return;y0=null;P._h=0;
+    if(d>110){P.classList.add('spin');P.style.transform='translateY(0)';try{await refresh(true)}catch(e){}setTimeout(()=>{P.classList.remove('spin');P.style.opacity=0;P.style.transform='translateY(-40px)'},500)}
+    else{P.style.opacity=0;P.style.transform='translateY(-40px)'}})}
+
 $('fSnd').checked=SND.on;$('fSnd').addEventListener('change',e=>{SND.on=e.target.checked;store.set('tl_snd',SND.on?'1':'');if(SND.on){sndCtx();SND.t0=0;SND.last=0;let k=0;for(const x of ['sp','rt','ns'])setTimeout(()=>{SND.last=0;snd(x)},k++*1600)}});
 
 // ---- pushmeldingen via eigen server ----
@@ -2754,7 +2848,7 @@ new IntersectionObserver(es=>{for(const e of es)$('mini').classList.toggle('on',
 const SP={t0:Date.now(),done:false};
 const spStep=(t,p)=>{if(SP.done)return;$('spSt').textContent=t;$('spBar').style.width=p+'%'};
 function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,1900-(Date.now()-SP.t0));
-  setTimeout(()=>{$('spBar').style.width='100%';$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500)},w)}
+  setTimeout(()=>{$('spBar').style.width='100%';$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500);try{obStart()}catch(e){}},w)}
 spStep('Rit '+S.train+' ophalen…',25);
 setTimeout(spEnd,4500);
 let n=0;
