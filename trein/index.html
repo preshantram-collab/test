@@ -182,6 +182,7 @@ button,input{font:inherit;color:inherit}
 <main class="wrap" id="live">
   <div id="dnLive"></div>
   <div id="dnRecogLive"></div>
+  <button class="card dvbtn" id="rmOpen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>Rijmodus</b><small>groot en rustig · scherm blijft aan</small></span><span class="chev">›</span></button>
   <button class="card dvbtn" id="dvOpen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21l1.5-18M15 21l-1.5-18M8 17h8M8.8 12h6.4M9.5 7h5"/></svg><span><b>Rijweergave</b><small>experimenteel · 2D/3D zoals Waze</small></span><span class="chev">›</span></button>
   <div id="fdBox"></div>
   <div id="anomBox"></div>
@@ -427,6 +428,27 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 </style>
 <style>
+#rm{position:fixed;inset:0;z-index:30;background:#0b0d10;color:#f2f4f6;display:flex;flex-direction:column;gap:2vh;
+  padding:calc(env(safe-area-inset-top) + 12px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(18px,env(safe-area-inset-left));font-family:'Barlow Condensed',sans-serif}
+#rm[hidden]{display:none}
+#rm .rmTop{display:flex;align-items:center;gap:12px}
+#rm .rmTn{background:#d9001b;color:#fff;border-radius:10px;padding:2px 12px;font-size:26px;font-weight:700}
+#rm .rmDst{flex:1;font-size:22px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rm .rmX{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1c;color:#fff;font-size:18px}
+#rm .rmK{font-family:Barlow,sans-serif;font-size:14px;letter-spacing:.8px;text-transform:uppercase;opacity:.55}
+#rm .rmDev{text-align:center;margin-top:1vh}
+#rm .rmBig{font-size:min(30vw,22vh);font-weight:700;line-height:.95;letter-spacing:-2px;transition:color .4s}
+#rm .rmNext{background:#161a1f;border-radius:22px;padding:2.2vh 20px}
+#rm .rmSt{font-size:min(10vw,6vh);font-weight:700;line-height:1.02;overflow-wrap:anywhere}
+#rm .rmRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:.8vh;font-size:min(5.6vw,3.4vh);opacity:.85}
+#rm .rmClock{font-size:min(13vw,8vh);font-weight:700;opacity:1;line-height:.9}
+#rm .rmAh{display:grid;gap:1vh}
+#rm .rmAh .a{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;background:#161a1f;border-radius:18px;padding:1.4vh 16px;font-size:min(6.4vw,3.6vh)}
+#rm .rmAh .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:20px;background:#2a3038}
+#rm .rmAh .ic.ow{background:#c9a400;color:#111}
+#rm .rmAh .d{font-weight:700;font-size:min(8vw,4.6vh)}
+#rm .rmFoot{margin-top:auto;display:flex;justify-content:space-between;font-size:20px;opacity:.6}
+#rm.ok .rmBig{color:#35c46a}#rm.late .rmBig{color:#ff4d5e}#rm.early .rmBig{color:#ffb547}
 #lnTick .lth{display:flex;justify-content:space-between;align-items:baseline}
 #lnTick .ltw{position:relative;margin-top:4px}
 #lnTick .ltv{max-height:330px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(#000 92%,transparent);-webkit-mask-image:linear-gradient(#000 92%,transparent);padding-bottom:14px}
@@ -473,6 +495,13 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #nc .toast{will-change:transform}
 @keyframes tin{from{transform:translateY(-110%);opacity:0}}
 </style>
+<div id="rm" hidden role="dialog" aria-label="Rijmodus">
+  <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
+  <div class="rmDev"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div></div>
+  <div class="rmNext"><div class="rmK" id="rmPh">volgend station</div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span class="num" id="rmT"></span><span class="num rmClock" id="rmClk"></span></div></div>
+  <div class="rmAh" id="rmAh"></div>
+  <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmLock"></span><span class="num" id="rmKm"></span></div>
+</div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="ncPull" aria-hidden="true"></div>
 <div id="nc" role="dialog" aria-modal="true" aria-label="Meldingen"><div class="nch"><h2>Meldingen</h2><span style="display:flex;gap:8px"><button id="ncClr" title="Storingen van NS blijven staan tot ze zijn opgelost">Wis</button><button id="ncX" aria-label="Sluiten">Sluit</button></span></div><div class="ncl" id="ncL"></div><div class="ncg"></div></div>
@@ -516,8 +545,8 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 <style>
 html.night{--bg:#000;--card:#0a0a0a;--line:#1e1e1e}
 html.night body{background:#000}
-html.night .top,html.night main,html.night .tabbar,html.night #mini,html.night .sheet .panel,html.night #toasts,html.night #nc,html.night #splash,html.night #drive{filter:brightness(.5) sepia(.6) saturate(.9) contrast(1.05)}
-html.night.nred .top,html.night.nred main,html.night.nred .tabbar,html.night.nred #mini,html.night.nred .sheet .panel,html.night.nred #toasts,html.night.nred #nc,html.night.nred #splash{filter:url(#nightRed) brightness(.85)}
+html.night .top,html.night main,html.night .tabbar,html.night #mini,html.night .sheet .panel,html.night #toasts,html.night #nc,html.night #rm,html.night #splash,html.night #drive{filter:brightness(.5) sepia(.6) saturate(.9) contrast(1.05)}
+html.night.nred .top,html.night.nred main,html.night.nred .tabbar,html.night.nred #mini,html.night.nred .sheet .panel,html.night.nred #toasts,html.night.nred #nc,html.night.nred #rm,html.night.nred #splash{filter:url(#nightRed) brightness(.85)}
 html.night .top{background:#050505!important}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
   background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line)}
@@ -598,7 +627,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.7',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.9.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1977,6 +2006,31 @@ function crossHTML(now,s,d,myIdx){
 }
 
 const ROW=58;let ROUTE_HTML='';
+// ---- rijmodus: groot, rustig, scherm blijft aan ----
+const RM={on:false,lock:null};
+async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');$('rmLock').textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)$('rmLock').textContent=''})}else $('rmLock').textContent=''}catch(e){$('rmLock').textContent=''}}
+function rmOpen(){RM.on=true;$('rm').hidden=false;rmWake();render()}
+function rmClose(){RM.on=false;$('rm').hidden=true;try{RM.lock?.release()}catch(e){}RM.lock=null}
+function rmRender(now,x,g,t,ah,kn){
+  const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
+  $('rmTn').textContent=S.train;$('rmDst').textContent='→ '+(S.dest||'');
+  // afwijking: tijdens rijden t.o.v. dienstregeling (GPS), op station het vertrek
+  let dev=null,lab='afwijking';
+  if(x.k==='ride')dev=DRV.dev??(t.aa!=null&&t.pa!=null?(t.aa-t.pa)/1000:null);
+  else if(x.k==='dwell'||x.k==='wait'){dev=now>x.to?(now-x.to)/1000:-(x.to-now)/1000;lab=now>x.to?'na vertrektijd':'tot vertrek'}
+  else if(x.k==='end'){dev=DRV.endDev??null;lab='aankomst eindpunt'}
+  const dv=$('rmDev');$('rmDevK').textContent=lab;
+  if(x.k==='dwell'||x.k==='wait'){dv.textContent=(now>x.to?'+':'')+mmss(Math.abs(x.to-now));$('rm').className=now>x.to?'late':'ok'}
+  else{dv.textContent=dev==null?'—':fmtS(dev);$('rm').className=dev==null?'':dev>60?'late':dev<-20?'early':'ok'}
+  $('rmPh').textContent=x.k==='ride'?'volgend station':x.k==='end'?'eindpunt':'op station';
+  $('rmSt').textContent=short(t.name);
+  const isDep=x.k==='dwell'||x.k==='wait',a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
+  $('rmT').textContent=x.k==='end'?'':(isDep?'vertrek ':'aankomst ')+hm(p)+(dMin(a,p)?' ('+fmtD(dMin(a,p))+')':'')+(t.track?' · sp '+t.track:'');
+  $('rmClk').textContent=x.k==='end'?'✓':x.k==='ride'?mmss(x.to-now):'';
+  $('rmAh').innerHTML=(ah||[]).slice(0,2).map(a=>`<div class="a"><span class="ic ${a.c}">${a.c==='ow'?'✕':'Y'}</span><span>${esc(a.t)}</span><span class="d num">${fmtDist(a.d)}</span></div>`).join('');
+  $('rmSpd').textContent=g&&G.on?Math.round((G.v??0)*3.6)+' km/u':'';$('rmKm').textContent=kn!=null?fmtKm(kn):'';
+}
+document.addEventListener('visibilitychange',()=>{if(RM.on&&!document.hidden)rmWake()});
 function render(){
   try{renderTick()}catch(e){}
   const now=Date.now(),st=S.stops,sim=!G.on&&S.demo?simFix(now):null;let x=status(now);
@@ -2037,6 +2091,7 @@ function render(){
     <div class="nm"><span class="nmt">${esc(s.name)}</span>${s.track?`<small>sp ${trkHTML(s)}</small>`:''}${c?`<span class="chip">⇄ ${esc(S.cross[s.name].map(q=>q.nr).join(', '))}</span>`:''}${s.cancelled?'<span class="badge b-late">vervalt</span>':''}</div>
     ${w?`<span class="wxi${rk?' r':''}" title="${esc(WCODE(w.code))}">${wxIcon(w.code)}<span class="num">${Math.round(w.t)}°</span></span>`:'<span></span>'}</div>`}).join('');
   if(rows!==ROUTE_HTML){ROUTE_HTML=rows;$('rRows').innerHTML=rows}
+  if(RM.on)try{rmRender(now,x,g,t,ah,kn)}catch(e){}
   $('upd').textContent=S.upd?'Bijgewerkt '+new Date(S.upd).toLocaleTimeString('nl-NL'):'';
 }
 
@@ -2268,6 +2323,8 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
   n.querySelector('.ncg').addEventListener('click',ncClose);
 }
 $('bellBtn').addEventListener('click',ncOpen);
+$('rmOpen').addEventListener('click',rmOpen);$('rmX').addEventListener('click',rmClose);
+{let y0=null;$('rm').addEventListener('pointerdown',e=>{y0=e.clientY});$('rm').addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>120)rmClose();y0=null})}   // naar beneden vegen = sluiten
 {const box=$('lnTickV');
   box.addEventListener('scroll',()=>{const st=box.scrollTop;
     if(st>12&&!LE.paused){LE.paused=true;LE.nNew=0}            // vegen = pauze
