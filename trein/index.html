@@ -444,7 +444,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmLn{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #rm .rmLn::-webkit-scrollbar{display:none}
 #rm .rmLn svg{position:relative;inset:auto;height:auto;display:block}
-#rm .rmLn .nm2{font-size:19px;width:46%;left:14px}#rm .rmLn .nm2 small{font-size:13px}
+#rm .rmLn .nm2{font-size:19px;width:40%;left:14px;overflow:hidden;text-overflow:ellipsis}#rm .rmLn .nm2 small{font-size:13px}
 #rm .rmLnW::before,#rm .rmLnW::after{content:"";position:absolute;left:0;right:0;height:26px;z-index:1;pointer-events:none}
 #rm .rmLnW::before{top:0;background:linear-gradient(#12161a,transparent)}#rm .rmLnW::after{bottom:0;background:linear-gradient(transparent,#12161a)}
 #rmFollow{position:absolute;right:10px;bottom:10px;z-index:2;border:0;border-radius:18px;padding:8px 14px;background:#d9001b;color:#fff;font:700 16px 'Barlow Condensed',sans-serif;box-shadow:0 4px 14px #0008}
@@ -681,7 +681,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.2.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.2.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1842,10 +1842,10 @@ function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
 }
 function renderLine(o={}){
   const EL=o.el||$('ld');if(!o.el&&$('lijn').hidden)return;
-  const N=LINE.length,W=EL.clientWidth||360,cx=Math.round(W*(o.cx||0.66)),OFF=o.R?17:13,TOP=o.R?Math.round(o.top||40):20;
+  const N=LINE.length,W=EL.clientWidth||360,cx=Math.round(W*(o.cx||0.66)),OFF=o.R?30:13,CV=o.R?44:16,PO=o.R?15:7,PW=o.R?9:6,TOP=o.R?Math.round(o.top||40):20;
   // past op één scherm: ruimte tussen bovenkant van het sporenplan en de tabbalk
   const r0=EL.getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-26;
-  const R=o.R||Math.max(68,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(o.R?26:22,Math.round(R*.33)),now=Date.now();   // ruim genoeg; de pagina scrolt
+  const R=o.R||Math.max(68,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(o.R?26:22,Math.round(R*.33)),now=Date.now();const PH=o.R?Math.round(R*.42):30;   // ruim genoeg; de pagina scrolt
   const yOf=i=>TOP+i*R;
   const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];
   const live=TR.map(t=>{const x=status(now,t.j),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x.k==='wait'&&x.to-now>25*60000))return null;
@@ -1881,12 +1881,12 @@ function renderLine(o={}){
   const tracks={};for(const t of [{j:S.stops},...LN.trains])for(const st of t.j||[])if(st.track)(tracks[st.name]||=new Set()).add(String(st.track));
   const loop=LINE.map((l,i)=>i===0||i===N-1||dblAtY(yOf(i)));   // station met 2+ sporen
   // tekenen: enkelspoor in het midden, dubbelspoor als twee sporen met wissels
-  let g='';const T='stroke="var(--trk)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  let g='';const T=o.R?'class="tk" fill="none" stroke-linejoin="round"':'stroke="var(--trk)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
   const yTop=yOf(0)+L,yBot=yOf(N-1)-L,cuts=segs.map(q=>[Math.max(yTop,q.y1),Math.min(yBot,q.y2),q.nt||2]).sort((p,q)=>p[0]-q[0]);
   let yy=yTop;for(const [a,b,nt] of cuts){if(nt>=3)continue;   // bij 3 sporen loopt het middenspoor door
  if(a>yy)g+=`<line x1="${cx}" y1="${yy}" x2="${cx}" y2="${a}" ${T}/>`;yy=Math.max(yy,b)}
   if(yy<yBot)g+=`<line x1="${cx}" y1="${yy}" x2="${cx}" y2="${yBot}" ${T}/>`;
-  for(const q of segs){const a=Math.max(yTop,q.y1),b=Math.min(yBot,q.y2),cv=Math.min(16,(b-a)/3);
+  for(const q of segs){const a=Math.max(yTop,q.y1),b=Math.min(yBot,q.y2),cv=Math.min(CV,(b-a)/3);
     for(const sd of[-1,1]){const x=cx+sd*OFF;
       const top=q.top||a<=yTop+1?`M${x} ${a}`:`M${cx} ${a} C${cx} ${a+cv*.55} ${x} ${a+cv*.45} ${x} ${a+cv}`;
       const bot=q.bot||b>=yBot-1?`L${x} ${b}`:`L${x} ${b-cv} C${x} ${b-cv*.45} ${cx} ${b-cv*.55} ${cx} ${b}`;
@@ -1896,10 +1896,14 @@ function renderLine(o={}){
       for(const s of[-1,1]){const x=cx+s*OFF,yi=y-term*L,ye=y+term*(L-6);
         g+=joined?`<line x1="${x}" y1="${yi}" x2="${x}" y2="${ye}" ${T}/>`:`<path d="M${cx} ${yi} C${cx} ${yi+term*9} ${x} ${yi+term*7} ${x} ${yi+term*16} L${x} ${ye}" ${T}/>`;
         g+=`<line x1="${x-6}" y1="${ye}" x2="${x+6}" y2="${ye}" stroke="var(--trk)" stroke-width="4" stroke-linecap="round"/>`;
-        g+=`<rect x="${x+s*7-(s<0?6:0)}" y="${y-15}" width="6" height="30" rx="2" fill="var(--plat)"/>`}}
-    else if(loop[i]){for(const s of[-1,1])g+=`<rect x="${cx+s*OFF+s*7-(s<0?6:0)}" y="${y-15}" width="6" height="30" rx="2" fill="var(--plat)"/>`}
-    else g+=`<rect x="${cx+7}" y="${y-15}" width="6" height="30" rx="2" fill="var(--plat)"/>`;
+        g+=`<rect x="${x+s*PO-(s<0?PW:0)}" y="${y-PH/2}" width="${PW}" height="${PH}" rx="2" fill="var(--plat)" stroke="none"/>`}}
+    else if(loop[i]){for(const s of[-1,1])g+=`<rect x="${cx+s*OFF+s*PO-(s<0?PW:0)}" y="${y-PH/2}" width="${PW}" height="${PH}" rx="2" fill="var(--plat)" stroke="none"/>`}
+    else g+=`<rect x="${cx+PO}" y="${y-PH/2}" width="${PW}" height="${PH}" rx="2" fill="var(--plat)" stroke="none"/>`;
   });
+  if(o.R){   // lagen: ballastbed, dwarsliggers, twee rails
+    const id='tk'+(o.id||'r');g=`<defs><g id="${id}">${g.replace(/<rect[^>]*\/>/g,'')}</g></defs>`+
+      `<use href="#${id}" stroke="#20252b" stroke-width="22"/><use href="#${id}" stroke="#5b5148" stroke-width="16" stroke-dasharray="2.6 5.4"/>`+
+      `<use href="#${id}" stroke="#aeb6bf" stroke-width="10"/><use href="#${id}" stroke="#12161a" stroke-width="6"/>`+(g.match(/<rect[^>]*\/>/g)||[]).join('')}
   // kruisingen tussen tegengestelde treinen
   const xs={};
   for(const a of live.filter(t=>t.dir>0))for(const b of live.filter(t=>t.dir<0)){let best=null;
@@ -1907,23 +1911,26 @@ function renderLine(o={}){
       if(d<6*60000&&Math.max(ma,mb)>now-60000&&(!best||d<best.d))best={n:sa.name,d}}
     if(best)(xs[best.n]||=[]).push(a.nr+' / '+b.nr)}
   // overwegen als kruisje op het spoor
-  for(const o of INF.ow){if(o.type==='Geen'||km.some(v=>v==null))break;
+  for(const o2 of (o.R?[]:INF.ow)){const o=o2;if(o.type==='Geen'||km.some(v=>v==null))break;
     for(let i=0;i<N-1;i++){const lo=Math.min(km[i],km[i+1]),hi=Math.max(km[i],km[i+1]);if(o.km>=lo&&o.km<=hi){const y=yOf(i)+(o.km-km[i])/(km[i+1]-km[i])*R;
       if(Math.abs(y-yOf(i))>(loop[i]?L+3:8)&&Math.abs(y-yOf(i+1))>(loop[i+1]?L+3:8)&&!dblAtY(y))g+=`<path d="M${cx-7} ${y-4} L${cx+7} ${y+4} M${cx-7} ${y+4} L${cx+7} ${y-4}" stroke="#c9a400" stroke-width="2.5"/>`;break}}}
   // treinen: blok op het spoor + label naar buiten
   const placed={1:[],[-1]:[]};
   for(const t of live.sort((p,q)=>p.idx-q.idx)){
-    t.ty=TOP+t.idx*R;const side=dblAtY(t.ty)?1:0;t.tx=cx+t.dir*OFF*side;
+    t.ty=TOP+t.idx*R;const q=segs.find(q=>t.ty>=q.y1&&t.ty<=q.y2);let side=0;if(q){const cv=Math.min(CV,(q.y2-q.y1)/3);side=Math.min(1,(t.ty-q.y1)/cv,(q.y2-t.ty)/cv);if(q.top)side=Math.min(1,(q.y2-t.ty)/cv);if(q.bot)side=Math.min(1,(t.ty-q.y1)/cv)}t.tx=cx+t.dir*OFF*Math.max(0,side);
     let ly=t.ty;for(const p of placed[1])if(Math.abs(ly-p)<22)ly=p+22;placed[1].push(ly);t.ly=ly}
   g+=live.map(t=>{const me=t.nr===String(S.train),c=me?'#d9001b':t.dl>0?'var(--late)':t.dl<0?'var(--warn)':'var(--ok)',s=t.dir,y=t.ty,x=t.tx;
-    const body=`<rect x="${x-6}" y="${y-13}" width="12" height="26" rx="3" fill="${c}" ${me?'stroke="var(--ink)" stroke-width="2.5"':''}/><path d="M${x-5} ${y+s*13} L${x} ${y+s*19} L${x+5} ${y+s*13}Z" fill="${c}"/>`;
+    const body=o.R?(()=>{const h=Math.round(R*.42),w=15,y0=y-h/2,fr=s>0?y0+h:y0,nose=s>0?`M${x-w/2} ${y0+h-8} Q${x-w/2} ${y0+h+6} ${x} ${y0+h+7} Q${x+w/2} ${y0+h+6} ${x+w/2} ${y0+h-8}Z`:`M${x-w/2} ${y0+8} Q${x-w/2} ${y0-6} ${x} ${y0-7} Q${x+w/2} ${y0-6} ${x+w/2} ${y0+8}Z`;
+        let wins='';for(let k=0;k<3;k++){const yy=y0+5+k*(h-10)/3;wins+=`<rect x="${x-4.5}" y="${yy}" width="9" height="${(h-10)/3-3}" rx="1.5" fill="#0d1014" opacity=".85"/>`}
+        return`<g filter="${me?'url(#glw)':''}"><rect x="${x-w/2}" y="${y0}" width="${w}" height="${h}" rx="4" fill="${me?'#d9001b':'#3a4048'}" stroke="${c}" stroke-width="${me?2.5:2}"/><path d="${nose}" fill="${me?'#d9001b':'#3a4048'}" stroke="${c}" stroke-width="2"/>${wins}<rect x="${x-w/2+1}" y="${s>0?y0+h-3:y0}" width="${w-2}" height="3" fill="${c}"/></g>`})()
+      :`<rect x="${x-6}" y="${y-13}" width="12" height="26" rx="3" fill="${c}" ${me?'stroke="var(--ink)" stroke-width="2.5"':''}/><path d="M${x-5} ${y+s*13} L${x} ${y+s*19} L${x+5} ${y+s*13}Z" fill="${c}"/>`;
     const an=AN.list.some(a=>a.nr===t.nr),lx=cx+OFF+16,anchor='start',txt=`${an?'⚠ ':''}${t.dir>0?'▼':'▲'} ${t.nr}${t.dl?' '+fmtD(t.dl):''}`;
     const wTxt=txt.length*7.2+12,bx=lx-4;
     return`<g class="tg" data-nr="${esc(t.nr)}">${body}<line x1="${x+7}" y1="${y}" x2="${bx}" y2="${t.ly}" stroke="${c}" stroke-width="1.5"/>
       <rect x="${bx}" y="${t.ly-11}" width="${wTxt}" height="22" rx="6" fill="${me?'#d9001b':'var(--card)'}" stroke="${c}" stroke-width="2"${LN.sel===t.nr?' style="stroke-width:3.5"':''}/>
       <text x="${bx+6}" y="${t.ly+5}" text-anchor="${anchor}" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="14" fill="${me?'#fff':'var(--ink)'}">${esc(txt)}</text></g>`}).join('');
   const H=TOP+(N-1)*R+(o.R?Math.round(o.bot||40):24);EL.style.height=o.R?'':H+'px';
-  const inner=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${g}</svg>`+
+  const inner=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${o.R?'<defs><filter id="glw" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>':''}${g}</svg>`+
     LINE.map(([n],i)=>{const w=WX.st[n],sh={'Kans gladheid':'glad','IJzel':'ijzel','Sneeuw':'sneeuw','Rijp':'rijp'},rk=w?wxRisks(w).map(r=>sh[r[0]]||(r[0].startsWith('Mist')?'mist':'')).filter(Boolean):[];
       const nt=loop[i]?((segs.find(q=>yOf(i)>=q.y1-2&&yOf(i)<=q.y2+2)?.nt||2)>=3?'3 sporen':'2 sporen'):'enkelspoor';
       const info=o.R?[tracks[n]?.size?'sp '+[...tracks[n]].sort((a,b)=>a-b).join('·'):'',w?Math.round(w.t)+'°':''].filter(Boolean).join(' · '):[i>0&&i<N-1&&km[i]!=null?fmtKm(km[i]).replace('km ',''):'',i>0&&i<N-1?nt:'',tracks[n]?.size?'sp '+[...tracks[n]].sort((a,b)=>a-b).join('·'):'',w?Math.round(w.t)+'°':''].filter(Boolean).join(' · ');
