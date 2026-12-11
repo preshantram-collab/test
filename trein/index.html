@@ -261,7 +261,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <main class="wrap" id="lijn" hidden>
   <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
-  <div class="card spc"><div class="lth"><span class="k">Sporenplan · schaal · veeg links/rechts</span><span class="spz"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span></div><div class="spw" id="spL"></div></div>
+  <div class="card spc"><div class="lth"><span class="k">Sporenplan · op schaal · scroll</span><span class="spz"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span></div><div class="spw" id="spL"></div></div>
   <div class="card"><div class="k">Overzicht · tik een trein</div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
   <div class="card"><div class="k">Treinen op de lijn</div><table class="lt stack"><thead><tr><th>Trein</th><th>Richting</th><th>Positie</th><th>Vertraging</th></tr></thead><tbody id="lt"></tbody></table></div>
@@ -442,10 +442,10 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmBig{font-size:min(19vw,10.5vh);font-weight:700;line-height:.92;letter-spacing:-2px;transition:color .4s}
 #rm .rmSub{font:500 min(4.6vw,2.4vh) Barlow,sans-serif;opacity:.7;margin-top:.4vh}
 #rm .rmLnW{flex:1;min-height:150px;position:relative;border-radius:22px;background:#12161a;overflow:hidden}
-.spw{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;border-radius:14px;--sl:light-dark(#1d2126,#d5dade);--sb:light-dark(#fbfbf9,#12161a);--sm:light-dark(#8a9097,#6f7780);background:var(--sb)}
+.spw{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;border-radius:14px;--sl:light-dark(#1d2126,#d5dade);--sb:light-dark(#fbfbf9,#12161a);--sm:light-dark(#8a9097,#6f7780);background:var(--sb)}
 .spw::-webkit-scrollbar{display:none}
-.spw svg{display:block;height:100%}
-.spc .spw{height:200px;margin-top:8px}
+.spw svg{display:block;width:100%}
+.spc .spw{height:min(70vh,560px);margin-top:8px}
 #rm .rmSp{position:absolute;inset:0;--sl:#d5dade;--sb:#12161a}
 .spz{display:inline-flex;gap:6px}.spz button{width:34px;height:30px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:700 18px Barlow,sans-serif;line-height:1}
 #rm .rmZ{position:absolute;left:10px;bottom:10px;z-index:2}#rm .rmZ button{background:#20252b;color:#fff;border-color:#2c333a;width:40px;height:36px}
@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2146,45 +2146,41 @@ function spProfile(){   // [van,tot,aantal sporen] uit ProRail-spoorassen (+ aan
   return out.reduce((m,v)=>{const l=m.at(-1);if(l&&l[2]===v[2]&&Math.abs(l[1]-v[0])<0.02)l[1]=v[1];else m.push([...v]);return m},[]).filter(v=>v[1]-v[0]>0.04);
 }
 function kmAtTrip(j,pos){const i=Math.max(0,Math.min(Math.floor(pos),j.length-1)),f=pos-i,a=STKM[j[i].name],b=STKM[j[Math.min(i+1,j.length-1)].name];return a==null?null:a+((b??a)-a)*f}
-function sporenplan(el,o={}){
-  const now=Date.now(),z=SPZ.z,H=el.clientHeight||200,K0=93.9,K1=45.6,PAD=40,X=k=>PAD+(K0-k)*z,W=Math.round(X(K1)+PAD);   // Dordrecht links, Geldermalsen rechts
-  const y0=Math.round(H*.52),gp=Math.max(14,Math.min(20,H*.09)),dg=Math.max(16,z*0.12);   // spoorafstand, lengte van de wissel
+function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onder
+  const now=Date.now(),z=SPZ.z,W=el.clientWidth||360,K0=93.9,K1=45.6,PAD=60,Y=k=>PAD+(K0-k)*z,H=Math.round(Y(K1)+PAD);
+  const x0=Math.round(W*(o.big?0.5:0.52)),gp=Math.max(15,Math.min(22,W*.05)),dg=Math.max(16,z*0.12),lv=n=>x0+n*gp;
   const L='stroke="var(--sl)" stroke-width="2.2" fill="none" stroke-linecap="square"';let g='';
-  // sporen: hoofdspoor doorgaand, tweede/derde spoor met schuine wissels aan beide kanten
-  const prof=spProfile(),lv=n=>y0-n*gp;
-  g+=`<line x1="${X(K0)}" y1="${y0}" x2="${X(K1)}" y2="${y0}" ${L}/>`;
-  for(const [a,b,c] of prof)for(let n=1;n<Math.min(3,c);n++){const xa=X(b),xb=X(a),w=Math.min(dg,(xb-xa)/3),open=a<=K1+0.05||b>=K0-0.35;   // links = hogere km
-    g+=`<path d="M${xa+(b>=K0-0.35?0:w)} ${lv(n)} L${xb-(a<=K1+0.05?0:w)} ${lv(n)}" ${L}/>`;
-    if(!(b>=K0-0.35))g+=`<line x1="${xa}" y1="${lv(n-1)}" x2="${xa+w}" y2="${lv(n)}" ${L}/>`;
-    if(!(a<=K1+0.05))g+=`<line x1="${xb-w}" y1="${lv(n)}" x2="${xb}" y2="${lv(n-1)}" ${L}/>`;
-    if(b>=K0-0.35)g+=`<line x1="${xa}" y1="${lv(n)-6}" x2="${xa}" y2="${lv(n)+6}" ${L}/>`}
-  // eindpunten: stootjuk
-  for(const xe of [X(K0),X(K1)])g+=`<line x1="${xe}" y1="${y0-6}" x2="${xe}" y2="${y0+6}" ${L}/>`;
-  // stations: perron (omtrek) + naam + km-stippellijn
-  for(const [n] of LINE){const k=STKM[n],x=X(k),dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),pl=Math.max(46,z*0.13);
-    g+=`<rect x="${x-pl/2}" y="${y0+7}" width="${pl}" height="7" ${L} stroke-width="1.6"/>`;
-    if(dbl)g+=`<rect x="${x-pl/2}" y="${lv(1)-14}" width="${pl}" height="7" ${L} stroke-width="1.6"/>`;
-    g+=`<text x="${x}" y="${y0+32}" text-anchor="middle" font-family="Barlow,sans-serif" font-size="${o.big?15:13}" font-weight="600" fill="var(--sl)">${esc(n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Dordrecht Stadspolders'))}</text>`;
-    g+=`<line x1="${x}" y1="${y0+40}" x2="${x}" y2="${H-16}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/><text x="${x}" y="${H-4}" text-anchor="middle" font-family="Barlow,sans-serif" font-size="10.5" fill="var(--sm)">km ${k.toFixed(3).replace('.',',')}</text>`}
-  // treinen op schaal, op het juiste spoor (rechts rijden: naar Gdm = onderste spoor)
-  const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];let myX=null;const lab=[];
-  for(const t of TR){const x0=status(now,t.j);if(!x0||(x0.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x0.k==='wait'&&x0.to-now>25*60000))continue;
-    const k=kmAtTrip(t.j,x0.k==='wait'?0:x0.k==='end'?t.j.length-1:(x0.pos??x0.i));if(k==null)continue;
-    const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (rechts)
-    const dbl=prof.find(([a,b,c])=>c>=2&&k>=a&&k<=b),ty=dbl&&dir<0?lv(1):y0,me=t.nr===String(S.train);
-    const nx=x0.tgt,dl=dMin(x0.k==='ride'?nx.aa:nx.ad??nx.aa,x0.k==='ride'?nx.pa:nx.pd??nx.pa),c=me?'#ff2d45':dl>0?'var(--late)':dl<0?'var(--warn)':'var(--ok)';
-    const x=X(k),len=Math.max(30,z*0.07);if(me)myX=x;
-    const tip=dir>0?`M${x+len/2} ${ty-5} L${x+len/2+7} ${ty} L${x+len/2} ${ty+5}Z`:`M${x-len/2} ${ty-5} L${x-len/2-7} ${ty} L${x-len/2} ${ty+5}Z`;
-    g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${x-len/2}" y="${ty-5}" width="${len}" height="10" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
-    lab.push({x,ty,txt:`${t.nr}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
-  // labels boven de sporen, niet over elkaar
-  lab.sort((a,b)=>a.x-b.x);const row=[];for(const l of lab){let r=0;while(row[r]!=null&&l.x-row[r]<70)r++;row[r]=l.x;const ly=lv(2)-14-r*22;
-    g+=`<line x1="${l.x}" y1="${ly+8}" x2="${l.x}" y2="${l.ty-6}" stroke="${l.c}" stroke-width="1.2"/><g class="tg" data-nr="${esc(l.nr)}"><rect x="${l.x-30}" y="${ly-11}" width="60" height="20" rx="6" fill="${l.me?'#d9001b':'var(--sb)'}" stroke="${l.c}" stroke-width="1.6"/><text x="${l.x}" y="${ly+4}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="14" fill="${l.me?'#fff':'var(--sl)'}">${esc(l.txt)}</text></g>`}
+  const prof=spProfile();
+  g+=`<line x1="${x0}" y1="${Y(K0)}" x2="${x0}" y2="${Y(K1)}" ${L}/>`;
+  for(const [a,b,c] of prof)for(let n=1;n<Math.min(3,c);n++){const ya=Y(b),yb=Y(a),w=Math.min(dg,(yb-ya)/3),topEnd=b>=K0-0.35,botEnd=a<=K1+0.05;
+    g+=`<line x1="${lv(n)}" y1="${ya+(topEnd?0:w)}" x2="${lv(n)}" y2="${yb-(botEnd?0:w)}" ${L}/>`;
+    if(!topEnd)g+=`<line x1="${lv(n-1)}" y1="${ya}" x2="${lv(n)}" y2="${ya+w}" ${L}/>`;else g+=`<line x1="${lv(n)-6}" y1="${ya}" x2="${lv(n)+6}" y2="${ya}" ${L}/>`;
+    if(!botEnd)g+=`<line x1="${lv(n)}" y1="${yb-w}" x2="${lv(n-1)}" y2="${yb}" ${L}/>`}
+  for(const ye of [Y(K0),Y(K1)])g+=`<line x1="${x0-6}" y1="${ye}" x2="${x0+6}" y2="${ye}" ${L}/>`;
+  for(const [n] of LINE){const k=STKM[n],y=Y(k),dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),pl=Math.max(46,z*0.13);
+    g+=`<rect x="${x0-15}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
+    if(dbl)g+=`<rect x="${lv(1)+8}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
+    const nm=n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek').replace('Hardinxveld-Giessendam','Hardinxveld-G.');
+    g+=`<line x1="10" y1="${y}" x2="${x0-22}" y2="${y}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/>`;
+    g+=`<text x="12" y="${y-7}" font-family="Barlow,sans-serif" font-size="${o.big?17:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" font-family="Barlow,sans-serif" font-size="10.5" fill="var(--sm)">km ${k.toFixed(3).replace('.',',')}</text>`}
+  const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];let myY=null;const lab=[];
+  for(const t of TR){const x1=status(now,t.j);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
+    const k=kmAtTrip(t.j,x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i));if(k==null)continue;
+    const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
+    const dbl=prof.find(([a,b,c])=>c>=2&&k>=a&&k<=b),tx=dbl&&dir<0?lv(1):x0,me=t.nr===String(S.train);
+    const nx=x1.tgt,dl=dMin(x1.k==='ride'?nx.aa:nx.ad??nx.aa,x1.k==='ride'?nx.pa:nx.pd??nx.pa),c=me?'#ff2d45':dl>0?'var(--late)':dl<0?'var(--warn)':'var(--ok)';
+    const y=Y(k),len=Math.max(30,z*0.07);if(me)myY=y;
+    const tip=dir>0?`M${tx-5} ${y+len/2} L${tx} ${y+len/2+7} L${tx+5} ${y+len/2}Z`:`M${tx-5} ${y-len/2} L${tx} ${y-len/2-7} L${tx+5} ${y-len/2}Z`;
+    g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${tx-5}" y="${y-len/2}" width="10" height="${len}" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
+    lab.push({y,tx,txt:`${dir>0?'▼':'▲'} ${t.nr}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
+  lab.sort((a,b)=>a.y-b.y);let last=-1e9;const lx=lv(2)+22;
+  for(const l of lab){const ly=Math.max(l.y,last+26);last=ly;const wT=l.txt.length*7.6+14;
+    g+=`<line x1="${l.tx+6}" y1="${l.y}" x2="${lx}" y2="${ly}" stroke="${l.c}" stroke-width="1.2"/><g class="tg" data-nr="${esc(l.nr)}"><rect x="${lx}" y="${ly-11}" width="${wT}" height="22" rx="6" fill="${l.me?'#d9001b':'var(--sb)'}" stroke="${l.c}" stroke-width="1.6"/><text x="${lx+7}" y="${ly+5}" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="${l.me?'#fff':'var(--sl)'}">${esc(l.txt)}</text></g>`}
   const svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Sporenplan Merwedelingelijn">${g}</svg>`;
-  if(el.dataset.h!==svg){el.dataset.h=svg;const sl=el.scrollLeft;el.innerHTML=svg;el.scrollLeft=sl}
-  return{myX,W};
+  if(el.dataset.h!==svg){el.dataset.h=svg;const st=el.scrollTop;el.innerHTML=svg;el.scrollTop=st}
+  return{myY,H};
 }
-function spFollow(el,r,dirRight,force){if(r?.myX==null)return;const tgt=r.myX-el.clientWidth*(dirRight?0.32:0.68);if(force||Math.abs(el.scrollLeft-tgt)>3){el._auto=Date.now();el.scrollTo({left:tgt,behavior:Math.abs(el.scrollLeft-tgt)>el.clientWidth?'auto':'smooth'})}}
+function spFollow(el,r,down,force){if(r?.myY==null)return;const tgt=r.myY-el.clientHeight*(down?0.32:0.68);if(force||Math.abs(el.scrollTop-tgt)>3){el.scrollTo({top:tgt,behavior:Math.abs(el.scrollTop-tgt)>el.clientHeight?'auto':'smooth'})}}
 function spZoom(d){SPZ.z=Math.max(60,Math.min(420,Math.round(SPZ.z*(d>0?1.35:1/1.35))));store.set('tl_spz',SPZ.z);for(const el of[$('spL'),$('rmLn')])if(el)el.dataset.h='';render();if(!$('lijn').hidden)renderLine()}
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
