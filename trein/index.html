@@ -221,6 +221,7 @@ button,input{font:inherit;color:inherit}
     <div class="route" id="route"><div class="rail" id="rRail"></div><div class="done" id="rDone"></div><div id="rRows"></div>
       <div class="trn" id="rTrn"><svg viewBox="0 0 16 16" fill="#fff"><rect x="3" y="1" width="10" height="11" rx="3"/><rect x="5" y="3" width="6" height="4" rx="1" fill="#d9001b"/><path d="M4 15l2-3h4l2 3" stroke="#fff" stroke-width="1.5" fill="none"/></svg></div></div>
   </div>
+  <div class="card" id="lnTick"><div class="lth"><span class="k">Gebeurtenissen op de lijn</span><span id="lnTickN" class="k"></span></div><div class="ltv" id="lnTickV"></div><button class="stb" id="lnMore" style="margin-top:8px;min-height:36px">Meer tonen</button></div>
   <div class="upd" id="upd"></div>
 </main>
 
@@ -257,8 +258,7 @@ button,input{font:inherit;color:inherit}
 .lt td,.lt th{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
 .lt{width:100%;border-collapse:collapse}.lt td.r{text-align:right;white-space:nowrap}
 </style>
-<main class="wrap" id="lijn" hidden style="padding-bottom:90px">
-  <div id="lnTick" role="button" aria-label="Gebeurtenissen op de lijn"><div class="lth"><b>Gebeurtenissen</b><span id="lnTickN"></span></div><div class="ltv" id="lnTickV"></div></div>
+<main class="wrap" id="lijn" hidden>
   <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
   <div class="card"><div class="k">Sporenplan · tik een trein</div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
@@ -427,17 +427,12 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 </style>
 <style>
-#lnTick{position:fixed;left:8px;right:8px;bottom:calc(var(--tabh,74px) + 6px);z-index:7;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:16px;padding:6px 12px 7px;box-shadow:0 6px 22px #0006;cursor:pointer;transition:max-height .3s;max-height:64px;overflow:hidden}
-#lnTick.open{max-height:52vh;overflow-y:auto}
-#lnTick .lth{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
-#lnTick .ev{display:grid;grid-template-columns:42px 22px 1fr;gap:6px;align-items:center;font-size:14px;line-height:1.25;padding:3px 0;animation:evIn .45s cubic-bezier(.2,.9,.3,1.1)}
-#lnTick .ev .t{font-family:'Barlow Condensed',sans-serif;font-weight:600;color:var(--mute)}
-#lnTick .ev .i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+#lnTick .lth{display:flex;justify-content:space-between;align-items:baseline}
+#lnTick .ev{display:grid;grid-template-columns:42px 22px 1fr;gap:8px;align-items:center;font-size:14.5px;line-height:1.3;padding:7px 0;animation:evIn .45s cubic-bezier(.2,.9,.3,1.1)}
+#lnTick .ev .t{font-family:'Barlow Condensed',sans-serif;font-weight:600;color:var(--mute);font-size:15px}
+#lnTick .ev .i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
 #lnTick .ev+.ev{border-top:1px solid var(--line)}
-#lnTick:not(.open) .ev:nth-child(n+2){display:none}
-#lnTick:not(.open) .ev>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lnTick{max-height:58px}
+#lnTick .ev>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @keyframes evIn{from{transform:translateY(-14px);opacity:0}}
 .toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 8px);display:grid;gap:9px;justify-items:center;z-index:40;pointer-events:none;padding:0 8px}
 .toast{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 12px;align-items:start;
@@ -598,7 +593,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1725,22 +1720,21 @@ function lnEvents(now){
     else if(x.k==='ride'&&(pk==='dwell'||pk==='wait')&&st){lnEv({k:'dep',nr:t.nr,stn:st.name,t:st.ad??now,dl:dMin(st.ad,st.pd),dir:t.j.at(-1).name})}}
   LE.init=LN.trains.length>0;
 }
-function renderTick(fresh){const el=$('lnTick');if(!el||$('lijn').hidden)return;
+function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
   const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
   const row=e=>{const me=e.nr===String(S.train);
     if(e.k==='msg')return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.color||'#3a4048'}">${esc(e.icon||'i')}</span><span><b>${esc(e.title)}</b>${e.body?` <span class="k">${esc(e.body)}</span>`:''}</span></div>`;
     return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.k==='arr'?'#2f6fd6':'#1f9d55'}">${e.k==='arr'?'↓':'↑'}</span><span><b${me?' style="color:#ff5a6a"':''}>${esc(e.nr)}</b> ${e.k==='arr'?'aangekomen in':'vertrokken uit'} <b>${esc(short(e.stn))}</b> ${e.dl?badge(e.dl):'<span class="k">op tijd</span>'} <span class="k">→ ${esc(short(e.dir))}</span></span></div>`};
-  const L=LE.list.slice(0,el.classList.contains('open')?60:1);
+  const L=LE.list.slice(0,el.classList.contains('open')?60:6);
   const h=L.length?L.map(row).join(''):'<div class="ev"><span class="t num">--:--</span><span class="i" style="background:#3a4048">…</span><span class="k">Nog niets gebeurd. Aankomsten en vertrekken verschijnen hier.</span></div>';
   if(h!==LE.h){LE.h=h;$('lnTickV').innerHTML=h}
-  $('lnTickN').textContent=LE.list.length?LE.list.length+' · tik voor alles':'';
-  document.documentElement.style.setProperty('--tabh',($('tabbar')?.offsetHeight||74)+'px');
+  $('lnTickN').textContent=LE.list.length?String(LE.list.length):'';$('lnMore').hidden=LE.list.length<=6;$('lnMore').textContent=el.classList.contains('open')?'Minder tonen':'Meer tonen';
 }
 function renderLine(){
   if($('lijn').hidden)return;
   const N=LINE.length,W=$('ld').clientWidth||360,cx=Math.round(W*0.66),OFF=13,TOP=20;
   // past op één scherm: ruimte tussen bovenkant van het sporenplan en de tabbalk
-  const r0=$('ld').getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-14-66;
+  const r0=$('ld').getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-26;
   const R=Math.max(68,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(22,Math.round(R*.33)),now=Date.now();   // ruim genoeg; de pagina scrolt
   const yOf=i=>TOP+i*R;
   const live=LN.trains.map(t=>{const x=status(now,t.j),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x.k==='wait'&&x.to-now>25*60000))return null;
@@ -1818,7 +1812,7 @@ function renderLine(){
       <rect x="${bx}" y="${t.ly-11}" width="${wTxt}" height="22" rx="6" fill="${me?'#d9001b':'var(--card)'}" stroke="${c}" stroke-width="2"${LN.sel===t.nr?' style="stroke-width:3.5"':''}/>
       <text x="${bx+6}" y="${t.ly+5}" text-anchor="${anchor}" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="14" fill="${me?'#fff':'var(--ink)'}">${esc(txt)}</text></g>`}).join('');
   const H=TOP+(N-1)*R+24;$('ld').style.height=H+'px';
-  renderTick();$('ld').innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${g}</svg>`+
+  $('ld').innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${g}</svg>`+
     LINE.map(([n],i)=>{const w=WX.st[n],sh={'Kans gladheid':'glad','IJzel':'ijzel','Sneeuw':'sneeuw','Rijp':'rijp'},rk=w?wxRisks(w).map(r=>sh[r[0]]||(r[0].startsWith('Mist')?'mist':'')).filter(Boolean):[];
       const nt=loop[i]?((segs.find(q=>yOf(i)>=q.y1-2&&yOf(i)<=q.y2+2)?.nt||2)>=3?'3 sporen':'2 sporen'):'enkelspoor';
       const info=[i>0&&i<N-1&&km[i]!=null?fmtKm(km[i]).replace('km ',''):'',i>0&&i<N-1?nt:'',tracks[n]?.size?'sp '+[...tracks[n]].sort((a,b)=>a-b).join('·'):'',w?Math.round(w.t)+'°':''].filter(Boolean).join(' · ');
@@ -1967,6 +1961,7 @@ function crossHTML(now,s,d,myIdx){
 
 const ROW=58;let ROUTE_HTML='';
 function render(){
+  try{renderTick()}catch(e){}
   const now=Date.now(),st=S.stops,sim=!G.on&&S.demo?simFix(now):null;let x=status(now);
   const g=G.on?gpsEst(now,G.fix,G.v??0):sim?gpsEst(now,sim.fix,sim.v):null;
   track(now,g);
@@ -2256,7 +2251,7 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
   n.querySelector('.ncg').addEventListener('click',ncClose);
 }
 $('bellBtn').addEventListener('click',ncOpen);
-$('lnTick').addEventListener('click',()=>{const el=$('lnTick');el.classList.toggle('open');LE.h='';renderTick();if(!el.classList.contains('open'))el.scrollTop=0});
+$('lnMore').addEventListener('click',()=>{$('lnTick').classList.toggle('open');LE.h='';renderTick()});
 bnBell();
 // versie
 const verTxt=()=>`Trein live v${APP_VER} · ${new Date(APP_DATE+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})} · ${S.srv?'eigen server':'webversie'}`;
