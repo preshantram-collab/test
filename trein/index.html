@@ -833,7 +833,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.8.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.8.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1211,8 +1211,10 @@ function tripHTML(){
   const back=`<button class="stb" id="trBack" style="margin:0 0 8px">← ${SV.name?'Terug naar '+esc(SV.name):'Sluiten'}</button>`;
   if(t.err)return back+`<p class="k">${esc(t.err)}</p>`;
   if(!t.j)return back+SKEL(4);
-  const j=t.j,x=status(now,j);
-  return back+j.map((s,i)=>{
+  const j=t.j,gone=j.every(q=>q.cancelled),ok=j.filter(q=>!q.cancelled),x=gone?null:status(now,ok.length>1?ok:j);
+  return back+(gone?`<div class="card" style="margin:0 0 10px;border-color:var(--late)!important"><b style="color:var(--late)">Deze rit rijdt niet</b><div class="k">Alle stations vervallen. Hieronder de geplande tijden.</div></div>`:'')+j.map((s,i)=>{
+    if(s.cancelled){const pl=(lab,p)=>p==null?'':`<div><span class="k">${lab} gepland</span> <s class="k num">${hm(p)}</s></div>`;
+      return`<div class="tsr" style="opacity:.6"><span class="tdot"></span><div><button class="tsn" data-st="${esc(s.name)}">${esc(s.name)}</button>${s.track?` <span class="k">sp ${esc(s.track)}</span>`:''} <span class="badge b-late">vervalt</span><div class="tst">${i>0?pl('aankomst',s.pa):''}${i<j.length-1?pl('vertrek',s.pd):''}</div></div></div>`}
     const passed=(s.ad??s.aa)<=now,here=x&&x.k==='dwell'&&x.i===i,next=x&&x.k==='ride'&&x.i===i,me=SV.name===s.name;
     const cell=(lab,p,a,done)=>{if(p==null&&a==null)return'';const d=dMin(a,p);
       return`<div><span class="k">${lab}</span> ${d?`<s class="k num">${hm(p)}</s> `:''}<b class="num" style="color:var(--${d>0?'late':d<0?'warn':'ink'})">${hm(a)}</b>${d?` <span class="num" style="color:var(--${d>0?'late':'warn'})">${fmtD(d)}</span>`:''}${done?' <span class="k">✓</span>':''}</div>`};
@@ -1251,7 +1253,7 @@ function demoStation(name){
 function renderStation(){
   if(SV.tr){const t=SV.tr,j=t.j,x=j?status(Date.now(),j):null;
     $('stName').textContent=t.nr+(j?' → '+j.at(-1).name:'');
-    $('stSub').textContent=!x?'':x.k==='wait'?`staat in ${x.tgt.name} · vertrekt ${hm(x.to)}`:x.k==='dwell'?`staat in ${x.tgt.name}`:x.k==='ride'?`rijdt naar ${x.tgt.name} · aankomst ${hm(x.tgt.aa)}`:`aangekomen in ${j.at(-1).name} ${hm(j.at(-1).aa)}`;
+    $('stSub').textContent=j?.length&&j.every(q=>q.cancelled)?'rijdt niet · vervallen':!x?'':x.k==='wait'?`staat in ${x.tgt.name} · vertrekt ${hm(x.to)}`:x.k==='dwell'?`staat in ${x.tgt.name}`:x.k==='ride'?`rijdt naar ${x.tgt.name} · aankomst ${hm(x.tgt.aa)}`:`aangekomen in ${j.at(-1).name} ${hm(j.at(-1).aa)}`;
     $('stSeg').hidden=true;$('stList').innerHTML=tripHTML();return}
   $('stSeg').hidden=false;
   const n=SV.name;if(!n)return;$('stName').textContent=n;
@@ -2955,7 +2957,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,loadLine,loadCross,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
