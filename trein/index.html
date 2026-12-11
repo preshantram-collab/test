@@ -92,7 +92,7 @@ button,input{font:inherit;color:inherit}
 .prog{height:4px;background:#ffffff22;border-radius:4px;margin-top:10px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--red);transition:width 1s linear}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
-.tile{background:#ffffff12;border-radius:10px;padding:6px 8px 7px}
+.tile[data-kmcal]{cursor:pointer}.tile{background:#ffffff12;border-radius:10px;padding:6px 8px 7px}
 .tile .tk{font-size:11px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tv{font:600 21px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tv.late{color:#ff6b7a}.tile .tv.ok{color:#5fd38d}.tile .tv.early{color:#ffc15e}
@@ -793,7 +793,19 @@ function demoTrack(){
     if([3,5,6,7,9].includes(i))for(const d of[-0.25,0.25])ws.push([a+d,0,0,String(w++),[40,60,80][w%3]])}
   setInfra({ow,ws});
 }
-const fmtKm=k=>'km '+k.toFixed(1).replace('.',',');
+// km-kalibratie: punten [app-km, km op het hectometerbord]; ertussen lineair, buiten de punten het dichtstbijzijnde verschil
+let KC=[];try{KC=JSON.parse(store.get('tl_kmcal','[]'))||[]}catch(e){KC=[]}
+function kmD(k){if(k==null||!KC.length)return k;const P=[...KC].sort((a,b)=>a[0]-b[0]),d=P.map(p=>p[1]-p[0]);
+  if(k<=P[0][0])return k+d[0];if(k>=P.at(-1)[0])return k+d.at(-1);
+  for(let i=1;i<P.length;i++)if(k<=P[i][0]){const f=(k-P[i-1][0])/Math.max(1e-6,P[i][0]-P[i-1][0]);return k+d[i-1]+(d[i]-d[i-1])*f}return k}
+function kmCal(raw){if(raw==null){toast('Kilometrering','Nog geen positie op het spoor.');return}
+  const v=prompt(`Welk getal staat op het hectometerbord waar je nu bent?\n(app zegt ${kmD(raw).toFixed(1).replace('.',',')} · typ 0 om alle correcties te wissen)`,'');if(v==null||v.trim()==='')return;
+  const n=parseFloat(v.replace(',','.'));if(!isFinite(n))return;
+  if(n===0){KC=[];store.set('tl_kmcal','[]');toast('Kilometrering','Correcties gewist.');render();return}
+  KC=KC.filter(p=>Math.abs(p[0]-raw)>1.5);KC.push([+raw.toFixed(3),n]);KC=KC.slice(-10);store.set('tl_kmcal',JSON.stringify(KC));
+  toast('Kilometrering gecorrigeerd',`${KC.length} ijkpunt${KC.length>1?'en':''}. Doe dit op een paar plekken verspreid over de lijn voor de beste nauwkeurigheid.`);render()}
+const fmtKm=k=>'km '+kmD(k).toFixed(1).replace('.',',');
+$('tiles').addEventListener('click',e=>{if(e.target.closest('[data-kmcal]'))kmCal(S.knRaw)});
 
 // ---- overwegen en wissels vooruit ----
 const fmtDist=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
@@ -1241,7 +1253,7 @@ function occText(){
   const sim=!G.on&&S.demo?simFix(now):null,g=G.on?gpsEst(now,G.fix,G.v??0):sim?gpsEst(now,sim.fix,sim.v):null,kn=posKm(now,x,g),t=x.tgt;
   const where=x.k==='ride'?`tussen ${st[x.i-1].name} en ${t.name}`:x.k==='end'?`in ${t.name} (eindstation)`:`in ${t.name}${t.track?' spoor '+t.track:''}`;
   const dl=x.k==='ride'?dMin(t.aa,t.pa):dMin(t.ad??t.aa,t.pd??t.pa);
-  return`Trein ${S.train} → ${S.dest}\n${where}${kn!=null?'\nkm '+kn.toFixed(1).replace('.',','):''}${dl?'\nvertraging '+fmtD(dl)+' min':''}\n`;
+  return`Trein ${S.train} → ${S.dest}\n${where}${kn!=null?'\nkm '+kmD(kn).toFixed(1).replace('.',','):''}${dl?'\nvertraging '+fmtD(dl)+' min':''}\n`;
 }
 const ICON={tel:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
   wa:'<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1.2-1.6-2-1-.9.9c-1.2-.4-2.3-1.5-2.7-2.7l.9-.9-1-2z" fill="currentColor" stroke="none"/>',
@@ -1344,7 +1356,7 @@ function dvDraw(){
   if(TRK.src){const kNow=kmAtS(myS),kd=Math.sign(kmAtS(myS+100*dir)-kNow)||1;
     for(let h0=Math.ceil(kNow*10)/10,i=0;i<(is3?20:15);i++,h0=+(h0+0.1*kd).toFixed(1)){const s=sAtKm(h0);if((s-myS)*dir<-30)continue;const [r,f]=atS(s,4.5),q=P(r,f);if(!q)continue;
       c.fillStyle='#e9eef2';const hgt=is3?Math.max(4,2.2*q[2]):6;c.fillRect(q[0]-1,q[1]-hgt,2,hgt);
-      if(Math.round(h0*10)%5===0&&(!is3||q[2]>1.6)){c.font=`600 ${is3?Math.max(10,Math.min(16,1.6*q[2]*6)):11}px Barlow,sans-serif`;c.fillText(h0.toFixed(1).replace('.',','),q[0]+4,q[1]-hgt)}}}
+      if(Math.round(h0*10)%5===0&&(!is3||q[2]>1.6)){c.font=`600 ${is3?Math.max(10,Math.min(16,1.6*q[2]*6)):11}px Barlow,sans-serif`;c.fillText(kmD(h0).toFixed(1).replace('.',','),q[0]+4,q[1]-hgt)}}}
   // stations
   for(const [n] of LINE){const s=sOf(n);if(s==null)continue;const rel=(s-myS)*dir;if(rel<-back||rel>ahead)continue;
     for(const side of[1,-1]){let pa=null;c.fillStyle='#8c9399';c.beginPath();let ok=true;const pts=[];for(let k=-60;k<=60;k+=10){const q=P(...atS(s+k*dir,side*4.2));if(!q){ok=false;break}pts.push(q)}
@@ -1802,7 +1814,7 @@ function render(){
   $('miniTn').textContent=S.train;$('miniN').textContent=(x.k==='ride'?'→ ':'')+t.name;$('miniC').textContent=$('clock').textContent;$('miniD').innerHTML=dm?badge(dm):'';
   $('clockLab').textContent=x.k==='ride'?(g&&!sim?'aankomst · GPS':'tot aankomst'):x.k==='end'?'':'tot vertrek';
   const cl=v=>v>60?'late':v<-20?'early':'ok',tile=(k,v,c='')=>`<div class="tile"><div class="tk">${k}</div><div class="tv num ${c}">${v}</div></div>`;
-  const kmT=kn!=null?tile('Positie km',kn.toFixed(2).replace('.',',')):tile('Spoor',t.track||'—');
+  S.knRaw=kn;const kmT=kn!=null?tile('Positie km',kmD(kn).toFixed(2).replace('.',',')).replace('<div class="tile">','<div class="tile" data-kmcal role="button" title="Tik om te ijken op het hectometerbord">'):tile('Spoor',t.track||'—');
   const spT=g?tile('km/u',Math.round(g.v*3.6)):tile('km/u','—');
   $('tiles').innerHTML=x.k==='ride'?tile('Afwijking',fmtS(DRV.dev??0),cl(DRV.dev??0))+tile('Vertr. min',dm?fmtD(dm):'0',cl(dm*60))+kmT+spT
     :x.k==='end'?tile('Aankomst',fmtS(DRV.endDev??0),cl(DRV.endDev??0))+tile('Vertr. min',dMin(t.aa,t.pa)?fmtD(dMin(t.aa,t.pa)):'0',cl(dMin(t.aa,t.pa)*60))+kmT+spT
