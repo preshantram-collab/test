@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-1.9.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-1.9.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,10 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v1.9.1 — 11 december 2026
+- Rijmodus: **kruising** op het station waar je naartoe rijdt (welke trein, wie wacht en hoe lang, wie eerst binnen is)
+- Rijmodus: knop **Lijn** om even het sporenplan te bekijken; met "Terug naar rijmodus" weer terug (scherm blijft aan)
 
 ### v1.9.0 — 11 december 2026
 - **Rijmodus:** knop in Live. Rustig donker scherm met in grote cijfers je afwijking (groen/oranje/rood), het volgende station met aankomst/vertrek, spoor en aftelklok, de eerstvolgende twee wissels/overwegen met afstand, snelheid en km. Op het station: tijd tot vertrek of rood "+1:26 na vertrektijd". Het scherm blijft aan (Screen Wake Lock). Sluiten met ✕ of naar beneden vegen

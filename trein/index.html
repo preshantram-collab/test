@@ -448,6 +448,15 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmAh .ic.ow{background:#c9a400;color:#111}
 #rm .rmAh .d{font-weight:700;font-size:min(8vw,4.6vh)}
 #rm .rmFoot{margin-top:auto;display:flex;justify-content:space-between;font-size:20px;opacity:.6}
+#rm .rmL{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;border:0;background:#ffffff1c;color:#fff;font:600 17px 'Barlow Condensed',sans-serif}
+#rm .rmX2:empty{display:none}
+#rm .rmX2{background:#1d2a44;border:2px solid #2f6fd6;border-radius:20px;padding:1.4vh 16px;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+#rm .rmX2 .ic{width:40px;height:40px;border-radius:11px;background:#2f6fd6;display:grid;place-items:center;font-size:22px;font-weight:700}
+#rm .rmX2 b{font-size:min(6.6vw,3.8vh);display:block;line-height:1.1}
+#rm .rmX2 span.v{font-size:min(5.6vw,3.2vh);font-weight:600}
+#rm .rmX2 small{display:block;font-size:min(4.6vw,2.6vh);opacity:.75}
+#rmBack{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh,74px) + 14px);z-index:31;border:0;border-radius:24px;padding:12px 20px;background:#d9001b;color:#fff;font:700 17px 'Barlow Condensed',sans-serif;box-shadow:0 8px 24px #0008}
+#rmBack[hidden]{display:none}
 #rm.ok .rmBig{color:#35c46a}#rm.late .rmBig{color:#ff4d5e}#rm.early .rmBig{color:#ffb547}
 #lnTick .lth{display:flex;justify-content:space-between;align-items:baseline}
 #lnTick .ltw{position:relative;margin-top:4px}
@@ -496,12 +505,14 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 @keyframes tin{from{transform:translateY(-110%);opacity:0}}
 </style>
 <div id="rm" hidden role="dialog" aria-label="Rijmodus">
-  <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
+  <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmL" id="rmLine" aria-label="Lijn bekijken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20"/><path d="M12 7c-3 1-3 5 0 6M12 7c3 1 3 5 0 6"/></svg>Lijn</button><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
   <div class="rmDev"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div></div>
   <div class="rmNext"><div class="rmK" id="rmPh">volgend station</div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span class="num" id="rmT"></span><span class="num rmClock" id="rmClk"></span></div></div>
+  <div class="rmX2" id="rmCross"></div>
   <div class="rmAh" id="rmAh"></div>
   <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmLock"></span><span class="num" id="rmKm"></span></div>
 </div>
+<button id="rmBack" hidden>↩ Terug naar rijmodus</button>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="ncPull" aria-hidden="true"></div>
 <div id="nc" role="dialog" aria-modal="true" aria-label="Meldingen"><div class="nch"><h2>Meldingen</h2><span style="display:flex;gap:8px"><button id="ncClr" title="Storingen van NS blijven staan tot ze zijn opgelost">Wis</button><button id="ncX" aria-label="Sluiten">Sluit</button></span></div><div class="ncl" id="ncL"></div><div class="ncg"></div></div>
@@ -627,7 +638,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.9.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.9.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2009,8 +2020,9 @@ const ROW=58;let ROUTE_HTML='';
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
 async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');$('rmLock').textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)$('rmLock').textContent=''})}else $('rmLock').textContent=''}catch(e){$('rmLock').textContent=''}}
-function rmOpen(){RM.on=true;$('rm').hidden=false;rmWake();render()}
-function rmClose(){RM.on=false;$('rm').hidden=true;try{RM.lock?.release()}catch(e){}RM.lock=null}
+function rmOpen(){RM.on=true;$('rm').hidden=false;$('rmBack').hidden=true;rmWake();render()}
+function rmLine(){RM.on=false;$('rm').hidden=true;$('rmBack').hidden=false;document.documentElement.style.setProperty('--tabh',($('tabbar')?.offsetHeight||74)+'px');document.querySelector('.tabbar [data-v="lijn"]')?.click()}   // scherm blijft aan
+function rmClose(){$('rmBack').hidden=true;RM.on=false;$('rm').hidden=true;try{RM.lock?.release()}catch(e){}RM.lock=null}
 function rmRender(now,x,g,t,ah,kn){
   const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
   $('rmTn').textContent=S.train;$('rmDst').textContent='→ '+(S.dest||'');
@@ -2027,6 +2039,13 @@ function rmRender(now,x,g,t,ah,kn){
   const isDep=x.k==='dwell'||x.k==='wait',a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
   $('rmT').textContent=x.k==='end'?'':(isDep?'vertrek ':'aankomst ')+hm(p)+(dMin(a,p)?' ('+fmtD(dMin(a,p))+')':'')+(t.track?' · sp '+t.track:'');
   $('rmClk').textContent=x.k==='end'?'✓':x.k==='ride'?mmss(x.to-now):'';
+  // kruising op het station waar je naartoe rijdt (of nu staat)
+  {let h='';const c=(x.k!=='end'&&t.pd!=null)?(S.cross[t.name]||[]).filter(d=>d.nr!==S.turn?.nr)[0]:null;
+   if(c){const cs=c.j?.find(q=>q.name===t.name),ca=cs?.aa??(c.a-30000),my=t.aa??t.pa??now,dl=c.j&&cs?dMin(cs.aa,cs.pa):dMin(c.a,c.p);let v;
+     if(ca>my){const w=(ca+30000-t.pd)/1000;v=w>5?`<span class="v" style="color:#ff6b78">jij wacht ±${fmtS(w).replace('+','')}</span>`:'<span class="v" style="color:#35c46a">geen wachttijd</span>'}
+     else{const w=(my+30000-(cs?.pd??c.p))/1000;v=w>5?`<span class="v" style="color:#ffb547">${esc(c.nr)} wacht ±${fmtS(w).replace('+','')} op jou</span>`:'<span class="v" style="color:#35c46a">geen wachttijd</span>'}
+     h=`<span class="ic">⇄</span><span><b>Kruising ${esc(c.nr)} · ${esc(short(t.name))}</b>${v}<small>${esc(c.nr)} → ${esc(short(c.dir||''))} · binnen ${hm(ca)}${dl?' ('+fmtD(dl)+')':''}${ca>my?' · jij eerst binnen':' · hij eerst binnen'}</small></span>`}
+   $('rmCross').innerHTML=h}
   $('rmAh').innerHTML=(ah||[]).slice(0,2).map(a=>`<div class="a"><span class="ic ${a.c}">${a.c==='ow'?'✕':'Y'}</span><span>${esc(a.t)}</span><span class="d num">${fmtDist(a.d)}</span></div>`).join('');
   $('rmSpd').textContent=g&&G.on?Math.round((G.v??0)*3.6)+' km/u':'';$('rmKm').textContent=kn!=null?fmtKm(kn):'';
 }
@@ -2323,8 +2342,8 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
   n.querySelector('.ncg').addEventListener('click',ncClose);
 }
 $('bellBtn').addEventListener('click',ncOpen);
-$('rmOpen').addEventListener('click',rmOpen);$('rmX').addEventListener('click',rmClose);
-{let y0=null;$('rm').addEventListener('pointerdown',e=>{y0=e.clientY});$('rm').addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>120)rmClose();y0=null})}   // naar beneden vegen = sluiten
+$('rmOpen').addEventListener('click',rmOpen);$('rmLine').addEventListener('click',rmLine);$('rmBack').addEventListener('click',rmOpen);$('rmX').addEventListener('click',rmClose);
+{let y0=null;$('rm').addEventListener('pointerdown',e=>{y0=e.target.closest('button')?null:e.clientY});$('rm').addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>120)rmClose();y0=null})}   // naar beneden vegen = sluiten
 {const box=$('lnTickV');
   box.addEventListener('scroll',()=>{const st=box.scrollTop;
     if(st>12&&!LE.paused){LE.paused=true;LE.nNew=0}            // vegen = pauze
