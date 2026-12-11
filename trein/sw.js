@@ -1,5 +1,5 @@
 // Trein live service worker: offline openen + pushmeldingen (ook bij vergrendeld scherm)
-const CACHE = 'treinlive-1.5.1';   // gelijk houden met APP_VER in index.html
+const CACHE = 'treinlive-1.5.2';   // gelijk houden met APP_VER in index.html
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -7,9 +7,10 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
-  if (u.pathname.endsWith('api.php')) return;                      // live data: de app bewaart zelf de laatste stand
+  if (u.pathname.endsWith('api.php') || u.searchParams.has('_v')) return;   // live data en versiecheck nooit uit cache                      // live data: de app bewaart zelf de laatste stand
   if (r.mode === 'navigate') {                                       // pagina: eerst netwerk, anders uit cache
-    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(CACHE).then(x => x.put('index.html', c)); return res; })
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then(res =>   // altijd bij de server navragen: updates direct zichtbaar
+      { const c = res.clone(); caches.open(CACHE).then(x => x.put('index.html', c)); return res; })
       .catch(() => caches.match('index.html')));
     return;
   }
