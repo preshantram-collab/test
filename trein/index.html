@@ -433,21 +433,31 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm[hidden]{display:none}
 #rm .rmTop{display:flex;align-items:center;gap:12px}
 #rm .rmTn{background:#d9001b;color:#fff;border-radius:10px;padding:2px 12px;font-size:26px;font-weight:700}
-#rm .rmDst{flex:1;font-size:22px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rm .rmDst{visibility:hidden;flex:1;font-size:22px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rm .rmX{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1c;color:#fff;font-size:18px}
 #rm .rmK{font-family:Barlow,sans-serif;font-size:14px;letter-spacing:.8px;text-transform:uppercase;opacity:.55}
-#rm .rmDev{text-align:center;margin-top:1vh}
-#rm .rmBig{font-size:min(30vw,22vh);font-weight:700;line-height:.95;letter-spacing:-2px;transition:color .4s}
-#rm .rmNext{background:#161a1f;border-radius:22px;padding:2.2vh 20px}
-#rm .rmSt{font-size:min(10vw,6vh);font-weight:700;line-height:1.02;overflow-wrap:anywhere}
-#rm .rmRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:.8vh;font-size:min(5.6vw,3.4vh);opacity:.85}
-#rm .rmClock{font-size:min(13vw,8vh);font-weight:700;opacity:1;line-height:.9}
-#rm .rmAh{display:grid;gap:1vh}
-#rm .rmAh .a{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;background:#161a1f;border-radius:18px;padding:1.4vh 16px;font-size:min(6.4vw,3.6vh)}
-#rm .rmAh .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:20px;background:#2a3038}
+#rm{gap:1.2vh}
+#rm .rmHero{text-align:center;line-height:1}
+#rm .rmBig{font-size:min(26vw,17vh);font-weight:700;line-height:.92;letter-spacing:-2px;transition:color .4s}
+#rm .rmSub{font:500 min(4.6vw,2.4vh) Barlow,sans-serif;opacity:.7;margin-top:.4vh}
+#rm .rmBar svg{display:block;width:100%;height:34px}
+#rm .rmNext{background:#161a1f;border-radius:22px;padding:1.6vh 18px}
+#rm .rmNh{display:flex;justify-content:space-between}
+#rm .rmSt{font-size:min(9.5vw,5.4vh);font-weight:700;line-height:1.02;overflow-wrap:anywhere}
+#rm .rmRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:.5vh;font-size:min(5.2vw,3vh)}
+#rm .rmRow .tch{color:#b48cff;font-weight:700}
+#rm .rmClock{font-size:min(12vw,7vh);font-weight:700;line-height:.9}
+#rm .rmChips{display:grid;gap:.8vh}
+#rm .rmChips:empty{display:none}
+#rm .chip2{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border-radius:16px;padding:1vh 14px;font-size:min(4.8vw,2.7vh);line-height:1.2;background:#161a1f;border-left:5px solid var(--c,#2f6fd6)}
+#rm .chip2 i{font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--c,#2f6fd6);color:#fff;font-weight:700;font-size:15px}
+#rm .chip2 b{font-weight:700}
+#rm .rmAh{display:grid;grid-template-columns:1fr 1fr;gap:.8vh}
+#rm .rmAh .a{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;background:#161a1f;border-radius:16px;padding:1vh 12px;font-size:min(4.4vw,2.5vh);line-height:1.15}
+#rm .rmAh .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:15px;background:#2a3038}
 #rm .rmAh .ic.ow{background:#c9a400;color:#111}
-#rm .rmAh .d{font-weight:700;font-size:min(8vw,4.6vh)}
-#rm .rmFoot{margin-top:auto;display:flex;justify-content:space-between;font-size:20px;opacity:.6}
+#rm .rmAh .d{display:block;font-weight:700;font-size:min(6vw,3.4vh)}
+#rm .rmFoot{margin-top:auto;display:flex;justify-content:space-between;gap:10px;font-size:min(4.8vw,2.6vh);opacity:.65;white-space:nowrap}#rm .rmFoot #rmDn{overflow:hidden;text-overflow:ellipsis}
 #rm .rmL{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;border:0;background:#ffffff1c;color:#fff;font:600 17px 'Barlow Condensed',sans-serif}
 #rm .rmX2:empty,#rm .rmRt:empty{display:none}
 #rm .rmRt{background:#3a1c10;border:2px solid #e0562a;border-radius:20px;padding:1.4vh 16px;font-size:min(5.8vw,3.4vh);line-height:1.2}
@@ -523,12 +533,12 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 </style>
 <div id="rm" hidden role="dialog" aria-label="Rijmodus">
   <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmL" id="rmLine" aria-label="Lijn bekijken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20"/><path d="M12 7c-3 1-3 5 0 6M12 7c3 1 3 5 0 6"/></svg>Lijn</button><button class="rmV" id="rmVoice" aria-label="Gesproken assistent">🔈</button><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
-  <div class="rmDev"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div></div>
-  <div class="rmNext"><div class="rmK" id="rmPh">volgend station</div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span class="num" id="rmT"></span><span class="num rmClock" id="rmClk"></span></div></div>
-  <div class="rmRt" id="rmRt"></div>
-  <div class="rmX2" id="rmCross"></div>
+  <div class="rmHero"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div><div class="rmSub" id="rmEnd"></div></div>
+  <div class="rmBar" id="rmBar"></div>
+  <div class="rmNext"><div class="rmNh"><span class="rmK" id="rmPh">volgend station</span><span class="rmK num" id="rmDist"></span></div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span id="rmT"></span><span class="num rmClock" id="rmClk"></span></div></div>
+  <div class="rmChips" id="rmChips"></div>
   <div class="rmAh" id="rmAh"></div>
-  <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmLock"></span><span class="num" id="rmKm"></span></div>
+  <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmDn"></span><span class="num" id="rmKm"></span></div>
 </div>
 <div id="fin" hidden role="dialog" aria-label="Rit klaar">
   <div class="finFlag" aria-hidden="true"></div>
@@ -663,7 +673,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.0.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.1.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2097,36 +2107,57 @@ function finGo(){const nx=AS.nx;(AS.log||=[]).push(hm(Date.now())+' door naar '+
   S.train=nx.nr;store.set('tl_train',S.train);S.cross={};S.turn=null;S.manualFor=null;S.info='Volgende rit: '+nx.nr;refresh(true)}
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
-async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');$('rmLock').textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)$('rmLock').textContent=''})}else $('rmLock').textContent=''}catch(e){$('rmLock').textContent=''}}
+async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');($('rmLock')||{}).textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)($('rmLock')||{}).textContent=''})}else ($('rmLock')||{}).textContent=''}catch(e){($('rmLock')||{}).textContent=''}}
 function rmOpen(){RM.on=true;$('rm').hidden=false;$('rmBack').hidden=true;rmWake();render()}
 function rmLine(){RM.on=false;$('rm').hidden=true;$('rmBack').hidden=false;document.documentElement.style.setProperty('--tabh',($('tabbar')?.offsetHeight||74)+'px');document.querySelector('.tabbar [data-v="lijn"]')?.click()}   // scherm blijft aan
 function rmClose(){$('rmBack').hidden=true;RM.on=false;$('rm').hidden=true;try{RM.lock?.release()}catch(e){}RM.lock=null}
 function rmRender(now,x,g,t,ah,kn){
-  const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
-  $('rmTn').textContent=S.train;$('rmDst').textContent='→ '+(S.dest||'');
-  // afwijking: tijdens rijden t.o.v. dienstregeling (GPS), op station het vertrek
-  let dev=null,lab='afwijking';
-  if(x.k==='ride')dev=DRV.dev??(t.aa!=null&&t.pa!=null?(t.aa-t.pa)/1000:null);
-  else if(x.k==='dwell'||x.k==='wait'){dev=now>x.to?(now-x.to)/1000:-(x.to-now)/1000;lab=now>x.to?'na vertrektijd':'tot vertrek'}
-  else if(x.k==='end'){dev=DRV.endDev??null;lab='aankomst eindpunt'}
-  const dv=$('rmDev');$('rmDevK').textContent=lab;
-  if(x.k==='dwell'||x.k==='wait'){dv.textContent=(now>x.to?'+':'')+mmss(Math.abs(x.to-now));$('rm').className=now>x.to?'late':'ok'}
-  else{dv.textContent=dev==null?'—':fmtS(dev);$('rm').className=dev==null?'':dev>60?'late':dev<-20?'early':'ok'}
+  const short=n=>String(n||'').replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek').replace('Hardinxveld-Giessendam','Hardinxveld-G.');
+  const st=S.stops,e=st.at(-1);
+  $('rmTn').textContent=S.train;$('rmDst').textContent='→ '+short(S.dest||'');
+  // hoofdcijfer: afwijking tijdens rijden, aftellen/te laat op station
+  const isDep=x.k==='dwell'||x.k==='wait';let lab='afwijking';
+  if(isDep){$('rmDev').textContent=(now>x.to?'+':'')+mmss(Math.abs(x.to-now));lab=now>x.to?'na vertrektijd · vertrek zodra klaar':x.k==='wait'?'tot vertrek':'tot vertrek';$('rm').className=now>x.to?'late':'ok'}
+  else{const dev=x.k==='end'?DRV.endDev:(DRV.dev??(t.aa!=null&&t.pa!=null?(t.aa-t.pa)/1000:null));$('rmDev').textContent=dev==null?'—':fmtS(dev);$('rm').className=dev==null?'':dev>60?'late':dev<-20?'early':'ok';if(x.k==='end')lab='aankomst eindpunt'}
+  $('rmDevK').textContent=lab;
+  // prognose eindpunt
+  $('rmEnd').innerHTML=e&&x.k!=='end'?`eindpunt ${esc(short(e.name))} <b class="num">${hm(e.aa??e.pa)}</b>${dMin(e.aa,e.pa)?' ('+fmtD(dMin(e.aa,e.pa))+')':' · op tijd'}`:'';
+  // ritbalk: stations, waar je bent, kruising
+  {const n=st.length,W=360,P=12,xs=i=>P+i*(W-2*P)/Math.max(1,n-1),pos=Math.max(0,Math.min(n-1,x.k==='end'?n-1:(x.pos??x.i))),cx=xs(pos);
+   let h=`<svg viewBox="0 0 ${W} 34" preserveAspectRatio="none"><line x1="${P}" y1="17" x2="${W-P}" y2="17" stroke="#2a3038" stroke-width="5" stroke-linecap="round"/><line x1="${P}" y1="17" x2="${cx}" y2="17" stroke="#d9001b" stroke-width="5" stroke-linecap="round"/>`;
+   st.forEach((q,i)=>{const c=S.cross[q.name]?.filter(d=>d.nr!==S.turn?.nr).length;h+=`<circle cx="${xs(i)}" cy="17" r="${i===0||i===n-1?5:3.5}" fill="${i<=pos?'#d9001b':'#5a636c'}"/>`;if(c)h+=`<text x="${xs(i)}" y="9" text-anchor="middle" font-size="10" fill="#6fa0ff" font-weight="700">⇄</text>`;if(q.cancelled)h+=`<text x="${xs(i)}" y="31" text-anchor="middle" font-size="9" fill="#ff8a5c">×</text>`});
+   h+=`<rect x="${cx-6}" y="9" width="12" height="16" rx="4" fill="#fff"/></svg>`;$('rmBar').innerHTML=h}
+  // volgend station
   $('rmPh').textContent=x.k==='ride'?'volgend station':x.k==='end'?'eindpunt':'op station';
   $('rmSt').textContent=short(t.name);
-  const isDep=x.k==='dwell'||x.k==='wait',a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
-  $('rmT').textContent=x.k==='end'?'':(isDep?'vertrek ':'aankomst ')+hm(p)+(dMin(a,p)?' ('+fmtD(dMin(a,p))+')':'')+(t.track?' · sp '+t.track:'');
+  $('rmDist').textContent=x.k==='ride'&&g&&!g.atStn&&g.r!=null?fmtDist(g.r):'';
+  const a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
+  $('rmT').innerHTML=x.k==='end'?'':`${isDep?'vertrek':'aankomst'} <b class="num">${hm(p)}</b>${dMin(a,p)?' <span class="num">('+fmtD(dMin(a,p))+')</span>':''}${t.track?` · ${t.tch?`<span class="tch">sp ${esc(t.tch.a)} (was ${esc(t.tch.p)})</span>`:'sp '+esc(t.track)}`:''}`;
   $('rmClk').textContent=x.k==='end'?'✓':x.k==='ride'?mmss(x.to-now):'';
-  $('rmRt').innerHTML=S.short&&S.short.train===String(S.train)?`<b>↺ Route gewijzigd</b>${esc(routeTxt())}`:'';
-  // kruising op het station waar je naartoe rijdt (of nu staat)
-  {let h='';const c=(x.k!=='end'&&t.pd!=null)?(S.cross[t.name]||[]).filter(d=>d.nr!==S.turn?.nr)[0]:null;
-   if(c){const cs=c.j?.find(q=>q.name===t.name),ca=cs?.aa??(c.a-30000),my=t.aa??t.pa??now,dl=c.j&&cs?dMin(cs.aa,cs.pa):dMin(c.a,c.p);let v;
-     if(ca>my){const w=(ca+30000-t.pd)/1000;v=w>5?`<span class="v" style="color:#ff6b78">jij wacht ±${fmtS(w).replace('+','')}</span>`:'<span class="v" style="color:#35c46a">geen wachttijd</span>'}
-     else{const w=(my+30000-(cs?.pd??c.p))/1000;v=w>5?`<span class="v" style="color:#ffb547">${esc(c.nr)} wacht ±${fmtS(w).replace('+','')} op jou</span>`:'<span class="v" style="color:#35c46a">geen wachttijd</span>'}
-     h=`<span class="ic">⇄</span><span><b>Kruising ${esc(c.nr)} · ${esc(short(t.name))}</b>${v}<small>${esc(c.nr)} → ${esc(short(c.dir||''))} · binnen ${hm(ca)}${dl?' ('+fmtD(dl)+')':''}${ca>my?' · jij eerst binnen':' · hij eerst binnen'}</small></span>`}
-   $('rmCross').innerHTML=h}
-  $('rmAh').innerHTML=(ah||[]).slice(0,2).map(a=>`<div class="a"><span class="ic ${a.c}">${a.c==='ow'?'✕':'Y'}</span><span>${esc(a.t)}</span><span class="d num">${fmtDist(a.d)}</span></div>`).join('');
-  $('rmSpd').textContent=g&&G.on?Math.round((G.v??0)*3.6)+' km/u':'';$('rmKm').textContent=kn!=null?fmtKm(kn):'';
+  // slimme regels: alleen wat nu telt, belangrijkste eerst, max. 3
+  const ch=[];
+  if(S.short&&S.short.train===String(S.train))ch.push([0,'#e0562a','↺',`<b>Route gewijzigd</b> · ${esc(routeTxt())}`]);
+  {const c=(x.k!=='end'&&t.pd!=null)?(S.cross[t.name]||[]).filter(d=>d.nr!==S.turn?.nr)[0]:null;
+   if(c){const cs=c.j?.find(q=>q.name===t.name),ca=cs?.aa??(c.a-30000),my=t.aa??t.pa??now;let v,col='#2f6fd6';
+     if(ca>my){const w=(ca+30000-t.pd)/1000;v=w>5?`jij wacht <b>±${fmtS(w).replace('+','')}</b>`:'geen wachttijd';if(w>5)col='#d9001b'}
+     else{const w=(my+30000-(cs?.pd??c.p))/1000;v=w>5?`${esc(c.nr)} wacht <b>±${fmtS(w).replace('+','')}</b> op jou`:'geen wachttijd';if(w>5)col='#e08a00'}
+     ch.push([1,col,'⇄',`<b>Kruising ${esc(c.nr)}</b> in ${esc(short(t.name))} · ${v}`])}}
+  for(const d of S.disr||[])ch.push([2,'#e08a00','⚠',`<b>${esc(d.title)}</b>`]);
+  for(const a2 of AN.list||[])ch.push([3,'#d9001b','!',`<b>${esc(a2.nr)}</b> ${esc(a2.txt)}`]);
+  for(const f of FD.list||[])ch.push([3,'#2f6fd6','⇆',`<b>Overstappers</b> ${esc(f.cat)} ${esc(f.nr)} +${dMin(f.a,f.p)} · wachten ±${Math.ceil(f.wait/60000)} min`]);
+  {const w=WX.st[t.name],rk=w?wxRisks(w).filter(r=>r[1]==='late'||/Mist|glad|IJzel|Sneeuw/i.test(r[0])):[];if(rk.length)ch.push([4,'#5b8def','☁',`<b>${esc(rk.map(r=>r[0]).join(' · '))}</b> bij ${esc(short(t.name))}`])}
+  if(t.tch)ch.push([2,'#7a4fd6',esc(t.tch.a),`<b>Spoorwijziging</b> ${esc(short(t.name))}: spoor ${esc(t.tch.a)} i.p.v. ${esc(t.tch.p)}`]);
+  ch.sort((p,q)=>p[0]-q[0]);
+  const room=innerHeight<700?1:innerHeight<800?2:3;
+  $('rmChips').innerHTML=ch.slice(0,room).map(c=>`<div class="chip2" style="--c:${c[1]}"><i>${c[2]}</i><span>${c[3]}</span></div>`).join('');
+  // vooruit: twee naast elkaar
+  const nA=ch.length>=room&&innerHeight<760?1:2;
+  $('rmAh').style.gridTemplateColumns=nA===1?'1fr':'1fr 1fr';
+  $('rmAh').innerHTML=(ah||[]).slice(0,nA).map(a3=>`<div class="a"><span class="ic ${a3.c}">${a3.c==='ow'?'✕':'Y'}</span><span>${esc(a3.t)}<span class="d num">${fmtDist(a3.d)}</span></span></div>`).join('');
+  // onderbalk: snelheid · wat er na deze rit komt · km
+  const ds=DN&&dnState(now),nx=ds?.next&&ds.next.type!=='rit'?ds.next:null,nr=nextRit(now);
+  $('rmDn').textContent=nr?`daarna ${nr.nr} ${hm(nr.p)}`:nx?`daarna ${(nx.label||DTYPES[nx.type]||'').toLowerCase()} ${hm(nx.s)}`:hm(now);
+  $('rmSpd').textContent=g&&G.on?Math.round((G.v??0)*3.6)+' km/u':hm(now);$('rmKm').textContent=kn!=null?fmtKm(kn):'';
 }
 document.addEventListener('visibilitychange',()=>{if(RM.on&&!document.hidden)rmWake()});
 function render(){

@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.0.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.1.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,15 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v2.1.0 — 11 december 2026
+- **Rijmodus vernieuwd, alles op één scherm zonder scrollen:**
+  - groot cijfer: afwijking, of aftellen / "na vertrektijd" op het station; eronder de prognose voor je eindpunt
+  - ritbalk met alle stations, waar je bent en waar je kruist (⇄) of stations vervallen (×)
+  - volgend station met tijd, spoor (spoorwijziging paars), afstand en aftelklok
+  - slimme regels, alleen wat nu telt en het belangrijkste eerst: route gewijzigd, kruising (wie wacht hoe lang), NS-storing, spoorwijziging, stilstaande collega, overstappers, gladheid/mist
+  - wissels en overwegen vooruit naast elkaar; onderaan snelheid, wat er na deze rit komt en km
+  - op kleinere schermen toont hij automatisch minder regels
 
 ### v2.0.0 — 11 december 2026 · assistent
 - **Eindpunt met finishvlag:** aangekomen op je eindpunt → scherm met wapperende finishvlag, je aankomst (+/− min) en je volgende rit (uit je dienst, anders de keertrein) met aftelling. Na 5 s schakelt de app vanzelf door naar het nieuwe treinnummer (of "Blijf op deze rit")
