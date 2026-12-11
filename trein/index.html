@@ -690,7 +690,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.4.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.4.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1843,10 +1843,11 @@ const lnSave=()=>{if(S.demo)return;try{localStorage.setItem('tl_lnev',JSON.strin
 function lnEv(o){if(S.demo)o.demo=true;if(o.key&&LE.keys.has(o.key))return false;if(o.key)LE.keys.add(o.key);o.fresh=LE.init;LE.list.push({t:o.t||Date.now(),...o});return true}
 // alle aankomsten en vertrekken op de lijn uit de NS-ritdata (ook wat al gebeurd was voordat je de app opende)
 function lnEvents(now){let add=false;
-  for(const t of [...LN.trains,{nr:String(S.train),j:S.stops}]){const j=t.j||[];if(!j.length)continue;const dest=j.at(-1).name,org=j[0].name;
+  const TT=[...LN.trains.filter(t=>t.nr!==String(S.train)),{nr:String(S.train),j:S.stops}].filter(t=>t.j?.length);let HP=new Map();try{HP=spHold(now,TT,new Map(TT.map(t=>[t,status(now,t.j)])))}catch(e){}
+  for(const t of TT){const j=t.j||[];if(!j.length)continue;const dest=j.at(-1).name,org=j[0].name,hp=HP.get(t),hi=hp?.hold?hp.pos:1e9;
     j.forEach((s,i)=>{
-      if(i>0&&s.aa!=null&&s.aa<=now&&now-s.aa<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|a`,k:'arr',nr:t.nr,stn:s.name,t:s.aa,dl:dMin(s.aa,s.pa),dir:dest,end:i===j.length-1})||add;
-      if(i<j.length-1&&s.ad!=null&&s.ad<=now&&now-s.ad<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|d`,k:'dep',nr:t.nr,stn:s.name,t:Math.max(s.ad,i>0&&s.aa!=null?s.aa+1000:0),dl:dMin(s.ad,s.pd),dir:dest,start:i===0,org})||add})}
+      if(i>0&&i<=hi&&s.aa!=null&&s.aa<=now&&now-s.aa<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|a`,k:'arr',nr:t.nr,stn:s.name,t:s.aa,dl:dMin(s.aa,s.pa),dir:dest,end:i===j.length-1})||add;
+      if(i<j.length-1&&i<hi&&s.ad!=null&&s.ad<=now&&now-s.ad<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|d`,k:'dep',nr:t.nr,stn:s.name,t:Math.max(s.ad,i>0&&s.aa!=null?s.aa+1000:0),dl:dMin(s.ad,s.pd),dir:dest,start:i===0,org})||add})}
   if(add){LE.list.sort((a,b)=>b.t-a.t||(b.k==='dep')-(a.k==='dep'));LE.list=LE.list.filter(e=>now-e.t<6*3600e3).slice(0,120);lnSave();renderTick(true)}
   LE.init=LE.init||LN.trains.length>0;
 }
@@ -1976,7 +1977,7 @@ const ldRO=new ResizeObserver(()=>renderLine());ldRO.observe($('ld'));
 $('lsel').addEventListener('click',e=>{const b=e.target.closest('#lnTrip');if(b){SV.name=null;openTrain(b.dataset.nr)}});
 $('ld').addEventListener('click',e=>{const s=e.target.closest('[data-st]');if(s)openStation(s.dataset.st)});
 {const sp=$('spL');for(const ev of['pointerdown','touchmove','wheel'])sp.addEventListener(ev,()=>{sp._u=Date.now()},{passive:true});
- sp.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t)openTrain(t.dataset.nr)})}
+ sp.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){openTrain(t.dataset.nr);return}const st=e.target.closest('[data-st]');if(st)openStation(st.dataset.st)})}
 $('ld').addEventListener('pointerdown',e=>{const t=e.target.closest('.tg');if(!t)return;LN.sel=LN.sel===t.dataset.nr?null:t.dataset.nr;renderLine()});
 
 // ---- geleerd rijprofiel per baanvak (uit eigen GPS-ritten) ----
@@ -2172,6 +2173,16 @@ function stTr0(){try{return JSON.parse(store.get('tl_sttr','{}'))||{}}catch(e){r
 function stTracks(n,trk,dbl){const t=new Set([...(STTR[n]||[]),...(stTr0()[n]||[]),...(trk[n]||[])].map(String));
   if(!t.size)t.add('1');if(dbl&&t.size<2)t.add(String(Math.max(...[...t].map(v=>parseInt(v)||1))+1));
   return[...t].sort((a,b)=>(parseInt(a)-parseInt(b))||a.localeCompare(b))}
+function spProf2(){const o=[];for(const [a,b,c0] of spProfile()){const c=Math.min(2,c0),l=o.at(-1);if(l&&l[2]===c&&a-l[1]<0.02)l[1]=Math.max(l[1],b);else o.push([a,b,c])}return o}
+// positie per trein; op enkelspoor kunnen geen twee tegenliggers tegelijk staan → wie later vertrok wacht nog op het station (kruising)
+function spHold(now,TR,stat,prof=spProf2()){const PK=new Map();
+  for(const t of TR){const x1=stat.get(t);if(!x1)continue;const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k!=null)PK.set(t,{pos,k,dir:(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1})}
+  const D=prof.filter(r=>r[2]>=2),seg=k=>D.some(([a,b])=>k>a+0.02&&k<b-0.02)?null:D.filter(([,b])=>b<=k+0.02).length,rd=[...PK].filter(([t])=>stat.get(t).k==='ride');
+  for(let n=0;n<3;n++)for(const [A,a] of rd)for(const [B,b] of rd){if(a.dir!==1||b.dir!==-1||a.hold||b.hold)continue;const sa=seg(a.k);if(sa==null||sa!==seg(b.k))continue;
+    const ia=Math.ceil(a.pos)-1,ib=Math.ceil(b.pos)-1,da=A.j[ia]?.ad??A.j[ia]?.pd??0,db=B.j[ib]?.ad??B.j[ib]?.pd??0;
+    const gA=A.nr===String(S.train)&&G.on&&G.fix,gB=B.nr===String(S.train)&&G.on&&G.fix,[W,w,i]=gA?[B,b,ib]:gB?[A,a,ia]:(da>db?[A,a,ia]:[B,b,ib]);
+    if(i<0)continue;const k2=kmAtTrip(W.j,i);if(k2==null)continue;w.pos=i;w.k=k2;w.hold=true;w.holdAt=W.j[i].name}
+  return PK}
 // welke treinen staan echt op de lijn: vertrekkende rit pas 3 min voor vertrek én alleen als de binnenkomende trein er is
 function visStat(now,TR){const m=new Map();
   for(const t of TR){const x=status(now,t.j);m.set(t,!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)?null:x)}
@@ -2184,7 +2195,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
   const now=Date.now(),z=SPZ.z,W=el.clientWidth||360,K0=93.9,K1=45.6,PAD=60,Y=k=>PAD+(K0-k)*z,H=Math.round(Y(K1)+PAD);
   const x0=Math.round(W*(o.big?0.46:0.44)),gp=Math.max(15,Math.min(20,W*.05)),dg=Math.max(14,z*0.1),lv=n=>x0+n*gp;
   const L='stroke="var(--sl)" stroke-width="2.2" fill="none" stroke-linecap="square"',T='font-family="Barlow,sans-serif"';let g='';
-  const prof=(()=>{const o=[];for(const [a,b,c0] of spProfile()){const c=Math.min(2,c0),l=o.at(-1);if(l&&l[2]===c&&a-l[1]<0.02)l[1]=Math.max(l[1],b);else o.push([a,b,c])}return o})(),TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];
+  const prof=spProf2(),TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];
   const trk={},mll={};for(const t of TR)for(const q of t.j||[])if(q.track){(trk[q.name]||=new Set()).add(String(q.track));mll[q.name]=(mll[q.name]||0)+1}
   const extK=Math.max(0.22,55/z),ln=(x1,y1,x2,y2,a='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${L}${a}/>`;
   // ---- stationsindeling: welke x hoort bij welk spoornummer ----
@@ -2220,17 +2231,11 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
       s.tr.forEach(v=>g+=`<text x="${s.xs[v]+4}" y="${y-pl2/2-6}" ${T} font-size="10" font-weight="700" fill="var(--sm)">${esc(v)}</text>`)}
     const xl=s.big?Math.min(...Object.values(s.xs))-20:x0-22;
     g+=`<line x1="10" y1="${y}" x2="${xl}" y2="${y}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/>`;
-    g+=`<text x="12" y="${y-7}" ${T} font-size="${o.big?16:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" ${T} font-size="10.5" fill="var(--sm)">km ${s.k.toFixed(3).replace('.',',')}</text>`}
+    g+=`<rect data-st="${esc(n)}" x="0" y="${y-30}" width="${xl+30}" height="56" fill="transparent" style="cursor:pointer"/>`;
+    g+=`<text pointer-events="none" x="12" y="${y-7}" ${T} font-size="${o.big?16:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text pointer-events="none" x="12" y="${y+15}" ${T} font-size="10.5" fill="var(--sm)">km ${s.k.toFixed(3).replace('.',',')}</text>`}
   // ---- treinen ----
   let myY=null;const lab=[];
-  const stat=visStat(now,TR),PK=new Map();
-  for(const t of TR){const x1=stat.get(t);if(!x1)continue;const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k!=null)PK.set(t,{pos,k,dir:(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1})}
-  {// enkelspoor: twee tegenliggers kunnen er niet tegelijk op staan → wie later vertrok staat nog te wachten op het station (kruising)
-    const D=prof.filter(r=>r[2]>=2),seg=k=>D.some(([a,b])=>k>a+0.02&&k<b-0.02)?null:D.filter(([,b])=>b<=k+0.02).length,rd=[...PK].filter(([t])=>stat.get(t).k==='ride');
-    for(let n=0;n<3;n++)for(const [A,a] of rd)for(const [B,b] of rd){if(a.dir!==1||b.dir!==-1||a.hold||b.hold)continue;const sa=seg(a.k);if(sa==null||sa!==seg(b.k))continue;
-      const ia=Math.ceil(a.pos)-1,ib=Math.ceil(b.pos)-1,da=A.j[ia]?.ad??A.j[ia]?.pd??0,db=B.j[ib]?.ad??B.j[ib]?.pd??0;
-      const gA=A.nr===String(S.train)&&G.on&&G.fix,gB=B.nr===String(S.train)&&G.on&&G.fix,[W,w,i]=gA?[B,b,ib]:gB?[A,a,ia]:(da>db?[A,a,ia]:[B,b,ib]);
-      if(i<0)continue;const k2=kmAtTrip(W.j,i);if(k2==null)continue;w.pos=i;w.k=k2;w.hold=true}}
+  const stat=visStat(now,TR),PK=spHold(now,TR,stat,prof);
   for(const t of TR){const x1=stat.get(t),P=PK.get(t);if(!x1||!P)continue;
     const {pos,k}=P;
     const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
@@ -2676,7 +2681,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
