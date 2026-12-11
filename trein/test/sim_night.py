@@ -14,10 +14,10 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else 'ignore'
 URL = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8767/index.html?test'
 D = dt.date(2026, 12, 10)                       # dienstdag
 
-LINE = [('Dordrecht',51.8077,4.6681),('Dordrecht Stadspolders',51.8037,4.7066),('Sliedrecht Baanhoek',51.8198,4.7467),('Sliedrecht',51.8225,4.7742),
-        ('Hardinxveld Blauwe Zoom',51.8262,4.8123),('Hardinxveld-Giessendam',51.8266,4.8340),('Boven-Hardinxveld',51.8268,4.8786),('Gorinchem',51.8351,4.9713),
-        ('Arkel',51.8662,4.9913),('Leerdam',51.8928,5.0918),('Geldermalsen',51.8818,5.2722)]
-OFF = [0,4,10,13,18,20,23,29,34,42,55]          # minuten vanaf Dordrecht
+LINE = [('Dordrecht',51.80726,4.66755),('Dordrecht Stadspolders',51.80187,4.71694),('Sliedrecht Baanhoek',51.82873,4.74258),('Sliedrecht',51.82959,4.77826),
+        ('Hardinxveld Blauwe Zoom',51.82964,4.81582),('Hardinxveld-Giessendam',51.83045,4.83546),('Boven-Hardinxveld',51.83247,4.87954),('Gorinchem',51.83382,4.96765),
+        ('Arkel',51.87219,4.99311),('Leerdam',51.89466,5.09364),('Beesd',51.89947,5.19601),('Geldermalsen',51.88270,5.27140)]
+OFF = [0,4,10,13,18,20,23,29,34,42,49,55]          # minuten vanaf Dordrecht
 UIC = {n: str(8400100+i) for i,(n,_,_) in enumerate(LINE)}
 ms = lambda d: int(d.timestamp()*1000)
 def at(day, h, m): return dt.datetime.combine(day, dt.time(0,0), TZ) + dt.timedelta(hours=h, minutes=m)
@@ -157,7 +157,7 @@ def clock_secs(s):
     for x in p: v = v*60 + x
     return v
 
-start = at(D, *((23,40) if 'nacht' in sys.argv else (17,25))); end = at(D, 26, 5)
+start = at(D, *((23,40) if 'nacht' in sys.argv else (17,25))); end = at(D, *((18,25) if 'kort' in sys.argv else (26,5)))
 problems = []; samples = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -201,5 +201,6 @@ with sync_playwright() as pw:
     print('\n'.join(samples[::6]))
     print(f"\nPROBLEMEN ({len(problems)}):"); print('\n'.join(problems[:40]) or 'geen')
     print('JS-fouten:', errs[:5])
+    print('gebeurtenissen:', pg.evaluate("JSON.stringify((window.__T.LE?.list||[]).slice(0,6).map(e=>new Date(e.t).toTimeString().slice(0,5)+' '+e.k+' '+(e.nr||e.title)+' '+(e.stn||'')))"))
     pg.screenshot(path=f'/tmp/sim_{MODE}.png')
     b.close()

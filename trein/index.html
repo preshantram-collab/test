@@ -248,20 +248,20 @@ button,input{font:inherit;color:inherit}
 #lijn h1{font:700 clamp(32px,8vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:18px 0 2px}
 .ld{position:relative;margin:14px 0 4px;--trk:light-dark(#2b3036,#c9ced3);--plat:light-dark(#d5d8db,#3a4046)}
 .ld svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ld .nm2{position:absolute;left:0;width:38%;transform:translateY(-50%);font-weight:600;font-size:15px;line-height:1.15}
+.ld .nm2{position:absolute;left:0;width:56%;transform:translateY(-50%);font-weight:600;font-size:14.5px;line-height:1.08;white-space:nowrap}.ld .nm2 small{display:block;font-size:11.5px;font-weight:500;opacity:.7;overflow:hidden;text-overflow:ellipsis}
 .ld .nm2 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
 .ld .nm2 small.xm{color:var(--red);font:600 13px "Barlow Condensed",sans-serif}
 .ld .tg{cursor:pointer}
-.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.lgd{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--mute);margin-top:4px}
 .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lt td,.lt th{padding:6px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
 .lt{width:100%;border-collapse:collapse}.lt td.r{text-align:right;white-space:nowrap}
 </style>
-<main class="wrap" id="lijn" hidden>
-  <h1>Lijnoverzicht</h1>
-  <div class="k" id="lnNote">Laden…</div>
+<main class="wrap" id="lijn" hidden style="padding-bottom:90px">
+  <div id="lnTick" role="button" aria-label="Gebeurtenissen op de lijn"><div class="lth"><b>Gebeurtenissen</b><span id="lnTickN"></span></div><div class="ltv" id="lnTickV"></div></div>
+  <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
   <div class="card"><div class="k">Sporenplan Merwedelingelijn · tik een trein</div>
-    <div class="lgd"><span><i style="background:var(--ok)"></i>op tijd</span><span><i style="background:var(--late)"></i>te laat</span><span><i style="background:var(--warn)"></i>te vroeg</span><span><i style="background:#d9001b;outline:2px solid var(--ink)"></i>jij</span><span>▼ naar Geldermalsen · ▲ naar Dordrecht</span><span><b style="letter-spacing:-1px">│</b> enkelspoor</span><span><b style="letter-spacing:-1px">‖</b> dubbelspoor / passeerspoor</span><span><i style="background:var(--plat);box-shadow:inset 0 0 0 1px var(--mute)"></i>perron</span></div>
+    <div class="lgd"><span><i style="background:var(--ok)"></i>op tijd</span><span><i style="background:var(--late)"></i>te laat</span><span><i style="background:var(--warn)"></i>te vroeg</span><span><i style="background:#d9001b;outline:2px solid var(--ink)"></i>jij</span><span>▼ Gdm · ▲ Ddr</span><span><b style="letter-spacing:-1px">│</b> enkelspoor</span><span><b style="letter-spacing:-1px">‖</b> dubbel/passeer</span><span><i style="background:var(--plat);box-shadow:inset 0 0 0 1px var(--mute)"></i>perron</span></div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
   <div class="card"><div class="k">Treinen op de lijn</div><table class="lt stack"><thead><tr><th>Trein</th><th>Richting</th><th>Positie</th><th>Vertraging</th></tr></thead><tbody id="lt"></tbody></table></div>
 </main>
@@ -428,6 +428,18 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 </style>
 <style>
+#lnTick{position:fixed;left:8px;right:8px;bottom:calc(var(--tabh,74px) + 6px);z-index:7;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:16px;padding:6px 12px 7px;box-shadow:0 6px 22px #0006;cursor:pointer;transition:max-height .3s;max-height:64px;overflow:hidden}
+#lnTick.open{max-height:52vh;overflow-y:auto}
+#lnTick .lth{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+#lnTick .ev{display:grid;grid-template-columns:42px 22px 1fr;gap:6px;align-items:center;font-size:14px;line-height:1.25;padding:3px 0;animation:evIn .45s cubic-bezier(.2,.9,.3,1.1)}
+#lnTick .ev .t{font-family:'Barlow Condensed',sans-serif;font-weight:600;color:var(--mute)}
+#lnTick .ev .i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+#lnTick .ev+.ev{border-top:1px solid var(--line)}
+#lnTick:not(.open) .ev:nth-child(n+2){display:none}
+#lnTick:not(.open) .ev>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lnTick{max-height:58px}
+@keyframes evIn{from{transform:translateY(-14px);opacity:0}}
 .toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 8px);display:grid;gap:9px;justify-items:center;z-index:40;pointer-events:none;padding:0 8px}
 .toast{pointer-events:auto;width:min(560px,100%);display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 12px;align-items:start;
   background:color-mix(in srgb,#2a2f35 88%,transparent);backdrop-filter:saturate(1.6) blur(24px);-webkit-backdrop-filter:saturate(1.6) blur(24px);
@@ -587,7 +599,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -595,7 +607,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const S={train:store.get('tl_train','7273'),key:store.get('tl_key',''),demo:store.get('tl_demo','')==='1',auto:store.get('tl_auto','')==='1',stops:[],origin:'',dest:'',cross:{},disr:[],turn:null,stn:null,info:'',err:'',upd:0};
 // Merwedelingelijn, west → oost (voor GPS-herkenning)
-const LINE=[['Dordrecht',51.8077,4.6681],['Dordrecht Stadspolders',51.8037,4.7066],['Sliedrecht Baanhoek',51.8198,4.7467],['Sliedrecht',51.8225,4.7742],['Hardinxveld Blauwe Zoom',51.8262,4.8123],['Hardinxveld-Giessendam',51.8266,4.8340],['Boven-Hardinxveld',51.8268,4.8786],['Gorinchem',51.8351,4.9713],['Arkel',51.8662,4.9913],['Leerdam',51.8928,5.0918],['Geldermalsen',51.8818,5.2722]];
+// stations met officiële ProRail-posities; km = kilometrering lijn Geldermalsen–Dordrecht (geocode 118)
+const LINE=[['Dordrecht',51.80726,4.66755],['Dordrecht Stadspolders',51.80187,4.71694],['Sliedrecht Baanhoek',51.82873,4.74258],['Sliedrecht',51.82959,4.77826],['Hardinxveld Blauwe Zoom',51.82964,4.81582],['Hardinxveld-Giessendam',51.83045,4.83546],['Boven-Hardinxveld',51.83247,4.87954],['Gorinchem',51.83382,4.96765],['Arkel',51.87219,4.99311],['Leerdam',51.89466,5.09364],['Beesd',51.89947,5.19601],['Geldermalsen',51.88270,5.27140]];
+const STKM={'Dordrecht':93.6,'Dordrecht Stadspolders':90.70,'Sliedrecht Baanhoek':86.55,'Sliedrecht':83.80,'Hardinxveld Blauwe Zoom':81.20,'Hardinxveld-Giessendam':79.84,'Boven-Hardinxveld':76.80,'Gorinchem':70.44,'Arkel':65.69,'Leerdam':58.29,'Beesd':51.24,'Geldermalsen':45.9};
 const LI=n=>LINE.findIndex(l=>l[0]===n);
 const inClaude=/claude/.test(location.hostname)||location.protocol==='file:';
 S.srv=store.get('tl_srv','');S.tok=store.get('tl_tok','');S.pushEp=store.get('tl_pushep','');S.status=store.get('tl_status','1')==='1';S.pushed='';
@@ -731,8 +745,8 @@ async function autoDetect(){
 }
 
 function demo(){
-  const base=Date.now()-19*60000;const R=LINE.map(([n,la,lo],i)=>[n,[0,4,9,12,16,18,21,26,31,38,50][i],['3','1','1','2','1','2','1','2','1','2','1'][i],la,lo]);
-  const dl=[0,0,60,60,60,120,120,120,180,120,120];
+  const base=Date.now()-19*60000;const R=LINE.map(([n,la,lo],i)=>[n,[0,4,9,12,16,18,21,26,31,38,44,50][i],['3','1','1','2','1','2','1','2','1','2','1','1'][i],la,lo]);
+  const dl=[0,0,60,60,60,120,120,120,180,120,120,120];
   S.stops=R.map(([n,m,t,la,lo],i)=>{const p=base+m*60000,w=i&&i<R.length-1?(i%3===0?90000:30000):0;const pa=i?p:null,pd=i<R.length-1?p+w:null;
     const tch=n==='Geldermalsen'?{p:'5',a:'1'}:null;return{name:n,uic:'',lat:la,lng:lo,pa,aa:pa&&pa+dl[i]*1000,pd,ad:pd&&pd+dl[i]*1000,track:tch?tch.a:t,ptrack:tch?tch.p:t,tch,cancelled:false}});
   S.origin='Dordrecht';S.dest='Geldermalsen';
@@ -785,6 +799,7 @@ function sOf(name,lat,lng){
   const p=proj(lat,lng);TRK.km[name]=p.off<400?p.km:null;return TRK.stn[name]=p.off<400?p.s:null;
 }
 const kmOf=n=>{sOf(n);return TRK.km[n]??null};
+const kmLay=n=>STKM[n]??kmOf(n)??null;   // voor de tekening: altijd een km
 function kmAtS(s){const C=TRK.cum,P=TRK.pts;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=s)lo=m;else hi=m}const t=(s-C[lo])/Math.max(1e-9,C[hi]-C[lo]);return P[lo][2]+(P[hi][2]-P[lo][2])*Math.max(0,Math.min(1,t))}
 // dubbelspoor-intervallen (km) uit ProRail-spooras: waar 2+ sporen naast elkaar liggen
 function dblKm(){if(INF._dbl&&INF._dblN===INF.sp.length)return INF._dbl;const ev=[];for(const t of INF.sp)if(t.b-t.a>0.03)ev.push([t.a,1],[t.b,-1]);
@@ -792,9 +807,14 @@ function dblKm(){if(INF._dbl&&INF._dblN===INF.sp.length)return INF._dbl;const ev
   out=out.reduce((m,iv)=>{const l=m.at(-1);if(l&&iv[0]-l[1]<0.05)l[1]=Math.max(l[1],iv[1]);else m.push([...iv]);return m},[]).filter(iv=>iv[1]-iv[0]>0.12);INF._dbl=out;INF._dblN=INF.sp.length;return out}
 // kan een trein hier gekruist worden? (onbekend = ja)
 function canCross(name){if(!INF.sp.length)return true;const k=kmOf(name);if(k==null)return true;return dblKm().some(([a,b])=>k>=a-0.25&&k<=b+0.25)}
-function setInfra(j){INF.sp=(j.sp||[]).map(a=>({a:+a[0],b:+a[1],n:a[2]}));INF.ow=(j.ow||[]).map(o=>({km:o[0],lat:o[1],lng:o[2],type:o[3],kar:o[4],loc:o[5]}));INF.ws=(j.ws||[]).map(w=>({km:w[0],lat:w[1],lng:w[2],nr:w[3],v:w[4]}))}
+// bestaande sporen lijn Geldermalsen–Dordrecht volgens ProRail (spooras, km van–tot); terugval als ophalen niet lukt
+const SP0=[[25.5,50.819,'105V'],[50.885,51.531,'93L'],[50.885,51.531,'93R'],[51.596,58.112,'85V'],[58.154,58.668,'73L'],[58.154,58.668,'73R'],[58.708,70.014,'65V'],[70.079,70.849,'53L'],[70.079,70.849,'53R'],[70.914,76.548,'53V'],[76.601,77.058,'123L'],[76.601,77.058,'123R'],[77.111,79.530,'45V'],[79.595,80.372,'33L'],[79.595,80.372,'33R'],[80.437,83.512,'25V']];
+function setInfra(j){const sp=(j.sp?.length?j.sp:SP0).map(a=>({a:+a[0],b:+a[1],n:a[2]}));
+  // ProRail heeft Sliedrecht–Dordrecht nu alleen als nieuw ontwerp: aanvullen met enkelspoor + dubbelspoor Dordrecht–Stadspolders
+  const top=Math.max(...sp.map(t=>t.b));if(top<93){sp.push({a:top+0.01,b:93.8,n:'aangevuld',fill:1},{a:90.65,b:93.8,n:'aangevuld',fill:1})}
+  INF.sp=sp;INF.spTop=top;INF.ow=(j.ow||[]).map(o=>({km:o[0],lat:o[1],lng:o[2],type:o[3],kar:o[4],loc:o[5]}));INF.ws=(j.ws||[]).map(w=>({km:w[0],lat:w[1],lng:w[2],nr:w[3],v:w[4]}))}
 async function loadTrack(){
-  try{const c=JSON.parse(store.get('tl_infra','null'));if(c&&Date.now()-c.t<30*864e5&&c.pts?.length>20&&c.sp){setTrack(c.pts,'ProRail');setInfra(c);return}}catch(e){}
+  try{const c=JSON.parse(store.get('tl_infra','null'));if(c&&Date.now()-c.t<30*864e5&&c.pts?.length>20&&c.v===3&&c.sp?.length){setTrack(c.pts,'ProRail');setInfra(c);return}}catch(e){}
   if(S.demo){demoTrack();return}
   let j=null;
   try{
@@ -802,13 +822,13 @@ async function loadTrack(){
     else if(!inClaude){
       const get=async coll=>{const out=[];const is118=p=>+p.geocode_nr===118||+p.geocode_nr_begin===118||+p.geocode_nr_eind===118;let url=`https://api.pdok.nl/prorail/spoorwegen/ogc/v1/collections/${coll}/items?f=json&limit=1000&bbox=4.64,51.78,5.30,51.91`;
         for(let i=0;i<15&&url;i++){const r=await(await fetch(url)).json();for(const f of r.features||[]){const p=f.properties||{};if(is118(p))out.push({...p,_c:coll==='spooras'?null:f.geometry?.coordinates})}url=(r.links||[]).find(l=>l.rel==='next')?.href||null}return out};
-      const km=await get('kilometrering'),ow=await get('overweg'),ws=await get('wissel'),sp=await get('spooras').catch(()=>[]),seen={},pts=[];
+      const km=await get('kilometrering'),ow=await get('overweg'),ws=await get('wissel'),sp=await fetch('https://api.pdok.nl/prorail/spoorwegen/ogc/v1/collections/spooras/items?f=json&limit=1000&kmlint_begin=Gdm-Ddr').then(r=>r.json()).then(j=>(j.features||[]).map(f=>f.properties||{})).catch(()=>[]),seen={},pts=[];
       for(const p of km)if(p._c&&!seen[p.km_geocode]){seen[p.km_geocode]=1;pts.push([+p._c[1].toFixed(6),+p._c[0].toFixed(6),+p.km_geocode])}
       pts.sort((a,b)=>a[2]-b[2]);const wsd={};
       for(const p of ws)if((p.levenscyclus_status||'Bestaand')==='Bestaand')wsd[p.naam+'@'+(+p.km_geocode).toFixed(2)]=[+p.km_geocode,+p.latitude,+p.longitude,String(p.naam??''),p.max_snelheid_afbuigend??null];
       j={pts,ow:ow.filter(p=>(p.levenscyclus_status||'Bestaand')==='Bestaand').map(p=>[+p.km_geocode,+p.latitude,+p.longitude,p.overweg_type||'',p.karakter||'',p.locatieaanduiding||'']),ws:Object.values(wsd),sp:sp.filter(p=>(p.levenscyclus_status||'Bestaand')==='Bestaand'&&p.km_geocode_van!=null).map(p=>[+Math.min(p.km_geocode_van,p.km_geocode_tot).toFixed(3),+Math.max(p.km_geocode_van,p.km_geocode_tot).toFixed(3),String(p.naam||'')])}}
   }catch(e){j=null}
-  if(j?.pts?.length>20){setTrack(j.pts,'ProRail');setInfra(j);store.set('tl_infra',JSON.stringify({t:Date.now(),...j}));buildProfiles()}
+  if(j?.pts?.length>20){setTrack(j.pts,'ProRail');setInfra(j);store.set('tl_infra',JSON.stringify({t:Date.now(),v:3,...j}));buildProfiles()}
 }
 // voorbeeldspoor: stations verbonden met rechte stukken, elke 100 m een punt (km nagebootst)
 function demoTrack(){
@@ -1009,7 +1029,7 @@ $('route').addEventListener('click',e=>{const r=e.target.closest('[data-st]');if
 $('route').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-st]');if(r)openStation(r.dataset.st)}});
 
 // ---- dienst ----
-const STC={ddr:'Dordrecht',ddrs:'Dordrecht Stadspolders',sdtb:'Sliedrecht Baanhoek',sdt:'Sliedrecht',hdgbz:'Hardinxveld Blauwe Zoom',hdb:'Hardinxveld Blauwe Zoom',hdg:'Hardinxveld-Giessendam',bhdv:'Boven-Hardinxveld',gr:'Gorinchem',akl:'Arkel',ldm:'Leerdam',gdm:'Geldermalsen'};
+const STC={ddr:'Dordrecht',ddrs:'Dordrecht Stadspolders',sdtb:'Sliedrecht Baanhoek',sdt:'Sliedrecht',hdgbz:'Hardinxveld Blauwe Zoom',hdb:'Hardinxveld Blauwe Zoom',hdg:'Hardinxveld-Giessendam',bhdv:'Boven-Hardinxveld',gr:'Gorinchem',akl:'Arkel',ldm:'Leerdam',gdm:'Geldermalsen',bsd:'Beesd'};
 const stCode=c=>{const m=/^([A-Za-z]+)(\d*)$/.exec((c||'').trim());if(!m)return{n:c||'',sp:''};return{n:STC[m[1].toLowerCase()]||m[1],sp:m[2]}};
 const DTYPES={rit:'Rit',pauze:'Pauze',opstap:'Opstap',afstap:'Afstap',combineren:'Combineren',splitsen:'Splitsen',rangeren:'Rangeren',leeglopen:'Leeglopen',afsluiten:'Afsluiten',overig:'Overig'};
 const DIC={rit:'<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M9 7h6M9 21l2-4M15 21l-2-4"/>',pauze:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3"/>',
@@ -1687,6 +1707,7 @@ async function loadLine(){
   finally{LN.busy=false}
 }
 function demoLine(){
+  if(!LE.list.length){const t=Date.now();[['dep','7277','Dordrecht',-60,'Geldermalsen',-1],['arr','7280','Gorinchem',0,'Dordrecht',3],['dep','7273','Hardinxveld-Giessendam',120,'Geldermalsen',2],['arr','7284','Leerdam',0,'Dordrecht',0]].forEach(([k,nr,stn,dl,dir,m],i)=>LE.list.unshift({k,nr,stn,dl:m,dir,t:t-(8-i*2)*60000}))}
   const tr=[{nr:S.train,j:S.stops}];for(const k in S.cross)for(const d of S.cross[k])if(d.j)tr.push({nr:d.nr,j:d.j});
   const sh=(j,ms)=>j.map(s=>({...s,pa:s.pa&&s.pa+ms,aa:s.aa&&s.aa+ms,pd:s.pd&&s.pd+ms,ad:s.ad&&s.ad+ms}));
   tr.push({nr:String(+S.train+4),j:sh(S.stops,30*60000).map(s=>({...s,aa:s.aa&&s.aa-60000,ad:s.ad&&s.ad-60000}))});
@@ -1694,14 +1715,39 @@ function demoLine(){
   if(tr[1])tr.push({nr:String(+tr[1].nr+8),j:sh(tr[1].j,30*60000)});
   const u={};LN.trains=tr.filter(t=>!u[t.nr]&&(u[t.nr]=1));LN.t=Date.now();$('lnNote').textContent='Voorbeelddata — met je server of NS-sleutel zie je hier de echte treinen';
 }
+// ---- gebeurtenissen op de lijn: aankomst / vertrek per station + meldingen ----
+const LE={prev:{},list:[],init:false};
+try{LE.list=JSON.parse(sessionStorage.getItem('tl_lnev')||'[]')}catch(e){}
+function lnEv(o){LE.list.unshift({t:o.t||Date.now(),...o});LE.list=LE.list.slice(0,60);try{sessionStorage.setItem('tl_lnev',JSON.stringify(LE.list))}catch(e){};renderTick(true)}
+function lnEvents(now){
+  for(const t of LN.trains){const x=status(now,t.j);if(!x)continue;const key=x.k+':'+x.i,p=LE.prev[t.nr];LE.prev[t.nr]=key;
+    if(!LE.init||!p||p===key)continue;const [pk,pi]=p.split(':'),st=t.j[+pi];
+    if((x.k==='dwell'||x.k==='end')&&pk==='ride'){const s=t.j[x.i];lnEv({k:'arr',nr:t.nr,stn:s.name,t:s.aa??now,dl:dMin(s.aa,s.pa),dir:t.j.at(-1).name})}
+    else if(x.k==='ride'&&(pk==='dwell'||pk==='wait')&&st){lnEv({k:'dep',nr:t.nr,stn:st.name,t:st.ad??now,dl:dMin(st.ad,st.pd),dir:t.j.at(-1).name})}}
+  LE.init=LN.trains.length>0;
+}
+function renderTick(fresh){const el=$('lnTick');if(!el||$('lijn').hidden)return;
+  const short=n=>n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
+  const row=e=>{const me=e.nr===String(S.train);
+    if(e.k==='msg')return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.color||'#3a4048'}">${esc(e.icon||'i')}</span><span><b>${esc(e.title)}</b>${e.body?` <span class="k">${esc(e.body)}</span>`:''}</span></div>`;
+    return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.k==='arr'?'#2f6fd6':'#1f9d55'}">${e.k==='arr'?'↓':'↑'}</span><span><b${me?' style="color:#ff5a6a"':''}>${esc(e.nr)}</b> ${e.k==='arr'?'aangekomen in':'vertrokken uit'} <b>${esc(short(e.stn))}</b> ${e.dl?badge(e.dl):'<span class="k">op tijd</span>'} <span class="k">→ ${esc(short(e.dir))}</span></span></div>`};
+  const L=LE.list.slice(0,el.classList.contains('open')?60:1);
+  const h=L.length?L.map(row).join(''):'<div class="ev"><span class="t num">--:--</span><span class="i" style="background:#3a4048">…</span><span class="k">Nog niets gebeurd. Aankomsten en vertrekken verschijnen hier.</span></div>';
+  if(h!==LE.h){LE.h=h;$('lnTickV').innerHTML=h}
+  $('lnTickN').textContent=LE.list.length?LE.list.length+' · tik voor alles':'';
+  document.documentElement.style.setProperty('--tabh',($('tabbar')?.offsetHeight||74)+'px');
+}
 function renderLine(){
   if($('lijn').hidden)return;
-  const now=Date.now(),N=LINE.length,R=92,TOP=34,W=$('ld').clientWidth||360,cx=Math.round(W*0.66),OFF=15,L=24;
+  const N=LINE.length,W=$('ld').clientWidth||360,cx=Math.round(W*0.66),OFF=13,TOP=20;
+  // past op één scherm: ruimte tussen bovenkant van het sporenplan en de tabbalk
+  const r0=$('ld').getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-14-66;
+  const R=Math.max(34,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(20,Math.round(R*.36)),now=Date.now();
   const yOf=i=>TOP+i*R;
   const live=LN.trains.map(t=>{const x=status(now,t.j),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x.k==='wait'&&x.to-now>25*60000))return null;
     const idx=toLine(t.j,x.k==='wait'?0:(x.pos??x.i));const nx=x.tgt,dl=dMin(x.k==='ride'?nx.aa:nx.ad??nx.aa,x.k==='ride'?nx.pa:nx.pd??nx.pa);return{...t,x,dir,idx,dl}}).filter(t=>t&&t.idx!=null);
   // sporen volgens ProRail (spooras): waar 2+ sporen naast elkaar liggen = dubbelspoor / passeerspoor
-  const km=LINE.map(l=>kmOf(l[0])),hasKm=km.every(v=>v!=null);
+  const km=LINE.map(l=>kmLay(l[0])),hasKm=km.every(v=>v!=null);
   const yKm=k=>{for(let i=0;i<N-1;i++){const lo=Math.min(km[i],km[i+1]),hi=Math.max(km[i],km[i+1]);if(k>=lo-1e-6&&k<=hi+1e-6)return yOf(i)+(k-km[i])/(km[i+1]-km[i])*R}
     return Math.abs(k-km[0])<Math.abs(k-km[N-1])?yOf(0):yOf(N-1)};
   let dbl=[];
@@ -1709,6 +1755,10 @@ function renderLine(){
     for(const t of INF.sp){const a=Math.max(t.a,kmin-0.2),b=Math.min(t.b,kmax+0.2);if(b-a>0.03){ev.push([a,1],[b,-1])}}
     ev.sort((p,q)=>p[0]-q[0]||q[1]-p[1]);let c=0,st=null;
     let mx=0;for(const [k,d] of ev){const was=c;c+=d;if(c>=2)mx=Math.max(mx,c);if(was<2&&c>=2){st=k;mx=c}else if(was>=2&&c<2&&st!=null){dbl.push([st,k,mx]);st=null}}
+    // in het aangevulde stuk: station waar NS spoor 2 of hoger gebruikt = passeerspoor
+    const trk0={};for(const t of [{j:S.stops},...LN.trains])for(const st of t.j||[])if(st.track)(trk0[st.name]||=new Set()).add(String(st.track));
+    LINE.forEach(([n],i)=>{if(i>0&&i<N-1&&km[i]>(INF.spTop??99)&&[...(trk0[n]||[])].some(v=>+v>=2))dbl.push([km[i]-0.3,km[i]+0.3,2])});
+    dbl.sort((p,q)=>p[0]-q[0]);
     dbl=dbl.reduce((m,iv)=>{const l=m.at(-1);if(l&&iv[0]-l[1]<0.05){l[1]=Math.max(l[1],iv[1]);l[2]=Math.max(l[2],iv[2])}else m.push([...iv]);return m},[]).filter(iv=>iv[1]-iv[0]>0.12);
   }
   const useSp=dbl.length>0;
@@ -1717,11 +1767,12 @@ function renderLine(){
   // schematisch: een passeerspoor bij een station komt precies om het station heen, en is altijd goed zichtbaar
   const segs=useSp?dbl.map(([a,b,nt])=>{let y1=yKm(a),y2=yKm(b);if(y1>y2)[y1,y2]=[y2,y1];
       const c=(y1+y2)/2,si=LINE.findIndex((l,i)=>Math.abs(yOf(i)-c)<R*.33&&y1-6<=yOf(i)&&y2+6>=yOf(i)),cc=si>=0?yOf(si):c;
-      if(y2-y1<2*L+8||si>=0){const h=Math.max((y2-y1)/2,L+4);if(si>=0&&y2-y1<R*1.2){y1=cc-h;y2=cc+h}else if(y2-y1<2*L+8){y1=c-L-4;y2=c+L+4}}
+      const hm0=Math.min(L+4,R*.42);if(y2-y1<2*hm0||si>=0){const h=Math.max((y2-y1)/2,hm0);if(si>=0&&y2-y1<R*1.2){y1=cc-h;y2=cc+h}else if(y2-y1<2*hm0){y1=c-hm0;y2=c+hm0}}
       return{y1,y2,nt:Math.min(3,nt||2),top:y1<=yOf(0)+L+4,bot:y2>=yOf(N-1)-L-4}})
-    .sort((p,q)=>p.y1-q.y1).reduce((m,q)=>{const l=m.at(-1);if(l&&q.y1<=l.y2+6){l.y2=Math.max(l.y2,q.y2);l.bot=l.bot||q.bot;l.nt=Math.max(l.nt||2,q.nt||2)}else m.push(q);return m},[])
+    .sort((p,q)=>p.y1-q.y1).reduce((m,q)=>{const l=m.at(-1);if(l&&q.y1<l.y2-1){l.y2=Math.max(l.y2,q.y2);l.bot=l.bot||q.bot;l.nt=Math.max(l.nt||2,q.nt||2)}else m.push(q);return m},[])
     :LINE.map((l,i)=>(loopOld[i]&&i>0&&i<N-1)?{y1:yOf(i)-L,y2:yOf(i)+L}:null).filter(Boolean);
   const dblAtY=y=>segs.some(q=>y>=q.y1-2&&y<=q.y2+2);
+  if(window.__T)window.__T.dbg={segs,dbl,R,L,km};
   // spoornummers die treinen op elk station gebruiken (NS-data)
   const tracks={};for(const t of [{j:S.stops},...LN.trains])for(const st of t.j||[])if(st.track)(tracks[st.name]||=new Set()).add(String(st.track));
   const loop=LINE.map((l,i)=>i===0||i===N-1||dblAtY(yOf(i)));   // station met 2+ sporen
@@ -1759,18 +1810,20 @@ function renderLine(){
   const placed={1:[],[-1]:[]};
   for(const t of live.sort((p,q)=>p.idx-q.idx)){
     t.ty=TOP+t.idx*R;const side=dblAtY(t.ty)?1:0;t.tx=cx+t.dir*OFF*side;
-    let ly=t.ty;for(const p of placed[t.dir])if(Math.abs(ly-p)<22)ly=p+22;placed[t.dir].push(ly);t.ly=ly}
+    let ly=t.ty;for(const p of placed[1])if(Math.abs(ly-p)<22)ly=p+22;placed[1].push(ly);t.ly=ly}
   g+=live.map(t=>{const me=t.nr===String(S.train),c=me?'#d9001b':t.dl>0?'var(--late)':t.dl<0?'var(--warn)':'var(--ok)',s=t.dir,y=t.ty,x=t.tx;
     const body=`<rect x="${x-6}" y="${y-13}" width="12" height="26" rx="3" fill="${c}" ${me?'stroke="var(--ink)" stroke-width="2.5"':''}/><path d="M${x-5} ${y+s*13} L${x} ${y+s*19} L${x+5} ${y+s*13}Z" fill="${c}"/>`;
-    const an=AN.list.some(a=>a.nr===t.nr),lx=s>0?cx+OFF+16:cx-OFF-16,anchor=s>0?'start':'end',txt=`${an?'⚠ ':''}${t.dir>0?'▼':'▲'} ${t.nr}${t.dl?' '+fmtD(t.dl):''}`;
-    const wTxt=txt.length*7.2+12,bx=s>0?lx-4:lx-wTxt+4;
-    return`<g class="tg" data-nr="${esc(t.nr)}">${body}<line x1="${x+s*7}" y1="${y}" x2="${s>0?bx:bx+wTxt}" y2="${t.ly}" stroke="${c}" stroke-width="1.5"/>
+    const an=AN.list.some(a=>a.nr===t.nr),lx=cx+OFF+16,anchor='start',txt=`${an?'⚠ ':''}${t.dir>0?'▼':'▲'} ${t.nr}${t.dl?' '+fmtD(t.dl):''}`;
+    const wTxt=txt.length*7.2+12,bx=lx-4;
+    return`<g class="tg" data-nr="${esc(t.nr)}">${body}<line x1="${x+7}" y1="${y}" x2="${bx}" y2="${t.ly}" stroke="${c}" stroke-width="1.5"/>
       <rect x="${bx}" y="${t.ly-11}" width="${wTxt}" height="22" rx="6" fill="${me?'#d9001b':'var(--card)'}" stroke="${c}" stroke-width="2"${LN.sel===t.nr?' style="stroke-width:3.5"':''}/>
-      <text x="${s>0?bx+6:bx+wTxt-6}" y="${t.ly+5}" text-anchor="${anchor}" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="14" fill="${me?'#fff':'var(--ink)'}">${esc(txt)}</text></g>`}).join('');
-  const H=TOP+(N-1)*R+34;$('ld').style.height=H+'px';
-  $('ld').innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${g}</svg>`+
-    LINE.map(([n],i)=>`<div class="nm2" data-st="${esc(n)}" style="top:${yOf(i)}px;cursor:pointer">${esc(n)}<small>${[km[i]!=null&&TRK.src==='ProRail'?fmtKm(km[i]):'',useSp?(loop[i]?((segs.find(q=>yOf(i)>=q.y1-2&&yOf(i)<=q.y2+2)?.nt||2)>=3?'3 sporen':'2 sporen'):'enkelspoor'):'',tracks[n]?.size?'sp '+[...tracks[n]].sort((a,b)=>a-b).join(' · '):''].filter(Boolean).join(' · ')}</small>${WX.st[n]?(()=>{const w=WX.st[n],sh={'Kans gladheid':'glad','IJzel':'ijzel','Sneeuw':'sneeuw','Rijp':'rijp'},rk=wxRisks(w).map(r=>sh[r[0]]||(r[0].startsWith('Mist')?'mist':'')).filter(r=>r&&!(r==='mist'&&/mist/i.test(WCODE(w.code))));
-  return`<small>${Math.round(w.t)}° ${esc(WCODE(w.code).toLowerCase())}${rk.length?` <b style="color:var(--late)">· ${esc(rk.join(' · '))}</b>`:''}</small>`})():''}${xs[n]?`<small class="xm">⇄ ${esc(xs[n].join(' · '))}</small>`:''}</div>`).join('');
+      <text x="${bx+6}" y="${t.ly+5}" text-anchor="${anchor}" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="14" fill="${me?'#fff':'var(--ink)'}">${esc(txt)}</text></g>`}).join('');
+  const H=TOP+(N-1)*R+24;$('ld').style.height=H+'px';
+  renderTick();$('ld').innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Sporenplan met treinen">${g}</svg>`+
+    LINE.map(([n],i)=>{const w=WX.st[n],sh={'Kans gladheid':'glad','IJzel':'ijzel','Sneeuw':'sneeuw','Rijp':'rijp'},rk=w?wxRisks(w).map(r=>sh[r[0]]||(r[0].startsWith('Mist')?'mist':'')).filter(Boolean):[];
+      const nt=loop[i]?((segs.find(q=>yOf(i)>=q.y1-2&&yOf(i)<=q.y2+2)?.nt||2)>=3?'3 sporen':'2 sporen'):'enkelspoor';
+      const info=[i>0&&i<N-1&&km[i]!=null?fmtKm(km[i]).replace('km ',''):'',i>0&&i<N-1?nt:'',tracks[n]?.size?'sp '+[...tracks[n]].sort((a,b)=>a-b).join('·'):'',w?Math.round(w.t)+'°':''].filter(Boolean).join(' · ');
+      return`<div class="nm2" data-st="${esc(n)}" style="top:${yOf(i)}px;cursor:pointer">${esc(n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek'))}<small>${xs[n]?`<b style="color:var(--red,#d9001b)">⇄ ${esc(xs[n][0].replace(' / ','/'))}${xs[n].length>1?' +'+(xs[n].length-1):''}</b> · `:''}${esc(info)}${rk.length?` <b style="color:var(--late)">· ${esc(rk.join(' · '))}</b>`:''}</small></div>`}).join('');
   const where=t=>t.x.k==='wait'?`staat in ${t.x.tgt.name}`:t.x.k==='dwell'?`in ${t.x.tgt.name}`:t.x.k==='ride'?`→ ${t.x.tgt.name}`:'aangekomen';
   $('lt').innerHTML=live.sort((p,q)=>p.dir-q.dir||p.idx*p.dir-q.idx*q.dir).map(t=>`<tr><td><b>${esc(t.nr)}</b>${t.nr===String(S.train)?' (jij)':''}</td><td>${esc(t.j.at(-1).name)}</td><td>${esc(where(t))}</td><td class="r">${badge(t.dl)}</td></tr>`).join('')||'<tr><td colspan="4">Geen treinen gevonden</td></tr>';
   const sl=live.find(t=>t.nr===LN.sel);
@@ -1998,7 +2051,7 @@ function rideKm(r){if(r.km>1&&r.pts.length>3)return r.km;let k=0;const ss=r.stop
     const a=LINE[LI(ss[i-1].n)],b=LINE[LI(ss[i].n)];if(a&&b)k+=hav(a[1],a[2],b[1],b[2])*1.08/1000}return k}
 const rideDev=r=>r.stops.filter(s=>s.aa&&s.pa).map(s=>({n:s.n,d:(s.aa-s.pa)/1000}));
 function sampleRides(){
-  const out=[],now=Date.now(),M=[0,4,9,12,16,18,21,26,31,38,50],rnd=(a,b)=>a+Math.random()*(b-a);
+  const out=[],now=Date.now(),M=[0,4,9,12,16,18,21,26,31,38,44,50],rnd=(a,b)=>a+Math.random()*(b-a);
   for(let k=0;k<14;k++){const west=k%2===1,base=(()=>{const d=new Date(now-(Math.floor(k/2)+1)*864e5);d.setHours(6+(k*5)%16,k%2?33:3,0,0);return+d})(),nr=String(7273+(west?1:0)+k*4),idx=west?[...LINE.keys()].reverse():[...LINE.keys()];
     let lag=rnd(-30,40);const stops=idx.map((li,j)=>{const m=west?50-M[li]:M[li],pa=j?base+m*60000:null,pd=j<idx.length-1?base+m*60000+30000:null;lag+=rnd(-25,35)*(li===7?2:1);
       return{n:LINE[li][0],pa,pd,aa:pa&&pa+lag*1000,ad:pd&&pd+Math.max(0,lag)*1000}});
@@ -2105,6 +2158,7 @@ function bnLog(id,o){            // bewaar in het centrum; zelfde melding = bijw
   if(e){Object.assign(e,{title:o.title,body:o.body||''})}
   else{BN.log.unshift({id:id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),t:Date.now(),title:o.title,body:o.body||'',icon:o.icon||'i',color:o.color||'#3a4048',nr:o.nr||null,locked:!!o.locked});BN.log=BN.log.slice(0,80);BN.unread=(BN.unread||0)+1}
   bnSave();bnBell();if($('nc').classList.contains('on'))ncRender();
+  if(!e)try{const n=BN.log[0];lnEv({k:'msg',title:n.title,body:n.body,icon:n.icon,color:n.color,t:n.t})}catch(_){}
 }
 function bnHTML(o,meta){return `<span class="ti" style="background:${o.color||'#d9001b'}">${esc(o.icon||'!')}</span><span class="tb"><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span><span class="tm2">${meta}</span>`}
 function bnEl(id,o){
@@ -2203,6 +2257,7 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
   n.querySelector('.ncg').addEventListener('click',ncClose);
 }
 $('bellBtn').addEventListener('click',ncOpen);
+$('lnTick').addEventListener('click',()=>{const el=$('lnTick');el.classList.toggle('open');LE.h='';renderTick();if(!el.classList.contains('open'))el.scrollTop=0});
 bnBell();
 // versie
 const verTxt=()=>`Trein live v${APP_VER} · ${new Date(APP_DATE+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})} · ${S.srv?'eigen server':'webversie'}`;
@@ -2261,10 +2316,10 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
-  else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(!S.demo&&n%30===0)refresh(n%60===0);
+  else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0&&!S.demo)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
   // GPS-controle: je rijdt (GPS > 15 km/u op de lijn) maar de gevolgde rit staat stil, vertrekt pas over uren of is al lang klaar
   if(!S.demo&&G.on&&G.fix&&(G.v??0)>4&&n%20===15){const x=status(Date.now()),nw=Date.now();
     if(x&&(x.k==='wait'&&x.to-nw>15*60000||x.k==='end'&&nw-x.to>5*60000)){S.info='GPS: je rijdt, maar deze rit niet. Zoek de rit die nu rijdt…';
