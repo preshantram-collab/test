@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2198,9 +2198,13 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
   // ---- treinen ----
   let myY=null;const lab=[];
   const stat=new Map(TR.map(t=>[t,status(now,t.j)])),turn={};
-  for(const t of TR){const x1=stat.get(t);if(x1?.k!=='wait')continue;   // keertrein: vervolgrit pas tonen als de aankomende trein er staat
-    const f=t.j[0],prev=TR.find(p=>{if(p===t||!stat.get(p))return false;const e=p.j.at(-1),ta=e.aa??e.pa,td=f.ad??f.pd;return e.name===f.name&&ta<=td+60000&&ta>td-90*60000});
-    if(prev){if(stat.get(prev).k!=='end')stat.set(t,null);else stat.set(prev,null);turn[prev.nr]=t.nr}}
+  {// keertrein koppelen: aankomende rit ↔ vertrekkende rit op hetzelfde eindstation, op dienstregeling (planning), 1-op-1; zelfde serie (72xx↔72xx) gaat voor
+    const W=TR.filter(t=>stat.get(t)?.k==='wait'),P=[];
+    for(const p of TR){if(W.includes(p)||!stat.get(p))continue;const e=p.j.at(-1);
+      for(const t of W){const f=t.j[0];if(e.name!==f.name||f.pd==null||e.pa==null)continue;const gap=f.pd-e.pa;if(gap<-60000||gap>40*60000)continue;
+        P.push({p,t,sc:gap+(String(p.nr).slice(0,2)!==String(t.nr).slice(0,2)?45*60000:0)})}}
+    P.sort((a,b)=>a.sc-b.sc);const used=new Set();
+    for(const {p,t} of P){if(used.has(p)||used.has(t))continue;used.add(p);used.add(t);if(stat.get(p).k!=='end')stat.set(t,null);else stat.set(p,null);turn[p.nr]=t.nr}}
   for(const t of TR){const x1=stat.get(t);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
     const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k==null)continue;
     const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
