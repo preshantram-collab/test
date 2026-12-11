@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -904,7 +904,8 @@ function dblKm(){if(INF._dbl&&INF._dblN===INF.sp.length)return INF._dbl;const ev
   ev.sort((p,q)=>p[0]-q[0]||q[1]-p[1]);let c=0,st=null,out=[];for(const [k,d] of ev){const w=c;c+=d;if(w<2&&c>=2)st=k;else if(w>=2&&c<2&&st!=null){out.push([st,k]);st=null}}
   out=out.reduce((m,iv)=>{const l=m.at(-1);if(l&&iv[0]-l[1]<0.05)l[1]=Math.max(l[1],iv[1]);else m.push([...iv]);return m},[]).filter(iv=>iv[1]-iv[0]>0.12);INF._dbl=out;INF._dblN=INF.sp.length;return out}
 // kan een trein hier gekruist worden? (onbekend = ja)
-function canCross(name){if(!INF.sp.length)return true;const k=kmOf(name);if(k==null)return true;return dblKm().some(([a,b])=>k>=a-0.25&&k<=b+0.25)}
+function canCross(name){if(!INF.sp.length)return true;const k=kmOf(name);if(k==null)return true;if(k>(INF.spTop??99)-0.1)return true;   /* Sliedrecht e.d.: geen ProRail-data → kruisen kan */
+  return dblKm().some(([a,b])=>k>=a-0.25&&k<=b+0.25)}
 // bestaande sporen lijn Geldermalsen–Dordrecht volgens ProRail (spooras, km van–tot); terugval als ophalen niet lukt
 const SP0=[[25.5,50.819,'105V'],[50.885,51.531,'93L'],[50.885,51.531,'93R'],[51.596,58.112,'85V'],[58.154,58.668,'73L'],[58.154,58.668,'73R'],[58.708,70.014,'65V'],[70.079,70.849,'53L'],[70.079,70.849,'53R'],[70.914,76.548,'53V'],[76.601,77.058,'123L'],[76.601,77.058,'123R'],[77.111,79.530,'45V'],[79.595,80.372,'33L'],[79.595,80.372,'33R'],[80.437,83.512,'25V']];
 function setInfra(j){const sp=(j.sp?.length?j.sp:SP0).map(a=>({a:+a[0],b:+a[1],n:a[2]}));
