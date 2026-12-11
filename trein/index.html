@@ -598,7 +598,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1741,7 +1741,7 @@ function renderLine(){
   const N=LINE.length,W=$('ld').clientWidth||360,cx=Math.round(W*0.66),OFF=13,TOP=20;
   // past op één scherm: ruimte tussen bovenkant van het sporenplan en de tabbalk
   const r0=$('ld').getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-14-66;
-  const R=Math.max(34,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(20,Math.round(R*.36)),now=Date.now();
+  const R=Math.max(68,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(22,Math.round(R*.33)),now=Date.now();   // ruim genoeg; de pagina scrolt
   const yOf=i=>TOP+i*R;
   const live=LN.trains.map(t=>{const x=status(now,t.j),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x.k==='wait'&&x.to-now>25*60000))return null;
     const idx=toLine(t.j,x.k==='wait'?0:(x.pos??x.i));const nx=x.tgt,dl=dMin(x.k==='ride'?nx.aa:nx.ad??nx.aa,x.k==='ride'?nx.pa:nx.pd??nx.pa);return{...t,x,dir,idx,dl}}).filter(t=>t&&t.idx!=null);
