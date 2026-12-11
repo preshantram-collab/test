@@ -807,7 +807,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 </div>
 
 <script>
-const APP_VER='2.7.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.7.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1582,6 +1582,11 @@ function checkAnom(now){
     // verwacht vertrek zoals NS het gaf toen de trein er aankwam (incl. vertraging en wachten op kruising)
     if((x.k==='dwell'||x.k==='wait')&&s.ad&&!AN.base[bk])AN.base[bk]=s.ad;
     const exp=AN.base[bk],over=exp?now-exp:0;
+    // wachten op een tegenligger die zelf te laat was = verklaarde vertraging, geen verstoring
+    const dirT=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0),xw=si=>{const q0=t.j[si];if(!q0||q0.pd==null)return false;
+      return [...LN.trains,{nr:String(S.train),j:S.stops}].some(q=>q.nr!==t.nr&&q.j?.length&&((STKM[q.j.at(-1).name]??0)<(STKM[q.j[0].name]??0))!==dirT&&q.j.some(z=>z.name===q0.name&&z.aa!=null&&z.pa!=null&&z.aa-z.pa>=60000&&z.aa>=q0.pd-30000&&z.aa<=q0.pd+25*60000))};
+    if((x.k==='dwell'||x.k==='wait')&&xw(t.j.indexOf(s)))continue;
+    if(x.k==='ride'&&x.i>0&&xw(x.i-1))continue;
     if(x.k==='dwell'&&over>120000)out.push({nr:t.nr,dir:t.j.at(-1).name,at:s.name,kind:'stil',txt:`staat al ${dFmt(stood)} stil in ${s.name}`,sub:`verwacht vertrek was ${hm(exp)} (incl. vertraging) · nu ${dFmt(over)} later`});
     else if(x.k==='wait'&&over>120000)out.push({nr:t.nr,dir:t.j.at(-1).name,at:s.name,kind:'stil',txt:`vertrekt niet uit ${s.name}`,sub:`verwacht vertrek was ${hm(exp)} (incl. vertraging) · nu ${dFmt(over)} later`});
     else if(x.k==='ride'&&grow>=2)out.push({nr:t.nr,dir:t.j.at(-1).name,at:`${t.j[x.i-1].name}–${s.name}`,kind:'traag',txt:`nu ${fmtD(Math.round(dl))} min vertraging (was ${fmtD(Math.round(base))}) tussen ${t.j[x.i-1].name} en ${s.name}`,sub:`${fmtD(Math.round(dl-base))} min erbij in ${dFmt(now-H[0].t)}`});
@@ -2895,7 +2900,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,checkAnom,AN,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);

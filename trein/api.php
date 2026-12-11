@@ -183,8 +183,14 @@ function lineAnomalies() {
   }
   unset($nrs['']);
   $hist = jload('line.json', []); $base = $hist['_base'] ?? []; unset($hist['_base']); $out = [];
-  foreach (array_slice(array_keys($nrs), 0, 10) as $nr) {
-    $st = stops(journey($nr, 60)); if (!$st) continue;
+  $ALL = []; foreach (array_slice(array_keys($nrs), 0, 10) as $nr) { $x = stops(journey($nr, 60)); if ($x) $ALL[$nr] = $x; }
+  // wachten op een tegenligger die zelf te laat was = verklaarde vertraging, geen verstoring
+  $xw = function ($nr, $st, $si) use ($ALL) {
+    $q0 = $st[$si] ?? null; if (!$q0 || $q0['pd'] === null) return false; $dirT = end($st)['name'];
+    foreach ($ALL as $n2 => $o) { if ($n2 == $nr || end($o)['name'] === $dirT) continue;
+      foreach ($o as $z) if ($z['name'] === $q0['name'] && $z['aa'] !== null && $z['pa'] !== null && $z['aa'] - $z['pa'] >= 60 && $z['aa'] >= $q0['pd'] - 30 && $z['aa'] <= $q0['pd'] + 1500) return true; }
+    return false; };
+  foreach ($ALL as $nr => $st) {
     $cur = null; $dwell = false;
     foreach ($st as $i => $s) {
       if ($s['aa'] !== null && $s['ad'] !== null && $now >= $s['aa'] && $now < $s['ad']) { $cur = $i; $dwell = true; break; }
@@ -198,6 +204,8 @@ function lineAnomalies() {
     $bk = "$nr|{$s['name']}"; if ($dwell && $s['ad'] && empty($base[$bk])) $base[$bk] = [$s['ad'], $now];
     $minDl = min(array_map(fn($q) => $q[1], array_filter($h, fn($q) => $now - $q[0] <= 360)));
     $dir = end($st)['name'];
+    if ($dwell && $xw($nr, $st, $cur)) continue;
+    if (!$dwell && $cur > 0 && $xw($nr, $st, $cur - 1)) continue;
     if ($dwell) {
       $stood = $now - $s['aa']; $exp = $base[$bk][0] ?? $s['ad'];
       if ($now - $exp > 120) $out[] = ["an-$nr-{$s['name']}", 'Mogelijke verstoring', "$nr → $dir staat al " . gmdate('i:s', $stood) . " stil in {$s['name']}, verwacht vertrek was " . date('H:i', $exp) . " (incl. vertraging)", $nr];
