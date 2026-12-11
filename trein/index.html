@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1801,6 +1801,7 @@ async function loadLine(){
     for(const a of[...aD,...aG,...aR])if(names.has(a.origin)&&T(a.plannedDateTime)<now+70*60000)nrs.add(String(a.product?.number));
     for(const d of[...dD,...dG,...dR])if(names.has(d.direction)&&T(d.plannedDateTime)<now+20*60000)nrs.add(String(d.product?.number));
     nrs.delete('undefined');
+    {const tt=stTr0();for(const [n,ls] of [['Dordrecht',[...aD,...dD]],['Geldermalsen',[...aG,...dG]]])for(const a of ls)for(const v of [a.plannedTrack,a.actualTrack])if(v&&/^\d+[a-z]?$/i.test(v))(tt[n]||=[]).includes(v)||tt[n].push(v);store.set('tl_sttr',JSON.stringify(tt))}
     const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=await journey(nr);return j.length?{nr,j}:null}catch(e){return null}}));
     LN.trains=tr.filter(Boolean);LN.t=Date.now();$('lnNote').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
@@ -2146,36 +2147,73 @@ function spProfile(){   // [van,tot,aantal sporen] uit ProRail-spoorassen (+ aan
   return out.reduce((m,v)=>{const l=m.at(-1);if(l&&l[2]===v[2]&&Math.abs(l[1]-v[0])<0.02)l[1]=v[1];else m.push([...v]);return m},[]).filter(v=>v[1]-v[0]>0.04);
 }
 function kmAtTrip(j,pos){const i=Math.max(0,Math.min(Math.floor(pos),j.length-1)),f=pos-i,a=STKM[j[i].name],b=STKM[j[Math.min(i+1,j.length-1)].name];return a==null?null:a+((b??a)-a)*f}
-function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onder
+// perronsporen per station: vaste basis + wat NS ooit opgaf (alle treinen, ook IC's)
+const STTR={Geldermalsen:['1','2','3','4','5','6','7'],Dordrecht:['1','2','3','4','5','6','7','15']};
+function stTr0(){try{return JSON.parse(store.get('tl_sttr','{}'))||{}}catch(e){return{}}}
+function stTracks(n,trk,dbl){const t=new Set([...(STTR[n]||[]),...(stTr0()[n]||[]),...(trk[n]||[])].map(String));
+  if(!t.size)t.add('1');if(dbl&&t.size<2)t.add(String(Math.max(...[...t].map(v=>parseInt(v)||1))+1));
+  return[...t].sort((a,b)=>(parseInt(a)-parseInt(b))||a.localeCompare(b))}
+function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onder; treinen op hun echte perronspoor
   const now=Date.now(),z=SPZ.z,W=el.clientWidth||360,K0=93.9,K1=45.6,PAD=60,Y=k=>PAD+(K0-k)*z,H=Math.round(Y(K1)+PAD);
-  const x0=Math.round(W*(o.big?0.5:0.52)),gp=Math.max(15,Math.min(22,W*.05)),dg=Math.max(16,z*0.12),lv=n=>x0+n*gp;
-  const L='stroke="var(--sl)" stroke-width="2.2" fill="none" stroke-linecap="square"';let g='';
-  const prof=spProfile();
-  g+=`<line x1="${x0}" y1="${Y(K0)}" x2="${x0}" y2="${Y(K1)}" ${L}/>`;
-  for(const [a,b,c] of prof)for(let n=1;n<Math.min(3,c);n++){const ya=Y(b),yb=Y(a),w=Math.min(dg,(yb-ya)/3),topEnd=b>=K0-0.35,botEnd=a<=K1+0.05;
-    g+=`<line x1="${lv(n)}" y1="${ya+(topEnd?0:w)}" x2="${lv(n)}" y2="${yb-(botEnd?0:w)}" ${L}/>`;
-    if(!topEnd)g+=`<line x1="${lv(n-1)}" y1="${ya}" x2="${lv(n)}" y2="${ya+w}" ${L}/>`;else g+=`<line x1="${lv(n)-6}" y1="${ya}" x2="${lv(n)+6}" y2="${ya}" ${L}/>`;
-    if(!botEnd)g+=`<line x1="${lv(n)}" y1="${yb-w}" x2="${lv(n-1)}" y2="${yb}" ${L}/>`}
-  for(const ye of [Y(K0),Y(K1)])g+=`<line x1="${x0-6}" y1="${ye}" x2="${x0+6}" y2="${ye}" ${L}/>`;
-  for(const [n] of LINE){const k=STKM[n],y=Y(k),dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),pl=Math.max(46,z*0.13);
-    g+=`<rect x="${x0-15}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
-    if(dbl)g+=`<rect x="${lv(1)+8}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
-    const nm=n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek').replace('Hardinxveld-Giessendam','Hardinxveld-G.');
-    g+=`<line x1="10" y1="${y}" x2="${x0-22}" y2="${y}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/>`;
-    g+=`<text x="12" y="${y-7}" font-family="Barlow,sans-serif" font-size="${o.big?17:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" font-family="Barlow,sans-serif" font-size="10.5" fill="var(--sm)">km ${k.toFixed(3).replace('.',',')}</text>`}
-  const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];let myY=null;const lab=[];
+  const x0=Math.round(W*(o.big?0.46:0.44)),gp=Math.max(15,Math.min(20,W*.05)),dg=Math.max(14,z*0.1),lv=n=>x0+n*gp;
+  const L='stroke="var(--sl)" stroke-width="2.2" fill="none" stroke-linecap="square"',T='font-family="Barlow,sans-serif"';let g='';
+  const prof=spProfile(),TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];
+  const trk={},mll={};for(const t of TR)for(const q of t.j||[])if(q.track){(trk[q.name]||=new Set()).add(String(q.track));mll[q.name]=(mll[q.name]||0)+1}
+  const extK=Math.max(0.22,55/z),ln=(x1,y1,x2,y2,a='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${L}${a}/>`;
+  // ---- stationsindeling: welke x hoort bij welk spoornummer ----
+  const ST={};
+  for(const [n] of LINE){const k=STKM[n],dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),tr=stTracks(n,trk,dbl),big=tr.length>2;
+    const used=tr.filter(v=>trk[n]?.has(v));let m=used.length?used:[tr[0]];if(dbl&&m.length<2)m=[...new Set([...m,...tr])].slice(0,2);m=m.slice(0,dbl?2:1).sort((a,b)=>parseInt(a)-parseInt(b));
+    if(!big){const xs={};tr.forEach((v,i)=>xs[v]=lv(Math.min(i,dbl?1:0)));ST[n]={k,tr,xs,big,dbl}}
+    else{const gs=Math.max(12,Math.min(gp,(W-x0-90)/Math.max(1,tr.length-1-tr.indexOf(m[0])))),i0=tr.indexOf(m[0]);
+      const nmR=12+n.length*8.4+10,left=Math.max(nmR,x0-i0*gs),xs={};tr.forEach((v,i)=>xs[v]=Math.round(left+i*gs));ST[n]={k,tr,xs,big,dbl,m,gs}}}
+  const top=ST.Dordrecht,bot=ST.Geldermalsen,kTop=top?.big?top.k-extK:K0,kBot=bot?.big?bot.k+extK:K1;
+  // ---- vrije baan (enkel/dubbel spoor) ----
+  g+=ln(x0,Y(kTop),x0,Y(kBot));
+  for(const [a0,b0,c] of prof)for(let n=1;n<Math.min(2,c);n++){const a=Math.max(a0,kBot),b=Math.min(b0,kTop);if(b-a<0.02)continue;const ya=Y(b),yb=Y(a),w=Math.min(dg,(yb-ya)/3),tE=b>=kTop-0.01,bE=a<=kBot+0.01;
+    g+=ln(lv(n),ya+(tE?0:w),lv(n),yb-(bE?0:w));if(!tE)g+=ln(lv(n-1),ya,lv(n),ya+w);if(!bE)g+=ln(lv(n),yb-w,lv(n-1),yb)}
+  if(!top?.big)g+=ln(x0-6,Y(K0),x0+6,Y(K0));if(!bot?.big)g+=ln(x0-6,Y(K1),x0+6,Y(K1));
+  // ---- stations ----
+  for(const [n] of LINE){const s=ST[n],y=Y(s.k),pl=Math.max(46,z*0.13);
+    const nm=n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek').replace('Hardinxveld-Giessendam','Hardinxveld-G.').replace('Boven-Hardinxveld','Boven-Hardinxv.');
+    if(!s.big){const xs=[...new Set(Object.values(s.xs))].sort((a,b)=>a-b);
+      g+=`<rect x="${xs[0]-15}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;if(xs.length>1)g+=`<rect x="${xs.at(-1)+8}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
+      s.tr.forEach(v=>g+=`<text x="${s.xs[v]+(s.xs[v]===xs[0]&&xs.length>1?-4:4)}" y="${y-pl/2-5}" ${T} font-size="10" font-weight="700" fill="var(--sm)" text-anchor="${s.xs[v]===xs[0]&&xs.length>1?'end':'start'}">${esc(v)}</text>`)}
+    else{const up=n==='Dordrecht',yL=up?Y(s.k-extK):Y(s.k+extK),yF=up?0:H,X=s.tr.map(v=>s.xs[v]),dir=up?-1:1;   // yL = kant van de lijn, yF = verder naar ander net
+      const mx=s.m.map(v=>s.xs[v]);
+      // aansluiting vrije baan → perronsporen van de MLL
+      {const kb=up?s.k-extK-0.01:s.k+extK+0.01,cnt=Math.min(2,prof.find(([a,b])=>kb>=a&&kb<=b)?.[2]||1);for(let i=0;i<Math.max(cnt,mx.length);i++)g+=ln(lv(Math.min(i,cnt-1)),yL,mx[Math.min(i,mx.length-1)],yL+dir*dg)}
+      for(let i=0;i<X.length;i++){const isM=mx.includes(X[i]),y1=isM?yL+dir*dg:yL+dir*(dg+Math.abs(i-s.tr.indexOf(s.m[0]))*6);
+        g+=ln(X[i],y1,X[i],yF);
+        if(!isM){const j=i<s.tr.indexOf(s.m[0])?i+1:i-1;g+=ln(X[j],y1-dir*dg*0.9,X[i],y1)}}
+      const pl2=Math.max(70,z*0.3);
+      g+=`<rect x="${X[0]-14}" y="${y-pl2/2}" width="7" height="${pl2}" ${L} stroke-width="1.6"/>`;
+      for(let i=1;i+1<X.length;i+=2)g+=`<rect x="${X[i]+4}" y="${y-pl2/2}" width="${Math.max(4,X[i+1]-X[i]-8)}" height="${pl2}" ${L} stroke-width="1.6"/>`;
+      if(X.length%2===0)g+=`<rect x="${X.at(-1)+7}" y="${y-pl2/2}" width="7" height="${pl2}" ${L} stroke-width="1.6"/>`;
+      s.tr.forEach(v=>g+=`<text x="${s.xs[v]}" y="${y-pl2/2-6}" ${T} font-size="10" font-weight="700" fill="${s.m.includes(v)?'var(--sl)':'var(--sm)'}" text-anchor="middle">${esc(v)}</text>`)}
+    const xl=s.big?Math.min(...Object.values(s.xs))-20:x0-22;
+    g+=`<line x1="10" y1="${y}" x2="${xl}" y2="${y}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/>`;
+    g+=`<text x="12" y="${y-7}" ${T} font-size="${o.big?16:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" ${T} font-size="10.5" fill="var(--sm)">km ${s.k.toFixed(3).replace('.',',')}</text>`}
+  // ---- treinen ----
+  let myY=null;const lab=[];
   for(const t of TR){const x1=status(now,t.j);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
-    const k=kmAtTrip(t.j,x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i));if(k==null)continue;
+    const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k==null)continue;
     const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
-    const dbl=prof.find(([a,b,c])=>c>=2&&k>=a&&k<=b),tx=dbl&&dir<0?lv(1):x0,me=t.nr===String(S.train);
-    const nx=x1.tgt,dl=dMin(x1.k==='ride'?nx.aa:nx.ad??nx.aa,x1.k==='ride'?nx.pa:nx.pd??nx.pa),c=me?'#ff2d45':dl>0?'var(--late)':dl<0?'var(--warn)':'var(--ok)';
+    // in/bij een station: op het spoor dat NS opgeeft (werkelijk spoor, ook bij spoorwijziging)
+    let tx=null,sp=null;for(const q of [t.j[Math.floor(pos)],t.j[Math.ceil(pos)]]){const s=q&&ST[q.name];if(s&&Math.abs(k-s.k)<=(s.big?extK*1.05:0.3)&&q.track&&s.xs[q.track]!=null){tx=s.xs[q.track];sp=q.track;break}}
+    if(tx==null){const dbl=prof.find(([a,b,c])=>c>=2&&k>=a&&k<=b);tx=dbl&&dir<0?lv(1):x0}
+    const me=t.nr===String(S.train),nx=x1.tgt,dl=dMin(x1.k==='ride'?nx.aa:nx.ad??nx.aa,x1.k==='ride'?nx.pa:nx.pd??nx.pa),c=me?'#ff2d45':dl>0?'var(--late)':dl<0?'var(--warn)':'var(--ok)';
     const y=Y(k),len=Math.max(30,z*0.07);if(me)myY=y;
     const tip=dir>0?`M${tx-5} ${y+len/2} L${tx} ${y+len/2+7} L${tx+5} ${y+len/2}Z`:`M${tx-5} ${y-len/2} L${tx} ${y-len/2-7} L${tx+5} ${y-len/2}Z`;
     g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${tx-5}" y="${y-len/2}" width="10" height="${len}" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
-    lab.push({y,tx,txt:`${dir>0?'▼':'▲'} ${t.nr}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
-  lab.sort((a,b)=>a.y-b.y);let last=-1e9;const lx=lv(2)+22;
-  for(const l of lab){const ly=Math.max(l.y,last+26);last=ly;const wT=l.txt.length*7.6+14;
-    g+=`<line x1="${l.tx+6}" y1="${l.y}" x2="${lx}" y2="${ly}" stroke="${l.c}" stroke-width="1.2"/><g class="tg" data-nr="${esc(l.nr)}"><rect x="${lx}" y="${ly-11}" width="${wT}" height="22" rx="6" fill="${l.me?'#d9001b':'var(--sb)'}" stroke="${l.c}" stroke-width="1.6"/><text x="${lx+7}" y="${ly+5}" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="${l.me?'#fff':'var(--sl)'}">${esc(l.txt)}</text></g>`}
+    const near=Object.values(ST).find(s=>s.big&&Math.abs(k-s.k)<extK*1.6),rx=lv(1);
+    lab.push({y,tx,rx,near,txt:`${dir>0?'▼':'▲'} ${t.nr}${sp?' · sp '+sp:''}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
+  lab.sort((a,b)=>a.y-b.y);let last=-1e9,lastL=-1e9;
+  for(const l of lab){const wT=l.txt.length*7.4+14;let ly,lx;
+    if(l.near){const xm=Math.min(...Object.values(l.near.xs)),yn=Y(l.near.k);ly=Math.max(l.y,lastL+26);if(Math.abs(ly-yn)<24)ly=yn+(l.near===ST.Dordrecht?32:32);lastL=ly;lx=Math.max(4,xm-16-wT)}   // grote stations: label links, sporen blijven vrij
+    else{ly=Math.max(l.y,last+26);last=ly;lx=Math.max(l.tx+12,Math.min(W-wT-4,l.rx+20))}
+    const ex=lx<l.tx?lx+wT:lx;
+    g+=`<line x1="${lx<l.tx?l.tx-6:l.tx+6}" y1="${l.y}" x2="${ex}" y2="${ly}" stroke="${l.c}" stroke-width="1.2"/><g class="tg" data-nr="${esc(l.nr)}"><rect x="${lx}" y="${ly-11}" width="${wT}" height="22" rx="6" fill="${l.me?'#d9001b':'var(--sb)'}" stroke="${l.c}" stroke-width="1.6"/><text x="${lx+7}" y="${ly+5}" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="${l.me?'#fff':'var(--sl)'}">${esc(l.txt)}</text></g>`}
   const svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Sporenplan Merwedelingelijn">${g}</svg>`;
   if(el.dataset.h!==svg){el.dataset.h=svg;const st=el.scrollTop;el.innerHTML=svg;el.scrollTop=st}
   return{myY,H};
