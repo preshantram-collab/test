@@ -807,7 +807,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 </div>
 
 <script>
-const APP_VER='2.7.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.7.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1582,9 +1582,9 @@ function checkAnom(now){
     // verwacht vertrek zoals NS het gaf toen de trein er aankwam (incl. vertraging en wachten op kruising)
     if((x.k==='dwell'||x.k==='wait')&&s.ad&&!AN.base[bk])AN.base[bk]=s.ad;
     const exp=AN.base[bk],over=exp?now-exp:0;
-    // wachten op een tegenligger die zelf te laat was = verklaarde vertraging, geen verstoring
+    // wachten op een tegenligger (kruisen op enkelspoor) = verklaard, geen verstoring
     const dirT=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0),xw=si=>{const q0=t.j[si];if(!q0||q0.pd==null)return false;
-      return [...LN.trains,{nr:String(S.train),j:S.stops}].some(q=>q.nr!==t.nr&&q.j?.length&&((STKM[q.j.at(-1).name]??0)<(STKM[q.j[0].name]??0))!==dirT&&q.j.some(z=>z.name===q0.name&&z.aa!=null&&z.pa!=null&&z.aa-z.pa>=60000&&z.aa>=q0.pd-30000&&z.aa<=q0.pd+25*60000))};
+      return [...LN.trains,{nr:String(S.train),j:S.stops}].some(q=>q.nr!==t.nr&&q.j?.length&&((STKM[q.j.at(-1).name]??0)<(STKM[q.j[0].name]??0))!==dirT&&q.j.some(z=>z.name===q0.name&&z.aa!=null&&z.aa>=q0.pd-120000&&z.aa<=Math.max(q0.pd,now)+15*60000))};
     if((x.k==='dwell'||x.k==='wait')&&xw(t.j.indexOf(s)))continue;
     if(x.k==='ride'&&x.i>0&&xw(x.i-1))continue;
     if(x.k==='dwell'&&over>120000)out.push({nr:t.nr,dir:t.j.at(-1).name,at:s.name,kind:'stil',txt:`staat al ${dFmt(stood)} stil in ${s.name}`,sub:`verwacht vertrek was ${hm(exp)} (incl. vertraging) · nu ${dFmt(over)} later`});

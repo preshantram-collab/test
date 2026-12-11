@@ -184,11 +184,11 @@ function lineAnomalies() {
   unset($nrs['']);
   $hist = jload('line.json', []); $base = $hist['_base'] ?? []; unset($hist['_base']); $out = [];
   $ALL = []; foreach (array_slice(array_keys($nrs), 0, 10) as $nr) { $x = stops(journey($nr, 60)); if ($x) $ALL[$nr] = $x; }
-  // wachten op een tegenligger die zelf te laat was = verklaarde vertraging, geen verstoring
-  $xw = function ($nr, $st, $si) use ($ALL) {
+  // wachten op een tegenligger (kruisen op enkelspoor) = verklaard, geen verstoring
+  $xw = function ($nr, $st, $si) use ($ALL, $now) {
     $q0 = $st[$si] ?? null; if (!$q0 || $q0['pd'] === null) return false; $dirT = end($st)['name'];
     foreach ($ALL as $n2 => $o) { if ($n2 == $nr || end($o)['name'] === $dirT) continue;
-      foreach ($o as $z) if ($z['name'] === $q0['name'] && $z['aa'] !== null && $z['pa'] !== null && $z['aa'] - $z['pa'] >= 60 && $z['aa'] >= $q0['pd'] - 30 && $z['aa'] <= $q0['pd'] + 1500) return true; }
+      foreach ($o as $z) if ($z['name'] === $q0['name'] && $z['aa'] !== null && $z['aa'] >= $q0['pd'] - 120 && $z['aa'] <= max($q0['pd'], $now) + 900) return true; }
     return false; };
   foreach ($ALL as $nr => $st) {
     $cur = null; $dwell = false;
