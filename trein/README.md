@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.7.2-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.7.3-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -69,6 +69,9 @@ Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie k
 
 ## Versies
 
+### v2.7.3 — 11 december 2026
+- Rijmodus weer als gewone kaart, met rood icoonvakje
+
 ### v2.7.2 — 11 december 2026
 - *Mogelijke verstoring* niet meer bij wachten op een kruising: komt er binnen 15 min een tegenligger aan op dat station, dan is het stilstaan verklaard (app én server)
 
@@ -78,7 +81,7 @@ Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie k
 ### v2.7.0 — 11 december 2026
 - **Nieuw uiterlijk**: zwevende glazen tabbalk, bovenbalk met afgeronde onderkant en rode gloed, zachtere knoppen
 - Kaarten met fijne rand en diepte, kopjes in kleine hoofdletters, grotere paginatitels
-- Rijmodus als opvallende rode hoofdknop; donkere achtergrond met subtiel verloop
+- Donkere achtergrond met subtiel verloop
 
 ### v2.6.0 — 11 december 2026
 - **Welkom bij eerste start**: 4 schermen om doorheen te vegen — wat de app doet, op je beginscherm zetten (stappen voor iPhone, installatieknop op Android), toestemmingen (meldingen, locatie, geluid) en starten
