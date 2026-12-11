@@ -629,7 +629,7 @@ async function loadJourney(){
   S.origin=S.stops[0].name;S.dest=S.stops.at(-1).name;
 }
 async function loadCross(){
-  const now=Date.now(),up=S.stops.filter(s=>(s.ad??s.aa)>=now-60000&&s.uic).slice(0,3),out={};
+  const now=Date.now(),up=S.stops.filter(s=>s.pd!=null&&(s.ad??s.aa)>=now-60000&&s.uic).slice(0,3),out={};   // eindstation overslaan: daar keer je zelf
   await Promise.all(up.map(async s=>{
     try{const j=await api('/v2/departures?uicCode='+s.uic+'&maxJourneys=25');
       const from=(s.pa??s.pd)-6*60000,to=(s.pd??s.pa)+6*60000;
@@ -1044,10 +1044,12 @@ function renderArch(){
     `<div class="k" style="margin-top:12px">Diensten</div>`+a.slice(0,30).map(({d,st})=>`<div class="dr" data-arch="${esc(d.date+'|'+(d.id||''))}"><div class="tm num" style="font-size:15px">${new Date(d.date+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'})}</div><div class="ds"><b>${esc(d.id||'Dienst')}</b><small>${hm(st.s)}–${hm(st.e)} · ${fH(st.len)} · ${st.ritten} ritten</small></div><div class="tr"><span class="chev">›</span></div></div>`).join('');
 }
 // ---- dienst herkennen aan gereden ritten ----
-const todayStr=()=>new Date().toLocaleDateString('sv-SE');
+// dienstdag: tot 03:00 hoort het nog bij de dag ervoor (diensten lopen tot na middernacht)
+const svcDay=ms=>new Date(ms-3*3600e3).toLocaleDateString('sv-SE');
+const todayStr=()=>svcDay(Date.now());
 function drivenToday(){
   const t=todayStr(),set=new Set();
-  for(const r of LOG.rides)if(r.id?.startsWith(t)&&r.start&&!String(r.id).startsWith('s'))set.add(String(r.train));
+  for(const r of LOG.rides)if(r.start&&svcDay(r.start)===t&&!String(r.id).startsWith('s'))set.add(String(r.train));
   if(!S.demo&&S.stops.length){const x=status(Date.now());if(x&&(x.k==='ride'||x.k==='dwell'))set.add(String(S.train))}
   return[...set];
 }
@@ -1062,7 +1064,7 @@ function recogDienst(){
   return{kind:sc.length?'ambig':'none',drv,cands:sc};
 }
 function dienstFromRides(){
-  const t=todayStr(),rides=LOG.rides.filter(r=>r.id?.startsWith(t)&&r.start).sort((a,b)=>a.start-b.start);
+  const t=todayStr(),rides=LOG.rides.filter(r=>r.start&&svcDay(r.start)===t).sort((a,b)=>a.start-b.start);
   const code=n=>({Dordrecht:'Ddr',Geldermalsen:'Gdm',Gorinchem:'Gr',Leerdam:'Ldm'}[n]||n);
   const items=rides.map(r=>{const a=r.stops[0],b=r.stops.at(-1);return{type:'rit',nr:String(r.train),dep:hm(a.ad??a.pd),from:code(r.from),to:code(r.to),arr:hm(b.aa??b.pa)}});
   return{id:'Onbekend',date:t,start:items[0]?.dep||'',end:items.at(-1)?.arr||'',items,auto:true};
@@ -1158,7 +1160,7 @@ function parseDienst(text){
 }
 function applyParsed(d,src){
   if(!d.items.length){$('dnOcrSt').textContent='Geen regels herkend. Probeer een scherpere foto of plak de tekst.';return}
-  DN={...d,date:d.date||new Date().toLocaleDateString('sv-SE'),start:d.start||d.items[0].dep,end:d.end||d.items.at(-1).arr,follow:DN?.follow??true};
+  DN={...d,date:d.date||todayStr(),start:d.start||d.items[0].dep,end:d.end||d.items.at(-1).arr,follow:DN?.follow??true};
   $('dnOcrSt').textContent=`${d.items.length} regels herkend uit ${src}. Controleer ze en tik op Opslaan.`;openDnEdit();
 }
 async function loadTesseract(){if(window.Tesseract)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>no(new Error('OCR-bibliotheek niet geladen'));document.head.appendChild(s)})}
@@ -1194,7 +1196,7 @@ function readDnEdit(){
   return{...DN,id:$('dnId').value.trim(),date:$('dnDate').value,start:$('dnStart').value.trim(),end:$('dnEnd').value.trim(),items,sample:false};
 }
 $('dnEditBody').addEventListener('click',e=>{
-  if(e.target.id==='dnParse'){const d=parseDienst($('dnPasteText').value);if(d.items.length){DN={...DN,...d,date:d.date||DN?.date||new Date().toLocaleDateString('sv-SE')};openDnEdit()}else $('dnPasteText').placeholder='Niets herkend…';return}
+  if(e.target.id==='dnParse'){const d=parseDienst($('dnPasteText').value);if(d.items.length){DN={...DN,...d,date:d.date||DN?.date||todayStr()};openDnEdit()}else $('dnPasteText').placeholder='Niets herkend…';return}
   const del=e.target.closest('[data-del]');if(del){DN=readDnEdit();DN.items.splice(+del.dataset.del,1);openDnEdit()}});
 $('dnAdd').addEventListener('click',()=>{DN=readDnEdit();DN.items.push({type:'rit',dep:''});openDnEdit();const b=$('dnEditBody');b.scrollTop=b.scrollHeight});
 $('dnSave').addEventListener('click',()=>{DN=readDnEdit();saveDN();DN_HTML='';$('dnSheet').classList.remove('on');renderDienst()});
@@ -1564,11 +1566,12 @@ async function loadLine(){
     if(S.demo){demoLine();return}
     await stations();const names=new Set(LINE.map(l=>l[0])),nrs=new Set(),now=Date.now();
     const q=async(n,kind)=>{const u=S.stn?.[n]?.uic;if(!u)return[];const j=await api(`/v2/${kind}?uicCode=${u}&maxJourneys=30`);return j.payload?.[kind]||[]};
-    const [aD,aG,dD,dG]=await Promise.all([q('Dordrecht','arrivals'),q('Geldermalsen','arrivals'),q('Dordrecht','departures'),q('Geldermalsen','departures')]);
-    for(const a of[...aD,...aG])if(names.has(a.origin)&&T(a.plannedDateTime)<now+70*60000)nrs.add(String(a.product?.number));
-    for(const d of[...dD,...dG])if(names.has(d.direction)&&T(d.plannedDateTime)<now+20*60000)nrs.add(String(d.product?.number));
+    // ook Gorinchem: daar beginnen en eindigen de korte ritten (71xx) Dordrecht–Gorinchem
+    const [aD,aG,aR,dD,dG,dR]=await Promise.all([q('Dordrecht','arrivals'),q('Geldermalsen','arrivals'),q('Gorinchem','arrivals'),q('Dordrecht','departures'),q('Geldermalsen','departures'),q('Gorinchem','departures')]);
+    for(const a of[...aD,...aG,...aR])if(names.has(a.origin)&&T(a.plannedDateTime)<now+70*60000)nrs.add(String(a.product?.number));
+    for(const d of[...dD,...dG,...dR])if(names.has(d.direction)&&T(d.plannedDateTime)<now+20*60000)nrs.add(String(d.product?.number));
     nrs.delete('undefined');
-    const tr=await Promise.all([...nrs].slice(0,10).map(async nr=>{try{const j=normStops(await api('/v2/journey?train='+nr));return j.length?{nr,j}:null}catch(e){return null}}));
+    const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=normStops(await api('/v2/journey?train='+nr));return j.length?{nr,j}:null}catch(e){return null}}));
     LN.trains=tr.filter(Boolean);LN.t=Date.now();$('lnNote').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
   finally{LN.busy=false}
@@ -1806,7 +1809,7 @@ function render(){
     :tile('Stilstand',DRV.dw!=null?fmtS(DRV.dw).replace('+',''):'—')+tile('Aankomst',DRV.aDev!=null?fmtS(DRV.aDev):'—',DRV.aDev!=null?cl(DRV.aDev):'')+kmT+tile('Vertrek',hm(t.pd),DRV.late?'late':'');
   $('prog').style.width=(x.k==='end'?100:Math.min(100,Math.max(0,(now-x.from)/Math.max(1,x.to-x.from)*100)))+'%';
 
-  const xs=st.slice(x.i).filter(s=>S.cross[s.name]?.length).map(s=>({s,c:S.cross[s.name]}));
+  const xs=st.slice(x.i).filter(s=>s.pd!=null&&S.cross[s.name]?.length).map(s=>({s,c:S.cross[s.name].filter(d=>d.nr!==S.turn?.nr)})).filter(o=>o.c.length);   // eindstation = keren, geen kruising
   const myIdx=g&&!g.atStn?(()=>{const a=LI(st[g.i-1].name),b=LI(st[g.i].name);return a<0||b<0?null:a+(b-a)*g.f})():toLine(st,x.pos??x.i);
   $('xBody').innerHTML=xs.length?xs.slice(0,1).map(({s,c})=>c.slice(0,1).map(d=>crossHTML(now,s,d,myIdx)).join('')).join(''):'Geen kruising bekend op de komende stations.';
 
