@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-1.6.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-1.7.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -67,6 +67,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v1.7.0 — 11 december 2026
+- **Dienstkaartje lezen veel beter:** de foto wordt eerst schoongemaakt (grijze banden, kreukels en schaduw weggerekend, daarna zwart-wit) en op volle resolutie gelezen
+- Slimme herkenning: OCR-fouten in tijden (`17:AT`, `4:04`, `90:41`) en stations (`Dadr15`) worden hersteld met de volgorde van de dienst; ritnummers worden gecontroleerd bij NS (`7205` → `7265`)
+- Onzekere regels krijgen een oranje rand in de editor
+- Foto kiezen uit je fotorol kan nu ook (niet alleen camera)
 
 ### v1.6.1 — 11 december 2026
 - **Vertrek met vertraging:** de klok telt af naar de *geplande* vertrektijd, niet naar de NS-prognose. Ben je te laat, dan zie je rood "+1:27 na vertrektijd": vertrekken zodra je klaar bent

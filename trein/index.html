@@ -314,7 +314,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
   <div class="card">
     <div class="k">Dienst inladen of aanpassen</div>
     <div class="dacts">
-      <label class="pri2" for="dnFile">Foto van dienstkaartje</label><input type="file" id="dnFile" accept="image/*" capture="environment" hidden>
+      <label class="pri2" for="dnFile">Foto van dienstkaartje</label><input type="file" id="dnFile" accept="image/*" hidden>
       <button id="dnEdit">Bewerken</button><button id="dnPaste">Tekst plakken</button>
     </div>
     <div class="ocr" id="dnOcrBar" hidden><i></i></div><div class="k" id="dnOcrSt"></div>
@@ -585,7 +585,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.6.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.7.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1172,43 +1172,110 @@ $('dnArch').addEventListener('click',e=>{const r=e.target.closest('[data-arch]')
 $('dnList').addEventListener('click',e=>{const r=e.target.closest('li[data-nr]');if(r){SV.name=null;openTrain(r.dataset.nr)}});
 $('dnFollow').addEventListener('change',e=>{DN.follow=e.target.checked;saveDN()});
 // --- tekst uit kaartje halen ---
+// ---- dienstkaartje lezen: tolerant voor OCR-fouten ----
+const DKEYS=[['opstap','opstap'],['afstap','afstap'],['pauze','pauze'],['combineren','combineren'],['splitsen','splitsen'],['rangeren','rangeren'],['leeglopen','leeglopen'],['afsluiten','afsluiten'],['wachten','overig'],['reserve','overig'],['overstap','overig']];
+const STCODES={ddr:'Ddr',gdm:'Gdm',gr:'Gr',ldm:'Ldm',akl:'Akl',bhdv:'Bhdv',hdg:'Hdg',hdgbz:'Hdgbz',sdt:'Sdt',sdtb:'Sdtb',ddrs:'Ddrs'};
+function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+// tijd uit een OCR-woord: 17:AT → 17:41, 1741 → 17:41, 4:04 blijft (wordt later gerepareerd)
+function ocrTime(w){const s=w.replace(/[AaÁ]/g,'4').replace(/[TlI|!ïí]/g,'1').replace(/[Oo°]/g,'0').replace(/[Ss]/g,'5').replace(/[Bb]/g,'8').replace(/[Zz]/g,'2').replace(/[;,]/g,':');
+  let m=/^(\d{1,2})[:.](\d{2})$/.exec(s),col=!!m;if(!m)m=/^(\d{1,2})(\d{2})$/.exec(s);if(!m)return null;const h=+m[1],mi=+m[2];if(mi>59||(!col&&h>29))return null;return{h,m:mi,raw:w}}
+const tStr=t=>t.h+':'+String(t.m).padStart(2,'0');
+function ocrSt(w){const m=/^([A-Za-z]{2,5})(\d{1,2})?$/.exec(w.replace(/[^A-Za-z0-9]/g,''));if(!m)return null;const l=m[1].toLowerCase();let best=null,bd=9;
+  for(const k in STCODES){const d=lev(l,k);if(d<bd){bd=d;best=k}}return bd<=(l.length>3?2:1)?STCODES[best]+(m[2]||''):null}
+function ritNr(l){const c=[];for(const run of l.replace(/[Oo]/g,'0').match(/\d{4,}/g)||[])for(let i=0;i+4<=run.length;i++){const v=+run.slice(i,i+4);if(v>=7100&&v<=7299)c.push(String(v))}return c.at(-1)||null}
 function parseDienst(text){
   const pad=v=>String(v).padStart(2,'0'),d={id:'',date:'',start:'',end:'',plaats:'',items:[]};
-  const lines=text.split(/\n/).map(l=>l.replace(/[|_]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const lines=text.split(/\n/).map(l=>l.replace(/[|_“”"'`‘’()\[\]{}]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   for(const l of lines){let m;
     if(m=/Dienst:?\s*([A-Z]-?\s?\d{3,5})/i.exec(l))d.id=m[1].replace(/\s/g,'').toUpperCase();
     if(m=/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(l))d.date=`${m[3]}-${pad(m[2])}-${pad(m[1])}`;
-    if(m=/Start:?\s*(\d{1,2}[:.]\d{2})/i.exec(l))d.start=m[1].replace('.',':');
-    if(m=/Einde:?\s*(\d{1,2}[:.]\d{2})/i.exec(l))d.end=m[1].replace('.',':');
+    if(m=/Start:?\s*(\S+)/i.exec(l)){const t=ocrTime(m[1]);if(t)d.start=tStr(t)}
+    if(m=/Einde:?\s*(\S+)/i.exec(l)){const t=ocrTime(m[1]);if(t)d.end=tStr(t)}
     if(/Remise|Standplaats/i.test(l))d.plaats=l.replace(/^.*?(?=[A-Z][a-z]+,)/,'');
-    if(/Start|Einde|Lengte|Ritnr|Vertrek|Aankomst|Dienst/i.test(l))continue;
-    const times=[...l.matchAll(/\b(\d{1,2})[:.](\d{2})\b/g)].map(x=>+x[1]+':'+x[2]);
-    if(/voor\s*tr/i.test(l)&&d.items.length&&!times.length){d.items.at(-1).note=l.replace(/^\W+/,'');continue}
+    if(/Start|Einde|Lengte|Ritnr|Vertr[ae]k|Aankomst|\b20\d\d\b|\d\/\d/i.test(l))continue;
+    if(/vo[o0]r\s*[tf]r/i.test(l)){const nr=ritNr(l);if(d.items.length)d.items.at(-1).note='voor tr '+(nr||'?');continue}
+    const words=l.split(' '),times=[],rest=[];
+    for(const w of words){const t=/\d/.test(w)&&w.length<=6?ocrTime(w.replace(/[^\dA-Za-z:.;,]/g,'')):null;if(t)times.push(t);else rest.push(w)}
     if(!times.length)continue;
-    const rest=l.replace(/\b\d{1,2}[:.]\d{2}\b/g,' '),codes=[...rest.matchAll(/\b([A-Z][a-z]{1,4}\d{1,2})\b/g)].map(x=>x[1]),nr=(rest.match(/\b(\d{4,5})\b/)||[])[1];
-    if(nr&&codes.length>=2){d.items.push({type:'rit',code:(rest.trim().match(/^(\d{1,3})\s/)||[])[1]||'',nr,dep:times[0],from:codes[0],to:codes[1],arr:times[1]||times[0]});continue}
-    const words=rest.replace(/^\s*[A-Z]\d?\s+(?=[A-Z])/,'').trim(),code=(rest.trim().match(/^([A-Z]\d?)\s+[A-Z]/)||[])[1]||'';
-    const ty=/pauze/i.test(words)?'pauze':/opstap/i.test(words)?'opstap':/afstap/i.test(words)?'afstap':/combin/i.test(words)?'combineren':/splits/i.test(words)?'splitsen':/rangeer|rangeren/i.test(words)?'rangeren':/leeg/i.test(words)?'leeglopen':/afsluit/i.test(words)?'afsluiten':'overig';
-    d.items.push({type:ty,code,dep:times[0],arr:times[1]||times[0],label:words||DTYPES[ty]});
+    const nr=ritNr(rest.join(' ')),codes=rest.map(ocrSt).filter(Boolean);
+    if(nr){const code=(/^(\d{2})\b/.exec(l)||[])[1]||'72';const odd=+nr%2===1;
+      // maar één tijd gelezen? dan is vertrek = einde van de vorige regel
+      if(times.length===1&&d.items.length){const pe=d.items.at(-1)._t[1];times.unshift({h:pe.h,m:pe.m,fixed:1})}
+      d.items.push({type:'rit',code:code==='12'?'72':code,nr,dep:tStr(times[0]),from:codes[0]||(odd?'Ddr':'Gdm'),to:codes[1]||(odd?'Gdm':'Ddr'),arr:tStr(times.at(-1)),_t:[times[0],times.at(-1)]});continue}
+    const txt=rest.filter(w=>/[A-Za-z]{3,}/.test(w)).join(' ');let ty='overig',lab=txt;
+    for(const w of txt.toLowerCase().split(' '))for(const [k,t] of DKEYS)if(w.length>=4&&lev(w.slice(0,k.length),k)<=Math.max(1,Math.floor(k.length/4))){ty=t;break}
+    if(ty!=='overig')lab=ty==='combineren'||ty==='splitsen'?((rest.join(' ').match(/(Comb|Spl)\S*(\s+\d)?(\s+stel\S*)?/i)||[DTYPES[ty]])[0]):DTYPES[ty];
+    const code=(/^([A-Z]\d?)\s/.exec(l)||[])[1]||'';
+    d.items.push({type:ty,code,dep:tStr(times[0]),arr:tStr(times.at(-1)),label:lab||DTYPES[ty],_t:[times[0],times.at(-1)]});
   }
+  dnRepairTimes(d);
+  for(const it of d.items)delete it._t;
   return d;
 }
+// tijden die niet in volgorde passen herstellen met cijfers die OCR vaak verwisselt (4:04 → 1:04, 90:41 → 20:41)
+const CONF={0:'869',1:'74',2:'7',3:'8',4:'1',5:'6',6:'58',7:'12',8:'306',9:'02'};
+function dnRepairTimes(d){
+  const mins=t=>t.h*60+t.m,seq=[];for(const it of d.items)seq.push(it._t[0],it._t[1]);
+  const start=d.start?tMin(d.start):mins(seq[0]||{h:0,m:0});
+  const abs=t=>{let v=mins(t);if(v<start-180)v+=1440;return v};
+  const ok=(v,lo,hi)=>v>=lo&&v<=hi&&v<start+20*60;
+  for(let i=0;i<seq.length;i++){const t=seq[i],lo=i?abs(seq[i-1]):start-30,nx=seq.slice(i+1).find(q=>q.h<30&&ok(abs(q),lo,1e9)),hi=nx?abs(nx):lo+600;
+    if(t.h<30&&ok(abs(t),lo,hi))continue;
+    const s=String(t.h).padStart(2,'0')+String(t.m).padStart(2,'0'),cand=[];
+    for(let p=0;p<4;p++)for(const c of CONF[s[p]]||''){const v=s.slice(0,p)+c+s.slice(p+1),h=+v.slice(0,2),m=+v.slice(2);if(h<30&&m<60)cand.push({h,m})}
+    const good=cand.filter(c=>ok(abs(c),lo,hi)).sort((a,b)=>Math.abs(abs(a)-(nx?abs(nx):lo))-Math.abs(abs(b)-(nx?abs(nx):lo)));
+    if(good[0]){t.h=good[0].h;t.m=good[0].m;t.fixed=1}
+  }
+  // eind van pauze/opstap e.d. kan niet na het begin van de volgende regel liggen
+  for(let i=0;i<d.items.length-1;i++){const a=d.items[i]._t[1],b=d.items[i+1]._t[0];if(d.items[i].type!=='rit'&&abs(a)>abs(b)){a.h=b.h;a.m=b.m;a.fixed=1}}
+  for(const it of d.items){it.dep=tStr(it._t[0]);it.arr=tStr(it._t[1]);if(it._t[0].fixed||it._t[1].fixed)it.chk=1}
+}
+
 function applyParsed(d,src){
   if(!d.items.length){$('dnOcrSt').textContent='Geen regels herkend. Probeer een scherpere foto of plak de tekst.';return}
   DN={...d,date:d.date||todayStr(),start:d.start||d.items[0].dep,end:d.end||d.items.at(-1).arr,follow:DN?.follow??true};
   $('dnOcrSt').textContent=`${d.items.length} regels herkend uit ${src}. Controleer ze en tik op Opslaan.`;openDnEdit();
 }
+// foto klaarmaken: grijs, achtergrond (grijze banden, kreukels, schaduw) wegdelen, dan zwart-wit (Otsu)
+async function dnPrep(f){
+  const bmp=await createImageBitmap(f),sc=Math.min(1,2600/Math.max(bmp.width,bmp.height)),W=Math.round(bmp.width*sc),H=Math.round(bmp.height*sc);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0,W,H);
+  try{const t=document.createElement('canvas'),k=Math.min(1,1400/Math.max(W,H));t.width=W*k;t.height=H*k;t.getContext('2d').drawImage(c,0,0,t.width,t.height);store.set('tl_dnfoto',t.toDataURL('image/jpeg',.72))}catch(_){}
+  const bgc=document.createElement('canvas'),bw=Math.max(8,Math.round(W/48)),bh=Math.max(8,Math.round(H/48));bgc.width=bw;bgc.height=bh;
+  const bx=bgc.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(c,0,0,bw,bh);
+  const big=document.createElement('canvas');big.width=W;big.height=H;const gx=big.getContext('2d',{willReadFrequently:true});gx.imageSmoothingQuality='high';gx.filter='blur(6px)';gx.drawImage(bgc,0,0,W,H);
+  const im=x.getImageData(0,0,W,H),D=im.data,B=gx.getImageData(0,0,W,H).data,hist=new Array(256).fill(0),G=new Uint8ClampedArray(W*H);
+  for(let i=0,j=0;i<D.length;i+=4,j++){const g=D[i]*.3+D[i+1]*.59+D[i+2]*.11,b=Math.max(1,B[i]*.3+B[i+1]*.59+B[i+2]*.11),v=Math.min(255,g/b*255);G[j]=v;hist[v|0]++}
+  let sum=0,sB=0,wB=0,best=0,th=128,tot=W*H;for(let i=0;i<256;i++)sum+=i*hist[i];
+  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=i}}
+  for(let i=0,j=0;i<D.length;i+=4,j++){const v=G[j]>th?255:0;D[i]=D[i+1]=D[i+2]=v;D[i+3]=255}
+  x.putImageData(im,0,0);return c;
+}
+// ritnummers controleren bij NS: past het vertrek niet, dan cijfervarianten proberen (7205 → 7265)
+async function dnVerify(){
+  if(S.demo||(!S.key&&!S.srv)||!DN?.items)return;let fixed=0,okN=0;
+  const dep0=st=>{const s=st[0];return s?hm(s.pd).replace(/^0/,''):''};
+  for(const it of DN.items.filter(i=>i.type==='rit'&&i.nr)){
+    try{let st=await journey(it.nr);if(st.length&&dep0(st)===it.dep){okN++;if(it.chk){it.arr=hm(st.at(-1).pa).replace(/^0/,'');it.chk=0}continue}
+      // vertrektijd onzeker (gecorrigeerd) maar het ritnummer bestaat: neem de NS-tijden over
+      if(st.length&&it.chk===1){it.dep=dep0(st);it.arr=hm(st.at(-1).pa).replace(/^0/,'');it.chk=0;fixed++;continue}
+      const s=it.nr;let hit=null;
+      for(let p=1;p<4&&!hit;p++)for(const c of CONF[s[p]]||''){const v=s.slice(0,p)+c+s.slice(p+1);try{const sv=await journey(v);if(sv.length&&dep0(sv)===it.dep){hit=v;break}}catch(e){}}
+      if(hit){it.nr=hit;it.chk=1;fixed++}else if(st.length&&it.chk!==1){it.chk=2}
+    }catch(e){}}
+  if(fixed||okN){$('dnOcrSt').textContent+=` · ${okN} rit${okN===1?'':'ten'} klopt met NS${fixed?`, ${fixed} ritnummer${fixed>1?'s':''} verbeterd`:''}.`;if($('dnEdSheet')?.classList.contains('on'))openDnEdit()}
+}
 async function loadTesseract(){if(window.Tesseract)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>no(new Error('OCR-bibliotheek niet geladen'));document.head.appendChild(s)})}
 $('dnFile').addEventListener('change',async e=>{
   const f=e.target.files?.[0];if(!f)return;e.target.value='';const bar=$('dnOcrBar');bar.hidden=false;const set=(p,t)=>{bar.firstElementChild.style.width=p+'%';$('dnOcrSt').textContent=t};
   try{
-    set(5,'Foto verwerken…');const bmp=await createImageBitmap(f),sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=bmp.width*sc;c.height=bmp.height*sc;
-    const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);try{store.set('tl_dnfoto',c.toDataURL('image/jpeg',.72))}catch(_){}
-    const im=x.getImageData(0,0,c.width,c.height),D=im.data;let lo=255,hi=0;for(let i=0;i<D.length;i+=4){const g=D[i]*.3+D[i+1]*.59+D[i+2]*.11;D[i]=g;if(g<lo)lo=g;if(g>hi)hi=g}
-    for(let i=0;i<D.length;i+=4){const g=Math.max(0,Math.min(255,(D[i]-lo)/Math.max(1,hi-lo)*255*1.15-10));D[i]=D[i+1]=D[i+2]=g}x.putImageData(im,0,0);
+    set(5,'Foto verwerken…');const c=await dnPrep(f);
     set(15,'Tekstherkenning laden…');await loadTesseract();
-    const r=await Tesseract.recognize(c,'nld',{logger:m=>{if(m.status==='recognizing text')set(20+m.progress*75,'Tekst lezen… '+Math.round(m.progress*100)+'%')}});
-    set(100,'Klaar');applyParsed(parseDienst(r.data.text),'de foto');$('dnPasteText')&&($('dnPasteText').value=r.data.text);
+    const w=await Tesseract.createWorker('nld',1,{logger:m=>{if(m.status==='recognizing text')set(20+m.progress*75,'Tekst lezen… '+Math.round(m.progress*100)+'%')}});
+    await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    const r=await w.recognize(c);await w.terminate();
+    set(100,'Klaar');applyParsed(parseDienst(r.data.text),'de foto');dnVerify();$('dnPasteText')&&($('dnPasteText').value=r.data.text);
   }catch(err){set(0,(inClaude?'Tekstherkenning werkt op je eigen site, niet in Claude. ':'')+'Lukt niet: '+err.message+'. Je kunt de dienst ook bewerken of tekst plakken.')}
   finally{setTimeout(()=>bar.hidden=true,1200)}
 });
@@ -1216,11 +1283,11 @@ $('dnPaste').addEventListener('click',()=>{openDnEdit(true)});
 $('dnEdit').addEventListener('click',()=>openDnEdit());
 function openDnEdit(paste){
   const d=DN||{id:'',date:'',start:'',end:'',items:[]};
-  const row=(it,i)=>`<div class="er" data-i="${i}"><select class="w2" data-k="type">${Object.entries(DTYPES).map(([k,v])=>`<option value="${k}"${it.type===k?' selected':''}>${v}</option>`).join('')}</select>
+  const row=(it,i)=>`<div class="er" data-i="${i}"${it.chk?' style="box-shadow:inset 0 0 0 2px #ffb547" title="Gecorrigeerd of onzeker: even controleren"':''}><select class="w2" data-k="type">${Object.entries(DTYPES).map(([k,v])=>`<option value="${k}"${it.type===k?' selected':''}>${v}</option>`).join('')}</select>
     <input class="w2" data-k="nr" placeholder="Ritnr" inputmode="numeric" value="${esc(it.nr||'')}"><input data-k="code" placeholder="Code" value="${esc(it.code||'')}"><button class="del" data-del="${i}" aria-label="Regel verwijderen">✕</button>
     <input class="w2" data-k="dep" placeholder="Vertrek" value="${esc(it.dep||'')}"><input data-k="from" placeholder="Van" value="${esc(it.from||'')}"><input data-k="to" placeholder="Naar" value="${esc(it.to||'')}"><input class="w2" data-k="arr" placeholder="Aankomst" value="${esc(it.arr||'')}">
     <input class="w6" data-k="note" placeholder="Omschrijving / notitie" value="${esc(it.type==='rit'?it.note||'':[it.label&&it.label!==DTYPES[it.type]?it.label:'',it.note].filter(Boolean).join(' · '))}"></div>`;
-  $('dnEditBody').innerHTML=`${paste?`<div class="k">Plak de tekst van je dienstkaartje (of typ hem over) en tik op Herkennen.</div><textarea class="dt" id="dnPasteText" placeholder="72 7265 17:41 Ddr15 Gdm7 18:36"></textarea><button class="stb" id="dnParse">Herkennen</button>`:''}
+  $('dnEditBody').innerHTML=`${paste?`<div class="k">Plak de tekst van je dienstkaartje (of typ hem over) en tik op Herkennen.</div><textarea class="dt" id="dnPasteText" placeholder="72 7265 17:41 Ddr15 Gdm7 18:36"></textarea><div class="k" style="margin:6px 0">Leest de foto slecht? Probeer op iPhone: open de foto in Foto's, houd je vinger op de tekst → <b>Selecteer alles</b> → <b>Kopieer</b>, en plak hier.</div><button class="stb" id="dnParse">Herkennen</button>`:''}
     <div class="er" style="border:0;padding:0"><input class="w2" id="dnId" placeholder="Dienst" value="${esc(d.id||'')}"><input class="w2" id="dnDate" type="date" value="${esc(d.date||'')}"><input id="dnStart" placeholder="Start" value="${esc(d.start||'')}"><input id="dnEnd" placeholder="Einde" value="${esc(d.end||'')}"></div>
     <div id="dnRows">${(d.items||[]).map(row).join('')}</div>`;
   $('dnSheet').classList.add('on');
@@ -2134,7 +2201,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(!S.demo&&n%30===0)refresh(n%60===0);
