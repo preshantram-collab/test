@@ -585,7 +585,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.5.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.5.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -619,6 +619,16 @@ async function apiNet(p){const r=S.srv?await fetch(S.srv+'?a=ns&p='+encodeURICom
 // spoorwijziging: NS geeft gepland en actueel spoor; verschillen ze, dan is het gewijzigd
 function trkChg(x){const p=x?.plannedTrack,a=x?.actualTrack;return p&&a&&String(p)!==String(a)?{p:String(p),a:String(a)}:null}
 const trkHTML=s=>s.tch?`<s style="opacity:.55">${esc(s.tch.p)}</s> <b style="color:#a77bff">${esc(s.tch.a)}</b>`:esc(s.track);
+// NS geeft de rit van de 'vervoersdag'. Na middernacht kan dat de rit van vannacht zijn (bijna 24 u vooruit)
+// of juist die van gisteren: dan vragen we de rit van de dag ervoor/erna op.
+async function journey(nr){
+  const q=d=>api('/v2/journey?train='+encodeURIComponent(nr)+(d?'&dateTime='+encodeURIComponent(new Date(d).toISOString()):''));
+  let st=normStops(await q()),now=Date.now();
+  const t0=st[0]?.pd??st[0]?.pa,t1=st.at(-1)?.pa??st.at(-1)?.pd;
+  const shift=t0!=null&&t0-now>10*3600e3?-864e5:t1!=null&&now-t1>14*3600e3?864e5:0;
+  if(shift){try{const alt=normStops(await q(t0+shift));const a0=alt[0]?.pd??alt[0]?.pa;if(alt.length&&a0!=null&&Math.abs(a0-now)<Math.abs(t0-now))st=alt}catch(e){}}
+  return st;
+}
 function normStops(j){
   return(j.payload?.stops||[]).filter(s=>s.status!=='PASSING').map(s=>{const a=s.arrivals?.[0]||{},d=s.departures?.[0]||{};const pa=T(a.plannedTime),pd=T(d.plannedTime);
     return{name:s.stop?.name||'?',uic:s.stop?.uicCode||'',lat:s.stop?.lat,lng:s.stop?.lng,pa,aa:T(a.actualTime)??pa,pd,ad:T(d.actualTime)??pd,
@@ -626,7 +636,7 @@ function normStops(j){
       tch:trkChg(a)||trkChg(d),cancelled:!!(a.cancelled||d.cancelled)}});
 }
 async function loadJourney(){
-  const st=normStops(await api('/v2/journey?train='+encodeURIComponent(S.train)));
+  const st=await journey(S.train);
   if(!st.length)throw new Error('Geen ritdata voor trein '+S.train);
   S.stops=st;
   S.origin=S.stops[0].name;S.dest=S.stops.at(-1).name;
@@ -639,7 +649,7 @@ async function loadCross(){
       out[s.name]=(j.payload?.departures||[]).filter(d=>String(d.product?.number)!==String(S.train)&&d.direction===S.origin)
         .map(d=>({nr:String(d.product?.number||''),dir:d.direction,p:T(d.plannedDateTime),a:T(d.actualDateTime)??T(d.plannedDateTime),track:d.actualTrack||d.plannedTrack||'',cx:!!d.cancelled}))
         .filter(d=>d.p>=from&&d.p<=to);
-      for(const d of out[s.name].slice(0,1))try{d.j=normStops(await api('/v2/journey?train='+encodeURIComponent(d.nr)))}catch(e){}
+      for(const d of out[s.name].slice(0,1))try{d.j=await journey(d.nr)}catch(e){}
     }catch(e){}
   }));
   S.cross=out;
@@ -889,7 +899,7 @@ async function openTrain(nr){
   SV.tr={nr,j:null,err:'',t:Date.now()};$('stSheet').classList.add('on');renderStation();
   try{let j;
     if(S.demo){if(!LN.trains.length)demoLine();j=LN.trains.find(t=>t.nr===nr)?.j;if(!j)throw new Error('Geen ritdetails voor deze trein in de voorbeelddata')}
-    else{j=normStops(await api('/v2/journey?train='+encodeURIComponent(nr)));if(!j.length)throw new Error('Geen ritdata gevonden')}
+    else{j=await journey(nr);if(!j.length)throw new Error('Geen ritdata gevonden')}
     if(SV.tr?.nr===nr)SV.tr.j=j}catch(e){if(SV.tr?.nr===nr)SV.tr.err=e.message}
   renderStation();
 }
@@ -1586,7 +1596,7 @@ async function loadLine(){
     for(const a of[...aD,...aG,...aR])if(names.has(a.origin)&&T(a.plannedDateTime)<now+70*60000)nrs.add(String(a.product?.number));
     for(const d of[...dD,...dG,...dR])if(names.has(d.direction)&&T(d.plannedDateTime)<now+20*60000)nrs.add(String(d.product?.number));
     nrs.delete('undefined');
-    const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=normStops(await api('/v2/journey?train='+nr));return j.length?{nr,j}:null}catch(e){return null}}));
+    const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=await journey(nr);return j.length?{nr,j}:null}catch(e){return null}}));
     LN.trains=tr.filter(Boolean);LN.t=Date.now();$('lnNote').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
   finally{LN.busy=false}
@@ -2102,7 +2112,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():api('/v2/journey?train='+nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=normStops(j)})).catch(()=>{}).then(renderStation)}
+const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(!S.demo&&n%30===0)refresh(n%60===0);
   if(S.auto&&n%45===10){const e=S.stops.at(-1),off=!S.stops.length||(e&&e.aa!=null&&Date.now()>e.aa+15*60000);
