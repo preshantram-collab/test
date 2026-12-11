@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-1.7.2-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-1.8.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -67,6 +67,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v1.8.0 — 11 december 2026
+- **Sporenplan uit ProRail-data:** het lijnoverzicht tekent nu het echte spoor uit de ProRail-spoorassen (`spooras`): enkelspoor, dubbelspoor en passeersporen precies waar ze liggen, en stations met 3 sporen
+- Per station: aantal sporen en de spoornummers die de treinen gebruiken (NS-data)
+- **Kruisingen alleen nog waar het kan:** in het lijnoverzicht en bij "Volgende kruising" alleen op stations met een passeerspoor, niet meer op enkelspoor of het eindstation
+- Legenda met enkelspoor / dubbelspoor / perron
 
 ### v1.7.2 — 11 december 2026
 - Meldingencentrum openen: **naar beneden trekken op de bovenbalk** (treinnummer en knoppen), dus onder de camera. Tikken op de knoppen werkt gewoon
