@@ -4,7 +4,7 @@ vervoersdag = kalenderdatum van 'nu' (dus na 00:00 de rit van de volgende nacht)
 Modus 'respect': NS begrijpt dateTime; modus 'ignore': NS negeert dateTime.
 GPS volgt de dienst. Elke minuut controleren we treinnummer, aftelklok en station.
 """
-import json, sys, re, math, datetime as dt, time
+import json, sys, re, math, os, datetime as dt, time
 from zoneinfo import ZoneInfo
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
@@ -59,9 +59,10 @@ ALL = []
 for k in (-1, 0, 1): ALL += trips_for(D + dt.timedelta(days=k))
 
 def iso(d): return d.strftime('%Y-%m-%dT%H:%M:%S%z') if d else None
-def jstop(s):
-    a = {'plannedTime': iso(s['pa']), 'actualTime': iso(s['pa'] + dt.timedelta(seconds=s['delay'])) if s['pa'] else None, 'plannedTrack': s['track'], 'actualTrack': s['track']} if s['pa'] else None
-    d = {'plannedTime': iso(s['pd']), 'actualTime': iso(s['pd'] + dt.timedelta(seconds=s['delay'])) if s['pd'] else None, 'plannedTrack': s['track'], 'actualTrack': s['track']} if s['pd'] else None
+CUT = os.environ.get('SIM_CUT')   # bv. 19:55 → vanaf dan keert 7273 in Gorinchem en begint 7272 daar
+def jstop(s, cx=False):
+    a = {'cancelled': cx, 'plannedTime': iso(s['pa']), 'actualTime': iso(s['pa'] + dt.timedelta(seconds=s['delay'])) if s['pa'] else None, 'plannedTrack': s['track'], 'actualTrack': s['track']} if s['pa'] else None
+    d = {'cancelled': cx, 'plannedTime': iso(s['pd']), 'actualTime': iso(s['pd'] + dt.timedelta(seconds=s['delay'])) if s['pd'] else None, 'plannedTrack': s['track'], 'actualTrack': s['track']} if s['pd'] else None
     i = [n for n,_,_ in LINE].index(s['name'])
     return {'stop': {'name': s['name'], 'uicCode': UIC[s['name']], 'lat': LINE[i][1], 'lng': LINE[i][2]}, 'status': 'STOP',
             'arrivals': [a] if a else [], 'departures': [d] if d else []}
@@ -85,7 +86,11 @@ def handle(route, request):
             t = min(cands, key=lambda t: abs((t['dep'] - want).total_seconds())) if cands else None
         else:
             t = next((t for t in cands if t['opday'] == now.date()), None)   # zoals echte NS: vervoersdag = kalenderdatum
-        body = {'payload': {'stops': [jstop(s) for s in t['stops']]}} if t else {'payload': {'stops': []}}
+        cut = set()
+        if t and CUT and now >= at(D, *map(int, CUT.split(':'))):
+            if t['nr'] == '7273': cut = {'Arkel','Leerdam','Beesd','Geldermalsen'}
+            if t['nr'] == '7272': cut = {'Geldermalsen','Beesd','Leerdam','Arkel'}
+        body = {'payload': {'stops': [jstop(s, s['name'] in cut) for s in t['stops']]}} if t else {'payload': {'stops': []}}
     elif p.endswith('/v2/departures') or p.endswith('/v2/arrivals'):
         kind = 'departures' if 'departures' in p else 'arrivals'; uic = q.get('uicCode', [''])[0]
         name = next(n for n,c in UIC.items() if c == uic); out = []
@@ -132,6 +137,13 @@ DIENST = {'id': 'F-4057', 'date': D.isoformat(), 'plaats': 'Dordrecht', 'start':
 
 def trip(nr, opday=D): return next(t for t in ALL if t['nr'] == nr and t['opday'] == opday)
 RITS = [trip(i['nr']) for i in DIENST['items'] if i['type'] == 'rit']
+if CUT:   # GPS volgt de aangepaste route: 7273 keert in Gorinchem, 7272 begint daar
+    import copy
+    for k,r in enumerate(RITS):
+        if r['nr'] in ('7273','7272'):
+            r=copy.deepcopy(r);gi=[q['name'] for q in r['stops']].index('Gorinchem')
+            r['stops']=r['stops'][:gi+1] if r['nr']=='7273' else r['stops'][gi:]
+            r['stops'][-1]['pd']=None;r['stops'][0]['pa']=None;RITS[k]=r
 
 def expected(now):
     """Welke rit hoort nu, en waar is de trein (lat,lng)."""
@@ -157,8 +169,11 @@ def clock_secs(s):
     for x in p: v = v*60 + x
     return v
 
+import os
 start = at(D, *((23,40) if 'nacht' in sys.argv else (17,25))); end = at(D, *((18,25) if 'kort' in sys.argv else (26,5)))
-problems = []; samples = []
+if os.environ.get('SIM_FROM'): start = at(D, *map(int, os.environ['SIM_FROM'].split(':')))
+if os.environ.get('SIM_TO'): end = at(D, *map(int, os.environ['SIM_TO'].split(':')))
+problems = []; samples = []; FIN = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()
     ctx = b.new_context(viewport={'width': 393, 'height': 852}, timezone_id='Europe/Amsterdam', geolocation={'latitude': LINE[0][1], 'longitude': LINE[0][2]}, permissions=['geolocation'])
@@ -183,6 +198,7 @@ with sync_playwright() as pw:
         cur += dt.timedelta(minutes=1); NOW['t'] = ms(cur); exp, (la, lo), what = expected(cur)
         if cur.minute % 2: continue
         tn = pg.inner_text('#tn').split('·')[0].strip(); clk = pg.inner_text('#clock'); nx = pg.inner_text('#next'); lab = pg.inner_text('#clockLab'); mode = pg.inner_text('#mode')
+        if pg.is_visible('#fin'): FIN.append(f"{cur:%H:%M} {pg.inner_text('#finSt')} · {pg.inner_text('#finNext')[:60]}".replace('\n',' '))
         cs = clock_secs(clk)
         row = f"{cur:%H:%M} verwacht {exp or '-':>5} ({what:8}) app {tn:>5} {nx[:22]:22} {clk:>9} {lab[:14]:14} {mode[:40]}"
         samples.append(row)
@@ -201,6 +217,8 @@ with sync_playwright() as pw:
     print('\n'.join(samples[::6]))
     print(f"\nPROBLEMEN ({len(problems)}):"); print('\n'.join(problems[:40]) or 'geen')
     print('JS-fouten:', errs[:5])
+    print('melding:', pg.evaluate("JSON.stringify((window.__T.LE?.list||[]).filter(e=>e.k==='msg').map(e=>e.title+' — '+e.body))"))
+    print('assistent:', pg.evaluate('JSON.stringify(window.__T.AS.log||[])'))
     print('gebeurtenissen:', pg.evaluate("JSON.stringify((window.__T.LE?.list||[]).slice(0,6).map(e=>new Date(e.t).toTimeString().slice(0,5)+' '+e.k+' '+(e.nr||e.title)+' '+(e.stn||'')))"))
     pg.screenshot(path=f'/tmp/sim_{MODE}.png')
     b.close()

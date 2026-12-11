@@ -449,7 +449,9 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmAh .d{font-weight:700;font-size:min(8vw,4.6vh)}
 #rm .rmFoot{margin-top:auto;display:flex;justify-content:space-between;font-size:20px;opacity:.6}
 #rm .rmL{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;border:0;background:#ffffff1c;color:#fff;font:600 17px 'Barlow Condensed',sans-serif}
-#rm .rmX2:empty{display:none}
+#rm .rmX2:empty,#rm .rmRt:empty{display:none}
+#rm .rmRt{background:#3a1c10;border:2px solid #e0562a;border-radius:20px;padding:1.4vh 16px;font-size:min(5.8vw,3.4vh);line-height:1.2}
+#rm .rmRt b{display:block;font-size:min(6.6vw,3.8vh);color:#ff8a5c}
 #rm .rmX2{background:#1d2a44;border:2px solid #2f6fd6;border-radius:20px;padding:1.4vh 16px;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
 #rm .rmX2 .ic{width:40px;height:40px;border-radius:11px;background:#2f6fd6;display:grid;place-items:center;font-size:22px;font-weight:700}
 #rm .rmX2 b{font-size:min(6.6vw,3.8vh);display:block;line-height:1.1}
@@ -457,6 +459,21 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmX2 small{display:block;font-size:min(4.6vw,2.6vh);opacity:.75}
 #rmBack{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh,74px) + 14px);z-index:31;border:0;border-radius:24px;padding:12px 20px;background:#d9001b;color:#fff;font:700 17px 'Barlow Condensed',sans-serif;box-shadow:0 8px 24px #0008}
 #rmBack[hidden]{display:none}
+#fin{position:fixed;inset:0;z-index:35;background:#0b0d10f2;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;padding:24px;text-align:center;font-family:'Barlow Condensed',sans-serif;animation:evIn .4s}
+#fin[hidden]{display:none}
+#fin .finFlag{width:150px;height:96px;border-radius:6px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/24px 24px;transform:skewY(-6deg);box-shadow:0 10px 30px #0009;animation:wave 1.6s ease-in-out infinite alternate;position:relative}
+#fin .finFlag::before{content:"";position:absolute;left:-8px;top:-6px;width:6px;height:170px;border-radius:3px;background:#c9ced4}
+@keyframes wave{to{transform:skewY(4deg) scaleX(.96)}}
+#fin .finK{font:600 15px Barlow,sans-serif;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin-top:3vh}
+#fin .finSt{font-size:min(13vw,7.5vh);font-weight:700;line-height:1}
+#fin .finRow{display:flex;gap:16px;font-size:26px;align-items:center}
+#fin #finTn{background:#d9001b;border-radius:9px;padding:0 10px}
+#fin .finNext{background:#161a1f;border-radius:20px;padding:16px 20px;min-width:min(86vw,420px);font-size:22px;line-height:1.25}
+#fin .finNext b{font-size:min(11vw,6vh);display:block}
+#fin .finBtns{display:flex;flex-direction:column;gap:10px;min-width:min(86vw,420px)}
+#fin .finBtns button{border:0;border-radius:16px;min-height:52px;font:700 20px 'Barlow Condensed',sans-serif;background:#ffffff1c;color:#fff}
+#fin .finBtns .pri{background:#d9001b}
+#rm .rmV{width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1c;color:#fff;font-size:19px}
 #rm.ok .rmBig{color:#35c46a}#rm.late .rmBig{color:#ff4d5e}#rm.early .rmBig{color:#ffb547}
 #lnTick .lth{display:flex;justify-content:space-between;align-items:baseline}
 #lnTick .ltw{position:relative;margin-top:4px}
@@ -505,12 +522,20 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 @keyframes tin{from{transform:translateY(-110%);opacity:0}}
 </style>
 <div id="rm" hidden role="dialog" aria-label="Rijmodus">
-  <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmL" id="rmLine" aria-label="Lijn bekijken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20"/><path d="M12 7c-3 1-3 5 0 6M12 7c3 1 3 5 0 6"/></svg>Lijn</button><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
+  <div class="rmTop"><span class="rmTn num" id="rmTn">7273</span><span class="rmDst" id="rmDst"></span><button class="rmL" id="rmLine" aria-label="Lijn bekijken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20"/><path d="M12 7c-3 1-3 5 0 6M12 7c3 1 3 5 0 6"/></svg>Lijn</button><button class="rmV" id="rmVoice" aria-label="Gesproken assistent">🔈</button><button class="rmX" id="rmX" aria-label="Rijmodus sluiten">✕</button></div>
   <div class="rmDev"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div></div>
   <div class="rmNext"><div class="rmK" id="rmPh">volgend station</div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span class="num" id="rmT"></span><span class="num rmClock" id="rmClk"></span></div></div>
+  <div class="rmRt" id="rmRt"></div>
   <div class="rmX2" id="rmCross"></div>
   <div class="rmAh" id="rmAh"></div>
   <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmLock"></span><span class="num" id="rmKm"></span></div>
+</div>
+<div id="fin" hidden role="dialog" aria-label="Rit klaar">
+  <div class="finFlag" aria-hidden="true"></div>
+  <div class="finK">aangekomen</div><div class="finSt" id="finSt"></div>
+  <div class="finRow"><span id="finTn" class="num"></span><span id="finDev" class="num"></span></div>
+  <div class="finNext" id="finNext"></div>
+  <div class="finBtns"><button id="finGo" class="pri"></button><button id="finStay">Blijf op deze rit</button></div>
 </div>
 <button id="rmBack" hidden>↩ Terug naar rijmodus</button>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -556,7 +581,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 <style>
 html.night{--bg:#000;--card:#0a0a0a;--line:#1e1e1e}
 html.night body{background:#000}
-html.night .top,html.night main,html.night .tabbar,html.night #mini,html.night .sheet .panel,html.night #toasts,html.night #nc,html.night #rm,html.night #splash,html.night #drive{filter:brightness(.5) sepia(.6) saturate(.9) contrast(1.05)}
+html.night .top,html.night main,html.night .tabbar,html.night #mini,html.night .sheet .panel,html.night #toasts,html.night #nc,html.night #rm,html.night #fin,html.night #splash,html.night #drive{filter:brightness(.5) sepia(.6) saturate(.9) contrast(1.05)}
 html.night.nred .top,html.night.nred main,html.night.nred .tabbar,html.night.nred #mini,html.night.nred .sheet .panel,html.night.nred #toasts,html.night.nred #nc,html.night.nred #rm,html.night.nred #splash{filter:url(#nightRed) brightness(.85)}
 html.night .top{background:#050505!important}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
@@ -638,13 +663,13 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.9.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.0.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S={train:store.get('tl_train','7273'),key:store.get('tl_key',''),demo:store.get('tl_demo','')==='1',auto:store.get('tl_auto','')==='1',stops:[],origin:'',dest:'',cross:{},disr:[],turn:null,stn:null,info:'',err:'',upd:0};
+const S={train:store.get('tl_train','7273'),key:store.get('tl_key',''),demo:store.get('tl_demo','')==='1',auto:store.get('tl_auto','1')==='1',stops:[],origin:'',dest:'',cross:{},disr:[],turn:null,stn:null,info:'',err:'',upd:0};
 // Merwedelingelijn, west → oost (voor GPS-herkenning)
 // stations met officiële ProRail-posities; km = kilometrering lijn Geldermalsen–Dordrecht (geocode 118)
 const LINE=[['Dordrecht',51.80726,4.66755],['Dordrecht Stadspolders',51.80187,4.71694],['Sliedrecht Baanhoek',51.82873,4.74258],['Sliedrecht',51.82959,4.77826],['Hardinxveld Blauwe Zoom',51.82964,4.81582],['Hardinxveld-Giessendam',51.83045,4.83546],['Boven-Hardinxveld',51.83247,4.87954],['Gorinchem',51.83382,4.96765],['Arkel',51.87219,4.99311],['Leerdam',51.89466,5.09364],['Beesd',51.89947,5.19601],['Geldermalsen',51.88270,5.27140]];
@@ -701,9 +726,17 @@ function normStops(j){
       tch:trkChg(a)||trkChg(d),cancelled:!!(a.cancelled||d.cancelled)}});
 }
 async function loadJourney(){
-  const st=await journey(S.train,true);
+  const tr=String(S.train);let st=await journey(tr,true);
+  if(tr!==String(S.train))return;   // intussen naar een andere trein gewisseld: dit antwoord negeren
   if(!st.length)throw new Error('Geen ritdata voor trein '+S.train);
-  S.stops=st;
+  // route aangepast door de verkeersleiding: vervallen stations aan het begin/eind = eerder keren of later beginnen
+  let b=0,e=st.length-1;while(e>0&&st[e].cancelled)e--;while(b<e&&st[b].cancelled)b++;
+  const plan={from:st[0].name,to:st.at(-1).name};st=st.slice(b,e+1);
+  const sig=st.map(q=>q.name+(q.cancelled?'×':'')).join('|');
+  S.short=(plan.to!==st.at(-1).name||plan.from!==st[0].name)?{to:st.at(-1).name,pto:plan.to,from:st[0].name,pfrom:plan.from,skip:st.filter(q=>q.cancelled).map(q=>q.name),train:tr}:(st.some(q=>q.cancelled)?{skip:st.filter(q=>q.cancelled).map(q=>q.name),train:tr}:null);
+  if(S.sigTrain===String(S.train)&&S.sig&&S.sig!==sig)routeChanged();
+  S.sig=sig;S.sigTrain=String(S.train);
+  S.stops=st;S.stopsTrain=String(S.train);
   S.origin=S.stops[0].name;S.dest=S.stops.at(-1).name;
 }
 async function loadCross(){
@@ -803,7 +836,7 @@ async function refresh(full){
   if(!S.key&&!S.srv){S.err='Geen server of API-sleutel ingesteld.';render();return}
   try{await loadJourney();syncPush();if(full)await Promise.all([loadCross(),loadDisr(),loadTurn().catch(()=>{})]);S.err='';S.upd=Date.now();
     const e=S.stops.at(-1),now=Date.now();
-    if(S.auto&&S.turn&&e.aa!=null&&now>e.aa+30000){S.info=`Doorgeschakeld: ${S.train} keerde in ${S.turn.at} als ${S.turn.nr}`;S.train=S.turn.nr;store.set('tl_train',S.train);S.turn=null;S.cross={};return refresh(true)}}
+    if(S.auto&&S.turn&&e.aa!=null&&now>e.aa+30000&&!(DN?.follow&&nextRit(now)?.src==='dienst')){/* met dienst: de dienst bepaalt de volgende rit */S.info=`Doorgeschakeld: ${S.train} keerde in ${S.turn.at} als ${S.turn.nr}`;S.train=S.turn.nr;store.set('tl_train',S.train);S.turn=null;S.cross={};return refresh(true)}}
   catch(e){S.err=(e.message==='Failed to fetch'||e.name==='TypeError')?(S.srv?'Geen verbinding met je server ('+S.srv+').':'Geen verbinding met de NS API. Gebruik je eigen server (⚙), of open de pagina buiten Claude.'):e.message}
   render();
 }
@@ -1226,7 +1259,9 @@ function dnLive(now){
   if(S.manualFor&&(!ds?.rit||String(ds.rit.nr)!==S.manualFor))S.manualFor=null;
   if(S.gpsLock&&(now-S.gpsLock.t>180000||S.gpsLock.nr!==String(S.train))){S.gpsLock=null;S.lockMsg=null}
   if(S.gpsLock&&ds?.active){$('dnLive').innerHTML=`<div class="card dstrip" style="border-left:5px solid var(--warn)"><span>Andere rit dan je dienst: GPS volgt <b>${esc(S.gpsLock.nr)}</b>, dienst zegt <b>${esc(S.gpsLock.dn)}</b>.</span></div>`+$('dnLive').innerHTML;return}
-  if(ds?.active&&DN.follow&&!S.manualFor&&ds.rit&&ds.rit.nr&&String(ds.rit.nr)!==String(S.train)&&ds.rit.s-now<90*60000){
+  const cx=S.stops.length?status(now):null,e0=S.stops.at(-1),busy=cx&&((cx.k==='ride'||cx.k==='dwell')&&(e0.aa??0)>now-20*60000||cx.k==='end'&&now-(e0.aa??0)<90000&&AS.fin!==S.train+'|'+e0.pa);   // eerst het eindpunt-scherm, dan door   // nog onderweg (ook als je te laat bent)
+  if(ds?.rit&&AS.done?.has(String(ds.rit.nr)))ds.rit=ds.it.find(i=>i.type==='rit'&&i.e>now&&!AS.done.has(String(i.nr)))||null;   // al gereden (bv. eerder gekeerd)
+  if(ds?.active&&DN.follow&&!S.manualFor&&!busy&&ds.rit&&ds.rit.nr&&String(ds.rit.nr)!==String(S.train)&&ds.rit.s-now<90*60000){
     S.train=String(ds.rit.nr);store.set('tl_train',S.train);S.cross={};S.info='Dienst: door naar rit '+S.train;refresh(true)}
 }
 $('rcClose').addEventListener('click',()=>$('rcSheet').classList.remove('on'));
@@ -2017,6 +2052,49 @@ function crossHTML(now,s,d,myIdx){
 }
 
 const ROW=58;let ROUTE_HTML='';
+// ---- route gewijzigd (verkeersleiding laat ergens anders keren, stations vervallen) ----
+function routeTxt(){const r=S.short;if(!r||r.train!==String(S.train))return'';const p=[];
+  if(r.pto&&r.to!==r.pto)p.push(`keert in ${r.to} (gepland ${r.pto})`);if(r.pfrom&&r.from!==r.pfrom)p.push(`begint in ${r.from} (gepland ${r.pfrom})`);
+  if(r.skip?.length)p.push(`vervalt: ${r.skip.join(', ')}`);return p.join(' · ')}
+function routeChanged(){const t=routeTxt()||'De route van je rit is aangepast.';
+  try{navigator.vibrate?.([200,80,200,80,200])}catch(e){}
+  notify(`Route gewijzigd · ${S.train}`,t,'rt-'+S.train+'-'+Date.now());
+  try{AS.said['rt'+S.sig]=0;say('rt'+S.train+t,`Let op. Route gewijzigd. Trein ${S.train} ${t.replace(/\(gepland /g,', gepland ').replace(/\)/g,'')}.`)}catch(e){}
+  S.turn=null;loadTurn().catch(()=>{})}
+// ---- assistent: eindpunt, keren, volgende rit, aftellen, gesproken meldingen ----
+const AS={fin:null,said:{},voice:store.get('tl_voice','')==='1'};
+function say(key,txt){if(!AS.voice||AS.said[key])return;AS.said[key]=1;try{const u=new SpeechSynthesisUtterance(txt);u.lang='nl-NL';u.rate=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const spk=t=>hm(t).replace(':',' ').replace(/^0/,'');
+function nextRit(now){   // volgende rit: uit je dienst, anders de keertrein
+  const ds=DN&&DN.follow?dnState(now):null,r=ds?.it.find(i=>i.type==='rit'&&String(i.nr)!==String(S.train)&&!AS.done?.has(String(i.nr))&&i.s>now-30*60000&&i.s>=(S.stops.at(-1)?.pa??0)-60000);
+  if(r)return{nr:String(r.nr),dir:stCode(r.to).n,p:r.s,src:'dienst'};
+  if(S.turn)return{nr:String(S.turn.nr),dir:S.turn.dir,p:S.turn.p,a:S.turn.a,src:'keren'};
+  return null}
+function assist(now,x,t){
+  if(!x||S.demo&&!AS.demoOk||S.stopsTrain&&S.stopsTrain!==String(S.train))return;
+  const e=S.stops.at(-1),arrived=x.k==='end'||(x.k==='dwell'&&x.i===S.stops.length-1);
+  if(arrived&&e&&AS.fin!==S.train+'|'+e.pa&&now-(e.aa??now)<20*60000&&now-(AS.finT||0)>4*60000){AS.fin=S.train+'|'+e.pa;AS.finT=now;finShow(now,e)}
+  // aftellen naar vertrek: 1 minuut, en op tijd
+  if((x.k==='wait'||x.k==='dwell')&&t.pd!=null){const d=t.pd-now;
+    if(d<62000&&d>50000)say('1m'+S.train+t.name,'Nog één minuut tot vertrek.');
+    if(d<=1000&&d>-5000)say('0m'+S.train+t.name,'Vertrektijd.')}
+  // kruising aankondigen
+  if(x.k==='ride'){const c=(S.cross[t.name]||[]).filter(d=>d.nr!==S.turn?.nr)[0];if(c&&x.to-now<120000)say('x'+S.train+c.nr,`Kruising met ${c.nr} in ${t.name}.`)}
+}
+function finShow(now,e){
+  (AS.done||=new Set()).add(String(S.train));
+  (AS.log||=[]).push(hm(now)+' '+e.name+' ('+S.train+')');
+  const nx=nextRit(now),dev=e.aa!=null&&e.pa!=null?Math.round((e.aa-e.pa)/60000):0;
+  $('finSt').textContent=e.name;$('finTn').textContent=S.train;$('finDev').textContent=dev?(dev>0?'+':'')+dev+' min':'op tijd';
+  $('finNext').innerHTML=nx?`<span class="k" style="opacity:.6">volgende rit${nx.src==='dienst'?' uit je dienst':''}</span><b>${esc(nx.nr)} → ${esc(nx.dir||'')}</b>vertrek <span class="num">${hm(nx.p)}</span>${nx.a&&nx.a!==nx.p?` <span class="num" style="color:#ff6b78">(${hm(nx.a)})</span>`:''} · nog <span class="num" id="finCd"></span>`:'<b>Rit klaar</b>Geen volgende rit bekend.';
+  $('finGo').textContent=nx?`Door naar ${nx.nr} (5)`:'Sluiten';$('finGo').hidden=false;$('fin').hidden=false;AS.nx=nx;AS.fc=5;
+  say('fin'+S.train,`Aangekomen in ${e.name}${dev>0?', '+dev+' minuten te laat':dev<0?', '+(-dev)+' minuten te vroeg':''}.${nx?` Volgende rit ${nx.nr} naar ${nx.dir}, vertrek ${spk(nx.p)}.`:''}`);
+  clearInterval(AS.ft);AS.ft=setInterval(()=>{if($('fin').hidden){clearInterval(AS.ft);return}
+    if(AS.nx){const c=$('finCd');if(c)c.textContent=mmss(AS.nx.p-Date.now())}
+    if(AS.fc!=null&&AS.nx){AS.fc--;$('finGo').textContent=`Door naar ${AS.nx.nr} (${Math.max(0,AS.fc)})`;if(AS.fc<=0){AS.fc=null;finGo()}}},1000);
+}
+function finGo(){const nx=AS.nx;(AS.log||=[]).push(hm(Date.now())+' door naar '+(nx?.nr||'-'));$('fin').hidden=true;clearInterval(AS.ft);if(!nx)return;
+  S.train=nx.nr;store.set('tl_train',S.train);S.cross={};S.turn=null;S.manualFor=null;S.info='Volgende rit: '+nx.nr;refresh(true)}
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
 async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');$('rmLock').textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)$('rmLock').textContent=''})}else $('rmLock').textContent=''}catch(e){$('rmLock').textContent=''}}
@@ -2039,6 +2117,7 @@ function rmRender(now,x,g,t,ah,kn){
   const isDep=x.k==='dwell'||x.k==='wait',a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
   $('rmT').textContent=x.k==='end'?'':(isDep?'vertrek ':'aankomst ')+hm(p)+(dMin(a,p)?' ('+fmtD(dMin(a,p))+')':'')+(t.track?' · sp '+t.track:'');
   $('rmClk').textContent=x.k==='end'?'✓':x.k==='ride'?mmss(x.to-now):'';
+  $('rmRt').innerHTML=S.short&&S.short.train===String(S.train)?`<b>↺ Route gewijzigd</b>${esc(routeTxt())}`:'';
   // kruising op het station waar je naartoe rijdt (of nu staat)
   {let h='';const c=(x.k!=='end'&&t.pd!=null)?(S.cross[t.name]||[]).filter(d=>d.nr!==S.turn?.nr)[0]:null;
    if(c){const cs=c.j?.find(q=>q.name===t.name),ca=cs?.aa??(c.a-30000),my=t.aa??t.pa??now,dl=c.j&&cs?dMin(cs.aa,cs.pa):dMin(c.a,c.p);let v;
@@ -2097,6 +2176,7 @@ function render(){
   bnSync('sp:',S.stops.filter(s=>s.tch&&!s.cancelled&&(s.ad??s.aa)>now-30000).map(s=>({id:`sp:${S.train}:${s.name}:${s.tch.a}`,icon:s.tch.a,color:'#7a4fd6',
     title:`Spoorwijziging ${s.name}${S.demo?' · voorbeeld':''}`,body:`${s.pa?'Je komt binnen':'Je vertrekt'} op spoor ${s.tch.a} i.p.v. ${s.tch.p} · ${hm(s.pa?s.aa:s.ad)}`,tap:()=>openStation(s.name)})));
   for(const s of S.stops)if(s.tch&&!S.demo&&(s.ad??s.aa)>now&&document.hidden)notify(`Spoorwijziging ${s.name}`,`Spoor ${s.tch.a} i.p.v. ${s.tch.p} · ${hm(s.pa?s.aa:s.ad)}`,`sp-${S.train}-${s.name}-${s.tch.a}`);
+  bnSync('rt:',S.short&&S.short.train===String(S.train)?[{id:'rt:'+S.train+':'+S.sig,icon:'↺',color:'#e0562a',title:`Route gewijzigd · ${S.train}`,body:routeTxt(),locked:true}]:[]);
   bnSync('ns:',S.disr.map(d=>({id:'ns:'+d.id,icon:'⚠',color:'#e08a00',title:d.title,body:d.desc||'Storing of werkzaamheden op je traject',locked:true})));
   $('disr').innerHTML='';if(0)$('disr').innerHTML=S.disr.map(d=>`<div class="card dis"><div class="k">Storing / werkzaamheden</div><b>${esc(d.title)}</b>${d.desc?`<div class="k">${esc(d.desc)}</div>`:''}</div>`).join('');
   watchEvents(now,x,xs);
@@ -2111,6 +2191,7 @@ function render(){
     ${w?`<span class="wxi${rk?' r':''}" title="${esc(WCODE(w.code))}">${wxIcon(w.code)}<span class="num">${Math.round(w.t)}°</span></span>`:'<span></span>'}</div>`}).join('');
   if(rows!==ROUTE_HTML){ROUTE_HTML=rows;$('rRows').innerHTML=rows}
   if(RM.on)try{rmRender(now,x,g,t,ah,kn)}catch(e){}
+  try{assist(now,x,t)}catch(e){}
   $('upd').textContent=S.upd?'Bijgewerkt '+new Date(S.upd).toLocaleTimeString('nl-NL'):'';
 }
 
@@ -2243,7 +2324,7 @@ function bnLog(id,o){            // bewaar in het centrum; zelfde melding = bijw
   if(e){Object.assign(e,{title:o.title,body:o.body||''})}
   else{BN.log.unshift({id:id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),t:Date.now(),title:o.title,body:o.body||'',icon:o.icon||'i',color:o.color||'#3a4048',nr:o.nr||null,locked:!!o.locked});BN.log=BN.log.slice(0,80);BN.unread=(BN.unread||0)+1}
   bnSave();bnBell();if($('nc').classList.contains('on'))ncRender();
-  if(!e)try{const n=BN.log[0];if(/verstoring|storing|Spoorwijziging|Overstappers|^⚠/i.test(n.title)&&lnEv({key:'m|'+n.id,k:'msg',title:n.title,body:n.body,icon:n.icon,color:n.color,t:n.t})){LE.list.sort((a,b)=>b.t-a.t);lnSave();renderTick(true)}}catch(_){}
+  if(!e)try{const n=BN.log[0];if(/verstoring|storing|Spoorwijziging|Overstappers|Route gewijzigd|^⚠/i.test(n.title)&&lnEv({key:'m|'+n.id,k:'msg',title:n.title,body:n.body,icon:n.icon,color:n.color,t:n.t})){LE.list.sort((a,b)=>b.t-a.t);lnSave();renderTick(true)}}catch(_){}
 }
 function bnHTML(o,meta){return `<span class="ti" style="background:${o.color||'#d9001b'}">${esc(o.icon||'!')}</span><span class="tb"><b>${esc(o.title)}</b>${o.body?`<span>${esc(o.body)}</span>`:''}</span><span class="tm2">${meta}</span>`}
 function bnEl(id,o){
@@ -2342,7 +2423,10 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
   n.querySelector('.ncg').addEventListener('click',ncClose);
 }
 $('bellBtn').addEventListener('click',ncOpen);
-$('rmOpen').addEventListener('click',rmOpen);$('rmLine').addEventListener('click',rmLine);$('rmBack').addEventListener('click',rmOpen);$('rmX').addEventListener('click',rmClose);
+$('rmOpen').addEventListener('click',rmOpen);
+$('finGo').addEventListener('click',finGo);$('finStay').addEventListener('click',()=>{AS.fc=null;clearInterval(AS.ft);$('fin').hidden=true});
+$('rmVoice').textContent=AS.voice?'🔊':'🔈';
+$('rmVoice').addEventListener('click',()=>{AS.voice=!AS.voice;store.set('tl_voice',AS.voice?'1':'');$('rmVoice').textContent=AS.voice?'🔊':'🔈';if(AS.voice){AS.said={};try{const u=new SpeechSynthesisUtterance('Assistent aan.');u.lang='nl-NL';speechSynthesis.speak(u)}catch(e){}}});$('rmLine').addEventListener('click',rmLine);$('rmBack').addEventListener('click',rmOpen);$('rmX').addEventListener('click',rmClose);
 {let y0=null;$('rm').addEventListener('pointerdown',e=>{y0=e.target.closest('button')?null:e.clientY});$('rm').addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>120)rmClose();y0=null})}   // naar beneden vegen = sluiten
 {const box=$('lnTickV');
   box.addEventListener('scroll',()=>{const st=box.scrollTop;
@@ -2366,7 +2450,7 @@ function toast(title,body){const el=bnEl(null,{title,body,icon:'i',color:'#3a404
 function notify(title,body,tag){
   if(!N.on||S.demo&&!tag.startsWith('test')||N.seen.has(tag))return;
   N.seen.add(tag);store.set('tl_seen',JSON.stringify([...N.seen].slice(-80)));
-  if(!/^(Mogelijke verstoring|Overstappers onderweg|Spoorwijziging|⚠)/.test(title))toast(title,body);
+  if(!/^(Mogelijke verstoring|Overstappers onderweg|Spoorwijziging|Route gewijzigd|⚠)/.test(title))toast(title,body);
   try{navigator.vibrate?.([120,60,120])}catch(e){}
   try{if(window.Notification&&Notification.permission==='granted'){const o={body,tag,icon:undefined,renotify:false};
     if(N.reg?.showNotification)N.reg.showNotification(title,o);else new Notification(title,o)}}catch(e){}
@@ -2409,7 +2493,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
@@ -2417,7 +2501,8 @@ const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===1
   if(!S.demo&&G.on&&G.fix&&(G.v??0)>4&&n%20===15){const x=status(Date.now()),nw=Date.now();
     if(x&&(x.k==='wait'&&x.to-nw>15*60000||x.k==='end'&&nw-x.to>5*60000)){S.info='GPS: je rijdt, maar deze rit niet. Zoek de rit die nu rijdt…';
       for(const k in JC)delete JC[k];autoDetect().catch(()=>{}).then(()=>refresh(true))}}
-  if(S.auto&&n%45===10){const e=S.stops.at(-1),off=!S.stops.length||(e&&e.aa!=null&&Date.now()>e.aa+15*60000);
+  if(S.auto&&n%45===10&&!(DN?.follow&&dnState(Date.now())?.active&&(G.v??0)<2)){   // stilstaan in je dienst (pauze/keren): dienst is leidend
+    const e=S.stops.at(-1),off=!S.stops.length||(e&&e.aa!=null&&Date.now()>e.aa+15*60000);
     if(off||n%180===10)autoDetect().catch(()=>{}).then(render)}},1000);
 }
 </script>
