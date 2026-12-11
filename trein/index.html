@@ -833,7 +833,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.8.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.8.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -910,6 +910,7 @@ async function loadJourney(){
   S.stops=st;S.stopsTrain=String(S.train);
   S.origin=S.stops[0].name;S.dest=S.stops.at(-1).name;
 }
+const RIJDT_NIET=()=>new Set((LN.cx||[]).filter(x=>x.full).map(x=>String(x.nr)));
 async function loadCross(){
   const now=Date.now(),up=S.stops.filter(s=>s.pd!=null&&(s.ad??s.aa)>=now-60000&&s.uic&&canCross(s.name)).slice(0,3),out={};   // alleen stations waar gekruist kan worden   // eindstation overslaan: daar keer je zelf
   await Promise.all(up.map(async s=>{
@@ -918,8 +919,10 @@ async function loadCross(){
       out[s.name]=(j.payload?.departures||[]).filter(d=>{if(String(d.product?.number)===String(S.train))return false;const kd=STKM[d.direction],ks=STKM[s.name],ke=STKM[S.dest];   // tegenrichting: ook korte ritten (71xx naar Gorinchem)
           return kd!=null&&ks!=null&&ke!=null&&kd!==ks&&Math.sign(kd-ks)===-Math.sign(ke-ks)})
         .map(d=>({nr:String(d.product?.number||''),dir:d.direction,p:T(d.plannedDateTime),a:T(d.actualDateTime)??T(d.plannedDateTime),track:d.actualTrack||d.plannedTrack||'',cx:!!d.cancelled}))
-        .filter(d=>d.p>=from&&d.p<=to);
-      for(const d of out[s.name].slice(0,1))try{d.j=await journey(d.nr)}catch(e){}
+        .filter(d=>d.p>=from&&d.p<=to&&!d.cx&&!RIJDT_NIET().has(d.nr));   // rijdt niet volgens het vertrekbord of de lijn: geen kruising
+      for(const d of out[s.name].slice(0,2))try{d.j=await journey(d.nr)}catch(e){}
+      // ook als het bord het nog niet zegt: rit die op dit station vervalt telt niet
+      out[s.name]=out[s.name].filter(d=>!d.j||!(d.j.every(q=>q.cancelled)||d.j.find(q=>q.name===s.name)?.cancelled));
     }catch(e){}
   }));
   S.cross=out;
@@ -948,7 +951,7 @@ async function loadTurn(){
   const dir=LI(e.name)>LI(o.name)?1:-1;
   const j=await api('/v2/departures?uicCode='+uic+'&maxJourneys=25');
   const c=(j.payload?.departures||[]).map(d=>({nr:String(d.product?.number||''),dir:d.direction,p:T(d.plannedDateTime),a:T(d.actualDateTime)??T(d.plannedDateTime),cx:!!d.cancelled}))
-    .filter(d=>d.nr&&d.nr!==String(S.train)&&!d.cx&&side(d.dir,e.name,-dir)&&d.p>=e.pa+60000&&d.p<=e.pa+45*60000).sort((a,b)=>a.p-b.p);
+    .filter(d=>d.nr&&d.nr!==String(S.train)&&!d.cx&&!RIJDT_NIET().has(d.nr)&&side(d.dir,e.name,-dir)&&d.p>=e.pa+60000&&d.p<=e.pa+45*60000).sort((a,b)=>a.p-b.p);
   if(c[0])S.turn={...c[0],at:e.name};
 }
 
@@ -1989,7 +1992,7 @@ async function loadLine(){
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
   finally{LN.busy=false}
 }
-function cxSync(){const now=Date.now(),L=(LN.cx||[]).filter(x=>x.p>now-10*60000);
+function cxSync(){{const g=RIJDT_NIET();for(const k in S.cross)S.cross[k]=S.cross[k].filter(d=>!g.has(String(d.nr)))}const now=Date.now(),L=(LN.cx||[]).filter(x=>x.p>now-10*60000);
   bnSync('cx:',L.map(x=>{const mine=String(x.nr)===String(S.train)||(typeof nextRit==='function'&&String(nextRit(now)?.nr)===String(x.nr));
     return{id:'cx:'+x.nr+':'+(x.full?'v':'d'),icon:'✕',color:'#d9001b',title:(mine?'Jouw rit · ':'')+(x.full?`${x.nr} rijdt niet`:`${x.nr} rijdt korter`),body:x.full?`${x.from} → ${x.dir} ${hm(x.p)}${x.why?' · '+x.why:''}`:`${x.from} → ${x.dir}: ${x.txt}`,nr:x.nr,tap:()=>{SV.name=null;openTrain(x.nr)}}}))}
 function demoLine(){
@@ -2952,7 +2955,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,loadLine,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,loadLine,loadCross,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
