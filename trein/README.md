@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.8.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.8.2-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,10 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v2.8.2 — 11 december 2026
+- Vervallen ritten verdwijnen uit het sporenplan, het overzicht en de gebeurtenissen; ingekorte ritten rijden alleen nog het stuk dat echt rijdt
+- Kies je een rit die niet rijdt, dan zegt de app dat (*rijdt niet (vervallen)*)
 
 ### v2.8.1 — 11 december 2026
 - **Melding bij uitval**: een rit op de lijn die niet rijdt (ook door dienstregelingswijziging) of korter rijdt, met reden van NS; eigen klank; ook als pushmelding via de server

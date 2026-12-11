@@ -833,7 +833,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.8.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.8.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -899,6 +899,7 @@ async function loadJourney(){
   const tr=String(S.train);let st=await journey(tr,true);
   if(tr!==String(S.train))return;   // intussen naar een andere trein gewisseld: dit antwoord negeren
   if(!st.length)throw new Error('Geen ritdata voor trein '+S.train);
+  if(st.every(q=>q.cancelled))throw new Error('Rit '+S.train+' rijdt niet (vervallen)');
   // route aangepast door de verkeersleiding: vervallen stations aan het begin/eind = eerder keren of later beginnen
   let b=0,e=st.length-1;while(e>0&&st[e].cancelled)e--;while(b<e&&st[b].cancelled)b++;
   const plan={from:st[0].name,to:st.at(-1).name};st=st.slice(b,e+1);
@@ -1971,12 +1972,16 @@ async function loadLine(){
     nrs.delete('undefined');
     {const tt=stTr0();for(const [n,ls] of [['Dordrecht',[...aD,...dD]],['Geldermalsen',[...aG,...dG]]])for(const a of ls)for(const v of [a.plannedTrack,a.actualTrack])if(v&&/^\d+[a-z]?$/i.test(v))(tt[n]||=[]).includes(v)||tt[n].push(v);store.set('tl_sttr',JSON.stringify(tt))}
     {const cx=new Map(),why=d=>(d.messages||[]).map(m=>m.message).filter(Boolean).join(' · ');
-      for(const [st,ls] of [['Dordrecht',dD],['Geldermalsen',dG],['Gorinchem',dR]])for(const d of ls)if(d.cancelled&&names.has(d.direction)){const nr=String(d.product?.number||''),p=T(d.plannedDateTime);if(nr&&!cx.has(nr)&&p>now-5*60000&&p<now+90*60000)cx.set(nr,{nr,from:st,dir:d.direction,p,why:why(d),full:true})}
+      for(const [st,ls] of [['Dordrecht',dD],['Geldermalsen',dG],['Gorinchem',dR]])for(const d of ls)if(d.cancelled&&names.has(d.direction)){const nr=String(d.product?.number||''),p=T(d.plannedDateTime);if(nr&&!cx.has(nr)&&p>now-60*60000&&p<now+90*60000)cx.set(nr,{nr,from:st,dir:d.direction,p,why:why(d),full:true})}
       LN.cx=[...cx.values()]}
     const tr=await Promise.all([...nrs].slice(0,16).map(async nr=>{try{const j=await journey(nr);return j.length?{nr,j}:null}catch(e){return null}}));
-    LN.trains=tr.filter(Boolean);LN.t=Date.now();
+    const gone=new Set((LN.cx||[]).filter(x=>x.full).map(x=>String(x.nr))),trim=j=>{let b=0,e=j.length-1;while(e>0&&j[e].cancelled)e--;while(b<e&&j[b].cancelled)b++;return j.slice(b,e+1)};
+    LN.trains=tr.filter(Boolean).filter(t=>!gone.has(String(t.nr))&&!t.j.every(q=>q.cancelled)).map(t=>({...t,j0:t.j}));LN.t=Date.now();
+    for(const t of tr.filter(Boolean))if(t.j.every(q=>q.cancelled)&&!LN.cx.some(x=>x.nr===t.nr))LN.cx.push({nr:t.nr,from:t.j[0].name,dir:t.j.at(-1).name,p:t.j[0].pd??t.j[0].pa,why:'',full:true});
+    // gebeurtenissen van ritten die niet rijden weghalen
+    {const g2=new Set(LN.cx.filter(x=>x.full).map(x=>String(x.nr))),n0=LE.list.length;LE.list=LE.list.filter(e=>!g2.has(String(e.nr)));if(LE.list.length!==n0)lnSave()}
     // deels uitgevallen: stations die vervallen (eerder keren / later beginnen / overslaan)
-    for(const t of LN.trains){const c=t.j.filter(q=>q.cancelled);if(!c.length||c.length===t.j.length||LN.cx.some(x=>x.nr===t.nr))continue;const ok=t.j.filter(q=>!q.cancelled),last=t.j.at(-1),first=t.j[0];
+    for(const t of LN.trains){const J=t.j0||t.j,c=J.filter(q=>q.cancelled);t.j=trim(J);delete t.j0;if(!c.length||c.length===J.length||LN.cx.some(x=>x.nr===t.nr))continue;const ok=J.filter(q=>!q.cancelled),last=J.at(-1),first=J[0];
       const p=(ok[0]?.pd??ok[0]?.pa);if(!(p<now+90*60000)||(ok.at(-1)?.aa??ok.at(-1)?.pa)<now-5*60000)continue;
       const txt=last.cancelled&&!first.cancelled?`keert al in ${ok.at(-1).name} (rijdt niet ${c.map(q=>q.name).join(', ')})`:first.cancelled&&!last.cancelled?`begint pas in ${ok[0].name}`:`slaat over: ${c.map(q=>q.name).join(', ')}`;
       LN.cx.push({nr:t.nr,from:first.name,dir:last.name,p,why:'',full:false,txt})}
@@ -1984,7 +1989,7 @@ async function loadLine(){
   }catch(e){$('lnNote').textContent='Kon lijndata niet laden: '+e.message}
   finally{LN.busy=false}
 }
-function cxSync(){const now=Date.now(),L=(LN.cx||[]).filter(x=>(x.full?x.p:x.p)>now-5*60000);
+function cxSync(){const now=Date.now(),L=(LN.cx||[]).filter(x=>x.p>now-10*60000);
   bnSync('cx:',L.map(x=>{const mine=String(x.nr)===String(S.train)||(typeof nextRit==='function'&&String(nextRit(now)?.nr)===String(x.nr));
     return{id:'cx:'+x.nr+':'+(x.full?'v':'d'),icon:'✕',color:'#d9001b',title:(mine?'Jouw rit · ':'')+(x.full?`${x.nr} rijdt niet`:`${x.nr} rijdt korter`),body:x.full?`${x.from} → ${x.dir} ${hm(x.p)}${x.why?' · '+x.why:''}`:`${x.from} → ${x.dir}: ${x.txt}`,nr:x.nr,tap:()=>{SV.name=null;openTrain(x.nr)}}}))}
 function demoLine(){
@@ -2947,7 +2952,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,loadLine,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);

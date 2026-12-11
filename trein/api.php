@@ -191,7 +191,7 @@ function lineAnomalies() {
   }
   unset($nrs['']);
   $hist = jload('line.json', []); $base = $hist['_base'] ?? []; unset($hist['_base']); $out = [];
-  $ALL = []; foreach (array_slice(array_keys($nrs), 0, 10) as $nr) { $x = stops(journey($nr, 60)); if ($x) $ALL[$nr] = $x; }
+  $ALL = []; foreach (array_slice(array_keys($nrs), 0, 10) as $nr) { $x = stops(journey($nr, 60)); if ($x) $x = array_values(array_filter($x, fn($q) => empty($q['cx']))); if ($x && count($x) >= 2) $ALL[$nr] = $x; }   // vervallen stations/ritten niet meetellen
   // wachten op een tegenligger (kruisen op enkelspoor) = verklaard, geen verstoring
   $xw = function ($nr, $st, $si) use ($ALL, $now) {
     $q0 = $st[$si] ?? null; if (!$q0 || $q0['pd'] === null) return false; $dirT = end($st)['name'];
