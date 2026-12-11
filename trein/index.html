@@ -717,6 +717,42 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlig
 @keyframes sheetUp{from{transform:translateY(100%)}}
 button,.tabbar a,.stop,.dr{-webkit-user-select:none;user-select:none}
 button:active{transform:scale(.97)}
+
+/* ================= ontwerp v2.7: rustiger, rijker, meer app ================= */
+:root{--bg:light-dark(#f2f2f4,#0e1013);--card:light-dark(#ffffff,#181b1f);--line:light-dark(#e3e4e7,#262a2f);--r-card:22px}
+body{background:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:radial-gradient(120% 60% at 50% -10%,#1b2026 0,#0e1013 60%) fixed}}
+:root[data-theme=dark] body{background:radial-gradient(120% 60% at 50% -10%,#1b2026 0,#0e1013 60%) fixed}
+/* bovenbalk */
+.top{background:radial-gradient(90% 140% at 100% 0,#d9001b2e 0,transparent 55%),linear-gradient(165deg,#343a42 0,#22272c 65%,#1c2024 100%)!important;border-bottom:0!important;box-shadow:0 1px 0 #d9001b,0 10px 30px #0000002e;border-radius:0 0 26px 26px}
+.tn{border-radius:12px;padding:3px 12px;box-shadow:0 4px 14px #d9001b55,inset 0 1px 0 #ffffff30;background:linear-gradient(180deg,#ec1a33,#c90019)}
+.gear{border:0!important;background:#ffffff14;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff14;transition:background .2s,transform .15s}
+.gear:active{transform:scale(.92);background:#ffffff26}
+.tile{background:linear-gradient(180deg,#ffffff16,#ffffff0a);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff12;padding:8px 10px 9px}
+.tile .tk{font-weight:500}
+#dnNowBox .k{text-transform:none!important;letter-spacing:0!important;font-size:15px!important;font-weight:600!important}
+#rmOpen{grid-template-columns:44px minmax(0,1fr) auto!important;gap:12px!important}
+/* kaarten */
+.card{border-radius:var(--r-card)!important;border:1px solid transparent!important;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(180deg,light-dark(#00000008,#ffffff17),light-dark(#00000005,#ffffff06)) border-box!important;box-shadow:0 1px 2px light-dark(#0000000a,#0000),0 10px 28px light-dark(#0000000d,#0006)!important}
+.card>.k:first-child,.card .lh>.k,.card>.hd>.k{text-transform:uppercase;letter-spacing:.07em;font-size:11.5px;font-weight:700;color:var(--mute)}
+/* titels */
+#stats h1,#lijn h1,#dienst h1{font-size:clamp(36px,9.5vw,46px);letter-spacing:-.3px;margin:22px 0 4px}
+/* rijmodus: duidelijke hoofdknop */
+#rmOpen{background:linear-gradient(135deg,#e5102a 0,#b80017 100%) padding-box!important;color:#fff!important;border:0!important;box-shadow:0 10px 26px #d9001b4d,inset 0 1px 0 #ffffff30!important;min-height:76px}
+#rmOpen small{color:#ffffffc0!important}#rmOpen b{font-size:19px}
+#rmOpen svg{width:30px;height:30px;padding:6px;border-radius:12px;background:#ffffff26;box-sizing:content-box;margin-left:-4px}
+#rmOpen:active{transform:scale(.975)}
+/* dienstregels */
+.dr{border-top-color:light-dark(#0000000d,#ffffff0d)}
+/* tabbalk zwevend, glas */
+.tabbar{left:12px!important;right:12px!important;bottom:max(10px,env(safe-area-inset-bottom))!important;border-radius:30px;padding:6px!important;border:1px solid light-dark(#0000000f,#ffffff14)!important;
+  background:color-mix(in srgb,var(--card) 72%,transparent)!important;backdrop-filter:saturate(1.8) blur(22px)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px)!important;box-shadow:0 12px 34px light-dark(#0000001f,#0009),inset 0 1px 0 light-dark(#ffffffaa,#ffffff10)}
+.tabbar a,.tabbar button{min-height:52px!important}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+#instBar{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+/* knoppen in vensters */
+.panel{border-radius:28px 28px 0 0!important;box-shadow:0 -10px 40px #0005}
+.panel button.pri,.panel .pri{border-radius:14px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.40 0.55 0.15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 <div id="mini" aria-hidden="true"><span class="tn num" id="miniTn"></span><span class="mn" id="miniN"></span><span class="mc num" id="miniC"></span><span id="miniD"></span></div>
@@ -771,7 +807,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.6.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.7.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
