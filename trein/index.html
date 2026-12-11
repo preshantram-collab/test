@@ -370,7 +370,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
   <div class="k" id="dnNote"></div>
   <div id="dnRecog"></div>
   <div id="dnNowBox"></div>
-  <button class="card repBtn" id="repOpen"><span style="font-size:26px">🏁</span><span><b>Dienstrapport</b><br><span class="k">ritten, km en stiptheid van vandaag</span></span></button>
+  <button class="card repBtn" id="repOpen"><span class="icb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></span><span><b>Dienstrapport</b><br><span class="k">ritten, km en stiptheid van vandaag</span></span></button>
   <div class="card"><div class="k">Dienstkaartje · tik een rit voor details</div><ul class="dl" id="dnList"></ul></div>
   <div class="card"><div class="k">Archief en uren</div><div id="dnArch"></div></div>
   <div class="card dfoto" id="dnFotoCard" hidden><details><summary class="k" style="cursor:pointer">Origineel kaartje (foto)</summary><img id="dnFoto" alt="Foto van het dienstkaartje"></details></div>
@@ -635,9 +635,9 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
       <div id="obIos"><ol class="obSteps"><li><span class="obI"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg></span><span>Tik onderin Safari op <b>Deel</b></span></li><li><span class="obI"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>Kies <b>Zet op beginscherm</b></span></li><li><span class="obI"><img src="icon-180.png" alt="" width="24" height="24" style="border-radius:6px"></span><span>Open <b>Trein live</b> vanaf je beginscherm</span></li></ol><div class="obArrow" aria-hidden="true">↓</div></div>
       <div id="obAnd" hidden><p>Dan opent hij schermvullend, zonder adresbalk, net als een gewone app.</p><button class="obBtn" id="obInstall">Installeren</button></div>
       <div id="obDone" hidden><p class="obOk">✓ Staat op je beginscherm. Mooi.</p></div></section>
-    <section class="obP"><div class="obArt" style="font-size:72px">🔔</div><h2>Altijd op de hoogte</h2><p>Geef toestemming, dan werkt alles zoals bedoeld.</p>
-      <div class="obPerm"><button id="obNot"><span>🔔</span><b>Meldingen</b><i>storingen, spoorwijzigingen, route</i><em></em></button><button id="obGps"><span>📍</span><b>Locatie</b><i>waar je trein écht is</i><em></em></button><button id="obSnd"><span>🔊</span><b>Geluid</b><i>eigen klank per melding</i><em></em></button></div></section>
-    <section class="obP"><div class="obArt" style="font-size:72px">🚆</div><h2>Klaar voor vertrek</h2><p>Kies je trein met de rode knop linksboven, of scan je dienstkaartje bij <b>Dienst</b>. Veeg tussen tabbladen; trek de bovenbalk omlaag voor je meldingen.</p><button class="obBtn" id="obGo">Starten</button></section>
+    <section class="obP"><div class="obArt obIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div><h2>Altijd op de hoogte</h2><p>Geef toestemming, dan werkt alles zoals bedoeld.</p>
+      <div class="obPerm"><button id="obNot"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><b>Meldingen</b><i>storingen, spoorwijzigingen, route</i><em></em></button><button id="obGps"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><b>Locatie</b><i>waar je trein écht is</i><em></em></button><button id="obSnd"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><b>Geluid</b><i>eigen klank per melding</i><em></em></button></div></section>
+    <section class="obP"><div class="obArt obIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M8 7h8M9 21l2-4M15 21l-2-4"/><circle cx="9" cy="13" r=".8" fill="currentColor"/><circle cx="15" cy="13" r=".8" fill="currentColor"/></svg></div><h2>Klaar voor vertrek</h2><p>Kies je trein met de rode knop linksboven, of scan je dienstkaartje bij <b>Dienst</b>. Veeg tussen tabbladen; trek de bovenbalk omlaag voor je meldingen.</p><button class="obBtn" id="obGo">Starten</button></section>
   </div>
   <div class="obDots" id="obDots"><i></i><i></i><i></i><i></i></div>
   <button class="obNext" id="obNext">Volgende</button>
@@ -750,6 +750,34 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 /* knoppen in vensters */
 .panel{border-radius:28px 28px 0 0!important;box-shadow:0 -10px 40px #0005}
 .panel button.pri,.panel .pri{border-radius:14px}
+
+/* ================= v2.8: afwerking ================= */
+.icb{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);flex:none}
+.obIc{width:120px;height:120px;border-radius:34px;display:grid;place-items:center;background:linear-gradient(160deg,#ffffff1c,#ffffff08);box-shadow:0 18px 50px #0008,inset 0 1px 0 #ffffff22;color:#fff;animation:obFloat 3.2s ease-in-out infinite}
+.obIc svg{width:62px;height:62px}
+.obPerm span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff14}.obPerm span svg{width:22px;height:22px}
+/* hero kleurt mee met je afwijking */
+.top{transition:background .8s}
+:root[data-dev=late] .top{background:radial-gradient(90% 140% at 100% 0,#ff2d4540 0,transparent 55%),linear-gradient(165deg,#3a3036 0,#26242a 65%,#1d1c20 100%)!important}
+:root[data-dev=ok] .top{background:radial-gradient(90% 140% at 100% 0,#1fa85533 0,transparent 55%),linear-gradient(165deg,#2f3a36 0,#222a28 65%,#1b2120 100%)!important}
+:root[data-dev=early] .top{background:radial-gradient(90% 140% at 100% 0,#ffb54733 0,transparent 55%),linear-gradient(165deg,#3a3630 0,#2a2722 65%,#201e1b 100%)!important}
+/* voortgangsbalk met trein-kop */
+.prog{height:6px!important;border-radius:99px!important;background:#ffffff1c!important;overflow:visible!important;position:relative}
+.prog i{border-radius:99px;background:linear-gradient(90deg,#ff2d4599,#ff2d45)!important;position:relative;box-shadow:0 0 12px #ff2d4577}
+.prog i::after{content:'';position:absolute;right:-6px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:99px;background:#fff;box-shadow:0 0 0 4px #ff2d4555,0 0 14px #ff2d45}
+:root[data-dev=ok] .prog i{background:linear-gradient(90deg,#1fa85599,#2ecf72)!important;box-shadow:0 0 12px #2ecf7266}:root[data-dev=ok] .prog i::after{box-shadow:0 0 0 4px #2ecf7255,0 0 14px #2ecf72}
+:root[data-dev=early] .prog i{background:linear-gradient(90deg,#ffb54799,#ffc15e)!important}:root[data-dev=early] .prog i::after{box-shadow:0 0 0 4px #ffc15e55,0 0 14px #ffc15e}
+/* waarden die veranderen lichten kort op */
+@keyframes tvChg{0%{transform:translateY(5px);opacity:.3}100%{transform:none;opacity:1}}
+.tile .tv.chg{animation:tvChg .35s cubic-bezier(.2,.8,.2,1)}
+/* kaarten komen gestaffeld binnen bij wisselen van tabblad */
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+main.vin>.card,main.vin>*>.card{animation:cardIn .42s cubic-bezier(.2,.8,.2,1) both}
+main.vin>.card:nth-of-type(2),main.vin>*>.card:nth-of-type(2){animation-delay:.04s}main.vin>.card:nth-of-type(3),main.vin>*>.card:nth-of-type(3){animation-delay:.08s}
+main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.12s}main.vin>.card:nth-of-type(n+5),main.vin>*>.card:nth-of-type(n+5){animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){main.vin .card{animation:none!important}}
+/* klok: cijfers vast breed, geen verspringen */
+#clock,.num{font-variant-numeric:tabular-nums}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.40 0.55 0.15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 <div id="mini" aria-hidden="true"><span class="tn num" id="miniTn"></span><span class="mn" id="miniN"></span><span class="mc num" id="miniC"></span><span id="miniD"></span></div>
@@ -791,6 +819,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
     <label for="fKey">Of: NS API-sleutel direct (zonder server)</label>
     <input type="password" id="fKey" autocomplete="off" placeholder="Alleen nodig zonder eigen server">
     <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:var(--ink)">Treinnummer automatisch (GPS + doorschakelen bij keren)</label></div>
+    <div class="chk"><input type="checkbox" id="fWake"><label for="fWake" style="margin:0;color:var(--ink)">Scherm blijft aan zolang de app open is</label></div>
     <div class="chk"><input type="checkbox" id="fSnd"><label for="fSnd" style="margin:0;color:var(--ink)">Meldingsgeluid (eigen klank per soort: storing, route, spoorwijziging, verstoring)</label></div>
     <div class="chk"><input type="checkbox" id="fNotif"><label for="fNotif" style="margin:0;color:var(--ink)">Meldingen: storingen op dit traject, vertraging +2 min of meer, kruising met wachttijd, keren</label></div>
     <div class="chk"><input type="checkbox" id="fDemo"><label for="fDemo" style="margin:0;color:var(--ink)">Voorbeelddata gebruiken (zonder API)</label></div>
@@ -804,7 +833,7 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 </div>
 
 <script>
-const APP_VER='2.7.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.8.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2430,7 +2459,11 @@ function rmRender(now,x,g,t,ah,kn){
   $('rmDn').textContent=nr?`daarna ${nr.nr} ${hm(nr.p)}`:nx?`daarna ${(nx.label||DTYPES[nx.type]||'').toLowerCase()} ${hm(nx.s)}`:hm(now);
   $('rmSpd').textContent=g&&G.on?Math.round((G.v??0)*3.6)+' km/u':'';$('rmKm').textContent=hm(now);
 }
-document.addEventListener('visibilitychange',()=>{if(RM.on&&!document.hidden)rmWake()});
+// scherm blijft in de hele app aan (instelbaar)
+const WK={on:store.get('tl_wake','1')==='1',lock:null};
+async function wakeAll(){if(!WK.on||document.hidden||WK.lock)return;try{if('wakeLock' in navigator){WK.lock=await navigator.wakeLock.request('screen');WK.lock.addEventListener('release',()=>{WK.lock=null})}}catch(e){WK.lock=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(RM.on)rmWake();wakeAll()}});
+addEventListener('pointerdown',()=>wakeAll(),{capture:true});setTimeout(wakeAll,800);
 function render(){
   try{renderTick()}catch(e){}
   const now=Date.now(),st=S.stops,sim=!G.on&&S.demo?simFix(now):null;let x=status(now);
@@ -2469,6 +2502,8 @@ function render(){
   $('tiles').innerHTML=x.k==='ride'?tile('Afwijking',fmtS(DRV.dev??0),cl(DRV.dev??0))+tile('Vertr. min',dm?fmtD(dm):'0',cl(dm*60))+kmT+spT
     :x.k==='end'?tile('Aankomst',fmtS(DRV.endDev??0),cl(DRV.endDev??0))+tile('Vertr. min',dMin(t.aa,t.pa)?fmtD(dMin(t.aa,t.pa)):'0',cl(dMin(t.aa,t.pa)*60))+kmT+spT
     :tile('Stilstand',DRV.dw!=null?fmtS(DRV.dw).replace('+',''):'—')+tile('Aankomst',DRV.aDev!=null?fmtS(DRV.aDev):'—',DRV.aDev!=null?cl(DRV.aDev):'')+kmT+tile('Vertrek',hm(t.pd),DRV.late?'late':'');
+  {const dv=x.k==='ride'?(DRV.dev??dm*60):x.k==='end'?(DRV.endDev??0):(DRV.aDev??dm*60),c=cl(dv||0);if(document.documentElement.dataset.dev!==c)document.documentElement.dataset.dev=c;
+   const tv=[...$('tiles').querySelectorAll('.tv')];const prev=$('tiles')._v||[];tv.forEach((e,i)=>{if(prev[i]!=null&&prev[i]!==e.textContent)e.classList.add('chg')});$('tiles')._v=tv.map(e=>e.textContent)}
   $('prog').style.width=(x.k==='end'?100:Math.min(100,Math.max(0,(now-x.from)/Math.max(1,x.to-x.from)*100)))+'%';
 
   const xs=st.slice(x.i).filter(s=>s.pd!=null&&S.cross[s.name]?.length).map(s=>({s,c:S.cross[s.name].filter(d=>d.nr!==S.turn?.nr)})).filter(o=>o.c.length);   // eindstation = keren, geen kruising
@@ -2620,7 +2655,7 @@ const secTxt=s=>{const a=Math.round(Math.abs(s));return(s<0?'−':'+')+Math.floo
 function repOpen(){const d=repData(),el=$('rep');haptic(2);
   if(!d){el.innerHTML='<h2>Dienstrapport</h2><p class="rk">Nog geen gereden ritten in je logboek.</p><div class="rb"><button class="pri" id="repX">Sluiten</button></div>';el.hidden=false;$('repX').onclick=()=>el.hidden=true;return}
   const cls=s=>Math.abs(s)<=60?'ok':s>0?'late':'early',dt=new Date(d.day+'T12:00');
-  el.innerHTML=`<div class="rk">${d.sample?'voorbeeld · ':''}${d.isToday?'vandaag':''} ${dt.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}</div><h2>🏁 Dienstrapport</h2>
+  el.innerHTML=`<div class="rk">${d.sample?'voorbeeld · ':''}${d.isToday?'vandaag':''} ${dt.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})}</div><h2>Dienstrapport</h2>
   <div class="rk">${hm(d.from)} – ${hm(d.to)} · ${Math.floor((d.to-d.from)/36e5)} u ${Math.round((d.to-d.from)%36e5/6e4)} min</div>
   <div class="rg"><div class="rc hl"><span>stiptheid (binnen 1 min)</span><b class="${d.ontime>=.8?'ok':d.ontime>=.6?'early':'late'}">${Math.round(d.ontime*100)}%</b><span>${d.stops} aankomsten</span></div>
   <div class="rc"><span>ritten</span><b>${d.R.length}</b></div><div class="rc"><span>gereden</span><b>${d.km.toFixed(1).replace('.',',')} km</b></div>
@@ -2630,6 +2665,7 @@ function repOpen(){const d=repData(),el=$('rep');haptic(2);
   <div class="rb"><button id="repX" class="pri">Sluiten</button></div>`;
   el.hidden=false;el.scrollTop=0;$('repX').onclick=()=>{el.hidden=true;haptic()}}
 $('repOpen').addEventListener('click',repOpen);
+$('fWake').checked=WK.on;$('fWake').addEventListener('change',e=>{WK.on=e.target.checked;store.set('tl_wake',WK.on?'1':'');if(WK.on)wakeAll();else{try{WK.lock?.release()}catch(_){}WK.lock=null}});
 // ---------- eerste start: welkom, op beginscherm zetten, toestemmingen ----------
 const OB={stand:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),bip:null};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();OB.bip=e;obInstUi()});

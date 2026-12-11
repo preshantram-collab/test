@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.7.4-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.8.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,13 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v2.8.0 — 11 december 2026
+- **Scherm blijft aan** in de hele app (uit te zetten in ⚙)
+- Bovenbalk kleurt mee met je afwijking: groen op tijd, rood te laat, oranje te vroeg
+- Voortgangsbalk met lichtgevende kop; waarden die veranderen schuiven kort in beeld
+- Kaarten komen gestaffeld binnen bij wisselen van tabblad
+- Emoji vervangen door strakke lijn-iconen (welkom, toestemmingen, dienstrapport)
 
 ### v2.7.4 — 11 december 2026
 - Fix: kruisingen met korte ritten (71xx Dordrecht–Gorinchem) werden niet getoond; tegenrichting wordt nu bepaald op ligging, niet op eindstation (app én server)
