@@ -585,7 +585,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.6.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.6.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1817,6 +1817,11 @@ function render(){
   track(now,g);
   if(x&&g?.atStn&&st[g.stn].pd!=null&&x.k!=='wait'){const s=st[g.stn];x={k:'dwell',i:g.stn,to:s.ad??s.pd,from:EV.arr[s.name]??s.aa??now,lab:'Op station · vertrek over',tgt:s,pos:g.stn}}
   if(g&&x&&x.k==='ride'&&g.i===x.i&&!g.atStn){x.to=g.eta;x.pos=g.i-1+g.f}
+  // GPS: je rijdt weg van het station (> 60 m, > 7 km/u) → meteen het volgende station, niet wachten op de NS-tijd
+  if(g&&x&&(x.k==='dwell'||x.k==='wait')&&!g.atStn&&(g.v??0)>2&&g.i===x.i+1&&g.f*(g.L??0)>60){const n=st[g.i];
+    if(!EV.dep[x.tgt.name])EV.dep[x.tgt.name]=now;x={k:'ride',i:g.i,to:g.eta,from:EV.dep[x.tgt.name],lab:'Volgend station · aankomst over',tgt:n,pos:g.i-1+g.f}}
+  // vertrek: aftellen naar de geplande vertrektijd. Met vertraging wacht je niet op de NS-prognose: je vertrekt zodra je klaar bent
+  if(x&&(x.k==='dwell'||x.k==='wait')&&x.tgt.pd!=null)x.to=x.tgt.pd;
   $('tn').innerHTML=esc(S.train)+(S.auto?' · auto':'')+'<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M6 9l6 6 6-6"/></svg>';
   {const e=st.at(-1);$('line').innerHTML=st.length?`→ ${esc(S.dest)} <small class="num">${hm(e.aa)}${dMin(e.aa,e.pa)?' '+fmtD(dMin(e.aa,e.pa)):''}</small>`:'Merwedelingelijn'}
   $('mode').textContent=OFF.since?`Offline · laatste gegevens van ${hm(OFF.since)}`:S.err?S.err:S.demo?'Voorbeelddata · vul je NS-sleutel in via ⚙':G.err&&G.on?G.err:S.info;
@@ -1833,9 +1838,10 @@ function render(){
   $('phase').textContent=x.k==='ride'?'Volgend station':x.k==='end'?'Eindstation':x.k==='wait'?'Vertrekstation':'Op station';$('next').textContent=t.name;
   const p=isDep?t.pd:t.pa,a=isDep?t.ad:t.aa,dm=dMin(a,p);
   $('times').innerHTML=x.k==='end'?`<span class="num">aangekomen ${hm(t.aa)}</span>`:(dm?`<s class="num">${hm(p)}</s>`:'')+`<span class="num">${hm(a)}</span>${t.track?`<span>spoor ${trkHTML(t)}</span>`:''}${dm?badge(dm):''}`;
-  $('clock').textContent=x.k==='end'?'✓':mmss(x.to-now);
+  const lateDep=(x.k==='dwell'||x.k==='wait')&&now>x.to;
+  $('clock').textContent=x.k==='end'?'✓':lateDep?'+'+mmss(now-x.to):mmss(x.to-now);$('clock').style.color=lateDep?'#ff5a6a':'';
   $('miniTn').textContent=S.train;$('miniN').textContent=(x.k==='ride'?'→ ':'')+t.name;$('miniC').textContent=$('clock').textContent;$('miniD').innerHTML=dm?badge(dm):'';
-  $('clockLab').textContent=x.k==='ride'?(g&&!sim?'aankomst · GPS':'tot aankomst'):x.k==='end'?'':'tot vertrek';
+  $('clockLab').textContent=x.k==='ride'?(g&&!sim?'aankomst · GPS':'tot aankomst'):x.k==='end'?'':lateDep?'na vertrektijd':'tot vertrek';
   const cl=v=>v>60?'late':v<-20?'early':'ok',tile=(k,v,c='')=>`<div class="tile"><div class="tk">${k}</div><div class="tv num ${c}">${v}</div></div>`;
   S.knRaw=kn;const kmT=kn!=null?tile('Positie km',kmD(kn).toFixed(2).replace('.',',')).replace('<div class="tile">','<div class="tile" data-kmcal role="button" title="Tik om te ijken op het hectometerbord">'):tile('Spoor',t.track||'—');
   const spT=g?tile('km/u',Math.round(g.v*3.6)):tile('km/u','—');
