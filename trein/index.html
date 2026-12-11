@@ -260,8 +260,7 @@ button,input{font:inherit;color:inherit}
 <main class="wrap" id="lijn" hidden style="padding-bottom:90px">
   <div id="lnTick" role="button" aria-label="Gebeurtenissen op de lijn"><div class="lth"><b>Gebeurtenissen</b><span id="lnTickN"></span></div><div class="ltv" id="lnTickV"></div></div>
   <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
-  <div class="card"><div class="k">Sporenplan Merwedelingelijn · tik een trein</div>
-    <div class="lgd"><span><i style="background:var(--ok)"></i>op tijd</span><span><i style="background:var(--late)"></i>te laat</span><span><i style="background:var(--warn)"></i>te vroeg</span><span><i style="background:#d9001b;outline:2px solid var(--ink)"></i>jij</span><span>▼ Gdm · ▲ Ddr</span><span><b style="letter-spacing:-1px">│</b> enkelspoor</span><span><b style="letter-spacing:-1px">‖</b> dubbel/passeer</span><span><i style="background:var(--plat);box-shadow:inset 0 0 0 1px var(--mute)"></i>perron</span></div>
+  <div class="card"><div class="k">Sporenplan · tik een trein</div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
   <div class="card"><div class="k">Treinen op de lijn</div><table class="lt stack"><thead><tr><th>Trein</th><th>Richting</th><th>Positie</th><th>Vertraging</th></tr></thead><tbody id="lt"></tbody></table></div>
 </main>
@@ -599,7 +598,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
