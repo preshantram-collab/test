@@ -598,7 +598,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='1.8.6',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='1.8.7',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1716,9 +1716,10 @@ function demoLine(){
 }
 // ---- gebeurtenissen op de lijn: aankomst / vertrek per station + meldingen ----
 const LE={list:[],keys:new Set(),init:false};
-try{LE.list=JSON.parse(localStorage.getItem('tl_lnev')||'[]').filter(e=>Date.now()-e.t<6*3600e3);LE.list.forEach(e=>e.key&&LE.keys.add(e.key))}catch(e){}
-const lnSave=()=>{try{localStorage.setItem('tl_lnev',JSON.stringify(LE.list.slice(0,120)))}catch(e){}};
-function lnEv(o){if(o.key&&LE.keys.has(o.key))return false;if(o.key)LE.keys.add(o.key);o.fresh=LE.init;LE.list.push({t:o.t||Date.now(),...o});return true}
+try{if(localStorage.getItem('tl_lnev_v')!=='2'){localStorage.removeItem('tl_lnev');localStorage.setItem('tl_lnev_v','2')}   // oude lijst (met voorbeelddata) weg
+  LE.list=JSON.parse(localStorage.getItem('tl_lnev')||'[]').filter(e=>Date.now()-e.t<6*3600e3&&!e.demo);LE.list.forEach(e=>e.key&&LE.keys.add(e.key))}catch(e){}
+const lnSave=()=>{if(S.demo)return;try{localStorage.setItem('tl_lnev',JSON.stringify(LE.list.filter(e=>!e.demo).slice(0,120)))}catch(e){}};
+function lnEv(o){if(S.demo)o.demo=true;if(o.key&&LE.keys.has(o.key))return false;if(o.key)LE.keys.add(o.key);o.fresh=LE.init;LE.list.push({t:o.t||Date.now(),...o});return true}
 // alle aankomsten en vertrekken op de lijn uit de NS-ritdata (ook wat al gebeurd was voordat je de app opende)
 function lnEvents(now){let add=false;
   for(const t of [...LN.trains,{nr:String(S.train),j:S.stops}]){const j=t.j||[];if(!j.length)continue;const dest=j.at(-1).name,org=j[0].name;
@@ -1734,9 +1735,9 @@ function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
     if(e.k==='msg')return`<div class="ev"><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.color||'#3a4048'}">${esc(e.icon||'i')}</span><span><b>${esc(e.title)}</b>${e.body?` <span class="k">${esc(e.body)}</span>`:''}</span></div>`;
     return`<div class="ev"${e.fresh?'':' style="animation:none"'}><span class="t num">${hm(e.t)}</span><span class="i" style="background:${e.k==='arr'?'#2f6fd6':'#1f9d55'}">${e.k==='arr'?'↓':'↑'}</span><span><b${me?' style="color:#ff5a6a"':''}>${esc(e.nr)}</b> ${e.k==='arr'?(e.end?'eindpunt':'aankomst'):(e.start?'vertrek':'vertrokken')} <b>${esc(short(e.stn))}</b> ${e.dl?badge(e.dl):'<span class="k">op tijd</span>'} <span class="k">${e.k==='arr'&&e.end?'':'→ '+esc(short(e.dir))}</span></span></div>`};
   const box=$('lnTickV');LE.shown=LE.shown||20;
-  const L=LE.list.slice(0,LE.shown);
+  const src=LE.list.filter(e=>!!e.demo===!!S.demo),L=src.slice(0,LE.shown);
   let h=L.length?L.map(row).join(''):'<div class="ev" style="animation:none"><span class="t num">--:--</span><span class="i" style="background:#3a4048">…</span><span class="k">Nu geen treinen op de lijn. Aankomsten en vertrekken verschijnen hier.</span></div>';
-  if(LE.list.length>LE.shown)h+=`<div class="ev more">nog ${LE.list.length-LE.shown} eerder · scroll verder</div>`;
+  if(src.length>LE.shown)h+=`<div class="ev more">nog ${src.length-LE.shown} eerder · scroll verder</div>`;
   if(h!==LE.h){const top=LE.list[0]?.key||LE.list[0]?.t,newOnTop=LE.topKey!=null&&top!==LE.topKey;
     if(LE.paused&&newOnTop){   // gepauzeerd: positie vasthouden, teller ophogen
       const n0=LE.list.findIndex(e=>(e.key||e.t)===LE.topKey);LE.nNew=Math.max(LE.nNew||0,n0>0?n0:1);
@@ -1744,7 +1745,7 @@ function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
     else{LE.h=h;box.innerHTML=h;if(!LE.paused)box.scrollTo({top:0,behavior:fresh?'smooth':'auto'})}
     if(!LE.paused)LE.topKey=top}
   $('lnResume').hidden=!(LE.paused&&LE.nNew>0);$('lnNew').textContent=LE.nNew||0;
-  $('lnTickN').innerHTML=LE.paused?'⏸ gepauzeerd':'<span style="color:var(--ok)">●</span> live';
+  $('lnTickN').innerHTML=S.demo?'voorbeelddata':LE.paused?'⏸ gepauzeerd':'<span style="color:var(--ok)">●</span> live';
 }
 function renderLine(){
   if($('lijn').hidden)return;
