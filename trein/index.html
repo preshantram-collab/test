@@ -689,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.7',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -843,14 +843,14 @@ async function autoDetect(){
 }
 
 function demo(){
-  const base=Date.now()-19*60000;const R=LINE.map(([n,la,lo],i)=>[n,[0,4,9,12,16,18,21,26,31,38,44,50][i],['3','1','1','2','1','2','1','2','1','2','1','1'][i],la,lo]);
+  const base=Date.now()-19*60000;const R=LINE.map(([n,la,lo],i)=>[n,[0,4,9,12,16,18,21,26,31,38,44,50][i],['15','1','1','2','1','2','1','2','1','2','1','1'][i],la,lo]);
   const dl=[0,0,60,60,60,120,120,120,180,120,120,120];
   S.stops=R.map(([n,m,t,la,lo],i)=>{const p=base+m*60000,w=i&&i<R.length-1?(i%3===0?90000:30000):0;const pa=i?p:null,pd=i<R.length-1?p+w:null;
     const tch=n==='Geldermalsen'?{p:'5',a:'1'}:null;return{name:n,uic:'',lat:la,lng:lo,pa,aa:pa&&pa+dl[i]*1000,pd,ad:pd&&pd+dl[i]*1000,track:tch?tch.a:t,ptrack:tch?tch.p:t,tch,cancelled:false}});
   S.origin='Dordrecht';S.dest='Geldermalsen';
   const g=S.stops[7],l=S.stops[9],M=R.map(r=>r[1]);
   const opp=(nr,ci,tc,dl)=>{const j=[];for(let k=LINE.length-1;k>=0;k--){const t=tc+(M[ci]-M[k])*60000,pa=k<LINE.length-1?t:null,pd=k>0?t+30000:null;
-    j.push({name:LINE[k][0],uic:'',lat:LINE[k][1],lng:LINE[k][2],pa,aa:pa&&pa+dl,pd,ad:pd&&pd+dl,track:'1',cancelled:false})}
+    j.push({name:LINE[k][0],uic:'',lat:LINE[k][1],lng:LINE[k][2],pa,aa:pa&&pa+dl,pd,ad:pd&&pd+dl,track:LINE[k][0]==='Dordrecht'?'15':'1',cancelled:false})}
     const c=j.find(q=>q.name===LINE[ci][0]);return{nr,dir:'Dordrecht',p:c.pd,a:c.ad,track:'1',cx:false,j}};
   S.cross={Gorinchem:[opp('7280',7,g.pa,180000)],Leerdam:[opp('7284',9,l.pa,0)]};
   const e=S.stops.at(-1);S.turn={nr:'7286',dir:'Dordrecht',p:e.pa+8*60000,a:e.pa+8*60000,at:e.name};
@@ -1859,7 +1859,7 @@ function renderLine(o={}){
   const R=o.R||Math.max(68,Math.min(92,Math.floor((avail-TOP-24)/(N-1)))),L=Math.min(o.R?26:22,Math.round(R*.33)),now=Date.now();const PH=o.R?Math.round(R*.42):30;   // ruim genoeg; de pagina scrolt
   const yOf=i=>TOP+i*R;
   const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];
-  const live=TR.map(t=>{const x=status(now,t.j),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x.k==='wait'&&x.to-now>25*60000))return null;
+  const VS=visStat(now,TR),live=TR.map(t=>{const x=VS.get(t),dir=LI(t.j.at(-1).name)>LI(t.j[0].name)?1:-1;if(!x)return null;
     const idx=toLine(t.j,x.k==='wait'?0:(x.pos??x.i));const nx=x.tgt,dl=dMin(x.k==='ride'?nx.aa:nx.ad??nx.aa,x.k==='ride'?nx.pa:nx.pd??nx.pa);return{...t,x,dir,idx,dl}}).filter(t=>t&&t.idx!=null);
   // sporen volgens ProRail (spooras): waar 2+ sporen naast elkaar liggen = dubbelspoor / passeerspoor
   const km=LINE.map(l=>kmLay(l[0])),hasKm=km.every(v=>v!=null);
@@ -2154,6 +2154,14 @@ function stTr0(){try{return JSON.parse(store.get('tl_sttr','{}'))||{}}catch(e){r
 function stTracks(n,trk,dbl){const t=new Set([...(STTR[n]||[]),...(stTr0()[n]||[]),...(trk[n]||[])].map(String));
   if(!t.size)t.add('1');if(dbl&&t.size<2)t.add(String(Math.max(...[...t].map(v=>parseInt(v)||1))+1));
   return[...t].sort((a,b)=>(parseInt(a)-parseInt(b))||a.localeCompare(b))}
+// welke treinen staan echt op de lijn: vertrekkende rit pas 3 min voor vertrek én alleen als de binnenkomende trein er is
+function visStat(now,TR){const m=new Map();
+  for(const t of TR){const x=status(now,t.j);m.set(t,!x||(x.k==='end'&&now>(t.j.at(-1).aa??0)+120000)?null:x)}
+  for(const t of TR){const x=m.get(t);if(x?.k!=='wait')continue;const f=t.j[0],me=t.nr===String(S.train);
+    const inb=TR.some(p=>{if(p===t)return false;const e=p.j.at(-1),xp=m.get(p);return xp&&xp.k!=='end'&&e.name===f.name&&e.pa!=null&&f.pd!=null&&e.pa<=f.pd+60000&&e.pa>f.pd-60*60000});
+    if(inb||(!me&&x.to-now>3*60000))m.set(t,null)}
+  for(const t of TR){const x=m.get(t);if(x?.k!=='end')continue;const n=t.j.at(-1).name;if(TR.some(q=>q!==t&&m.get(q)?.k==='wait'&&q.j[0].name===n))m.set(t,null)}
+  return m}
 function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onder; treinen op hun echte perronspoor
   const now=Date.now(),z=SPZ.z,W=el.clientWidth||360,K0=93.9,K1=45.6,PAD=60,Y=k=>PAD+(K0-k)*z,H=Math.round(Y(K1)+PAD);
   const x0=Math.round(W*(o.big?0.46:0.44)),gp=Math.max(15,Math.min(20,W*.05)),dg=Math.max(14,z*0.1),lv=n=>x0+n*gp;
@@ -2197,15 +2205,8 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
     g+=`<text x="12" y="${y-7}" ${T} font-size="${o.big?16:14}" font-weight="700" fill="var(--sl)">${esc(nm)}</text><text x="12" y="${y+15}" ${T} font-size="10.5" fill="var(--sm)">km ${s.k.toFixed(3).replace('.',',')}</text>`}
   // ---- treinen ----
   let myY=null;const lab=[];
-  const stat=new Map(TR.map(t=>[t,status(now,t.j)])),turn={};
-  {// keertrein koppelen: aankomende rit ↔ vertrekkende rit op hetzelfde eindstation, op dienstregeling (planning), 1-op-1; zelfde serie (72xx↔72xx) gaat voor
-    const W=TR.filter(t=>stat.get(t)?.k==='wait'),P=[];
-    for(const p of TR){if(W.includes(p)||!stat.get(p))continue;const e=p.j.at(-1);
-      for(const t of W){const f=t.j[0];if(e.name!==f.name||f.pd==null||e.pa==null)continue;const gap=f.pd-e.pa;if(gap<-60000||gap>40*60000)continue;
-        P.push({p,t,sc:gap+(String(p.nr).slice(0,2)!==String(t.nr).slice(0,2)?45*60000:0)})}}
-    P.sort((a,b)=>a.sc-b.sc);const used=new Set();
-    for(const {p,t} of P){if(used.has(p)||used.has(t))continue;used.add(p);used.add(t);if(stat.get(p).k!=='end')stat.set(t,null);else stat.set(p,null);turn[p.nr]=t.nr}}
-  for(const t of TR){const x1=stat.get(t);if(!x1||(x1.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x1.k==='wait'&&x1.to-now>25*60000))continue;
+  const stat=visStat(now,TR);
+  for(const t of TR){const x1=stat.get(t);if(!x1)continue;
     const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),k=kmAtTrip(t.j,pos);if(k==null)continue;
     const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (omlaag)
     // in/bij een station: op het spoor dat NS opgeeft (werkelijk spoor, ook bij spoorwijziging)
@@ -2216,7 +2217,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
     const tip=dir>0?`M${tx-5} ${y+len/2} L${tx} ${y+len/2+7} L${tx+5} ${y+len/2}Z`:`M${tx-5} ${y-len/2} L${tx} ${y-len/2-7} L${tx+5} ${y-len/2}Z`;
     g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${tx-5}" y="${y-len/2}" width="10" height="${len}" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
     const near=Object.values(ST).find(s=>s.big&&Math.abs(k-s.k)<extK*1.6),rx=lv(1);
-    lab.push({y,tx,rx,near,txt:`${dir>0?'▼':'▲'} ${t.nr}${turn[t.nr]?' ↻'+turn[t.nr]:''}${sp?' · sp '+sp:''}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
+    lab.push({y,tx,rx,near,txt:`${dir>0?'▼':'▲'} ${t.nr}${sp?' · sp '+sp:''}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
   lab.sort((a,b)=>a.y-b.y);let last=-1e9,lastL=-1e9;
   for(const l of lab){const wT=l.txt.length*7.4+14;let ly,lx;
     if(l.near){const xm=Math.min(...Object.values(l.near.xs)),yn=Y(l.near.k);ly=Math.max(l.y,lastL+26);if(Math.abs(ly-yn)<24)ly=yn+(l.near===ST.Dordrecht?32:32);lastL=ly;lx=Math.max(4,xm-16-wT)}   // grote stations: label links, sporen blijven vrij
