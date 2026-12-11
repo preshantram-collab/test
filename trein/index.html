@@ -690,7 +690,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.3.8',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.9',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -990,6 +990,23 @@ async function loadWx(force){
       WX.st[LINE[i][0]]={t:c.temperature_2m,rh:c.relative_humidity_2m,dew:c.dew_point_2m,p:c.precipitation,code:c.weather_code,wind:c.wind_speed_10m,gust:c.wind_gusts_10m,vis:hrs[0]?.vis,hrs}});
     WX.src='Open-Meteo';
   }catch(e){if(!Object.keys(WX.st).length)demoWx()}
+  try{await radarRain()}catch(e){}
+}
+// echte neerslag van de buienradar (radar, elke 5 min) i.p.v. alleen het weermodel
+async function radarRain(){
+  const pts=LINE.map(l=>l[1].toFixed(2)+','+l[2].toFixed(2)).join(';');let r=null;
+  if(S.srv)r=(await (await fetch(S.srv+'?a=rain&pts='+encodeURIComponent(pts),{cache:'no-store'})).json()).r;
+  else{r=await Promise.all(LINE.map(async l=>{const t=await (await fetch(`https://gpsgadget.buienradar.nl/data/raintext?lat=${l[1].toFixed(2)}&lon=${l[2].toFixed(2)}`)).text();
+    return t.trim().split(/\r?\n/).map(x=>x.match(/^(\d+)\|(\d\d:\d\d)/)).filter(Boolean).map(m=>[m[2],+m[1]?+Math.pow(10,(+m[1]-109)/32).toFixed(2):0])}))}
+  if(!r?.some(a=>a?.length))return;
+  const nowHM=new Date().toTimeString().slice(0,5),RAIN=c=>(c>=51&&c<=67)||(c>=80&&c<=82)||(c>=95);
+  LINE.forEach(([n],i)=>{const a=r[i]||[],w=WX.st[n];if(!a.length||!w)return;
+    let k=a.findIndex(([h])=>h>=nowHM);if(k<0)k=0;const cur=Math.max(a[k]?.[1]||0,a[k+1]?.[1]||0),h1=a.slice(k,k+12),h2=a.slice(k+12,k+24),avg=x=>x.length?+(x.reduce((s,[,v])=>s+v,0)/x.length).toFixed(1):0;
+    w.p=cur;w.rad=a.slice(k);w.radar=true;
+    if(cur<0.1&&RAIN(w.code))w.code=3;else if(cur>=0.1&&!RAIN(w.code))w.code=cur>=2.5?63:61;
+    if(w.hrs?.[0]){w.hrs[0].p=avg(h1);if(!(w.hrs[0].p>0)&&RAIN(w.hrs[0].code))w.hrs[0].code=3}
+    if(w.hrs?.[1]&&h2.length){w.hrs[1].p=avg(h2);if(!(w.hrs[1].p>0)&&RAIN(w.hrs[1].code))w.hrs[1].code=3}});
+  WX.src='Buienradar-radar + Open-Meteo';
 }
 function demoWx(){
   const H=new Date().getHours();
@@ -1829,8 +1846,8 @@ function lnEvents(now){let add=false;
   for(const t of [...LN.trains,{nr:String(S.train),j:S.stops}]){const j=t.j||[];if(!j.length)continue;const dest=j.at(-1).name,org=j[0].name;
     j.forEach((s,i)=>{
       if(i>0&&s.aa!=null&&s.aa<=now&&now-s.aa<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|a`,k:'arr',nr:t.nr,stn:s.name,t:s.aa,dl:dMin(s.aa,s.pa),dir:dest,end:i===j.length-1})||add;
-      if(i<j.length-1&&s.ad!=null&&s.ad<=now&&now-s.ad<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|d`,k:'dep',nr:t.nr,stn:s.name,t:s.ad,dl:dMin(s.ad,s.pd),dir:dest,start:i===0,org})||add})}
-  if(add){LE.list.sort((a,b)=>b.t-a.t||(a.k==='dep')-(b.k==='dep'));LE.list=LE.list.filter(e=>now-e.t<6*3600e3).slice(0,120);lnSave();renderTick(true)}
+      if(i<j.length-1&&s.ad!=null&&s.ad<=now&&now-s.ad<3*3600e3)add=lnEv({key:`${t.nr}|${s.name}|d`,k:'dep',nr:t.nr,stn:s.name,t:Math.max(s.ad,i>0&&s.aa!=null?s.aa+1000:0),dl:dMin(s.ad,s.pd),dir:dest,start:i===0,org})||add})}
+  if(add){LE.list.sort((a,b)=>b.t-a.t||(b.k==='dep')-(a.k==='dep'));LE.list=LE.list.filter(e=>now-e.t<6*3600e3).slice(0,120);lnSave();renderTick(true)}
   LE.init=LE.init||LN.trains.length>0;
 }
 function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
