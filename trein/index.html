@@ -261,7 +261,8 @@ button,input{font:inherit;color:inherit}
 </style>
 <main class="wrap" id="lijn" hidden>
   <div class="k" id="lnNote" style="margin-top:8px;font-size:12px">Laden…</div>
-  <div class="card"><div class="k">Sporenplan · tik een trein</div>
+  <div class="card spc"><div class="lth"><span class="k">Sporenplan · schaal · veeg links/rechts</span><span class="spz"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span></div><div class="spw" id="spL"></div></div>
+  <div class="card"><div class="k">Overzicht · tik een trein</div>
     <div class="ld" id="ld"></div><div id="lsel" class="k" style="min-height:22px"></div></div>
   <div class="card"><div class="k">Treinen op de lijn</div><table class="lt stack"><thead><tr><th>Trein</th><th>Richting</th><th>Positie</th><th>Vertraging</th></tr></thead><tbody id="lt"></tbody></table></div>
 </main>
@@ -440,7 +441,14 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 #rm .rmHero{text-align:center;line-height:1}
 #rm .rmBig{font-size:min(19vw,10.5vh);font-weight:700;line-height:.92;letter-spacing:-2px;transition:color .4s}
 #rm .rmSub{font:500 min(4.6vw,2.4vh) Barlow,sans-serif;opacity:.7;margin-top:.4vh}
-#rm .rmLnW{flex:1;min-height:0;position:relative;border-radius:22px;background:#12161a;overflow:hidden}
+#rm .rmLnW{flex:1;min-height:150px;position:relative;border-radius:22px;background:#12161a;overflow:hidden}
+.spw{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;border-radius:14px;--sl:light-dark(#1d2126,#d5dade);--sb:light-dark(#fbfbf9,#12161a);--sm:light-dark(#8a9097,#6f7780);background:var(--sb)}
+.spw::-webkit-scrollbar{display:none}
+.spw svg{display:block;height:100%}
+.spc .spw{height:200px;margin-top:8px}
+#rm .rmSp{position:absolute;inset:0;--sl:#d5dade;--sb:#12161a}
+.spz{display:inline-flex;gap:6px}.spz button{width:34px;height:30px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:700 18px Barlow,sans-serif;line-height:1}
+#rm .rmZ{position:absolute;left:10px;bottom:10px;z-index:2}#rm .rmZ button{background:#20252b;color:#fff;border-color:#2c333a;width:40px;height:36px}
 #rm .rmLn{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #rm .rmLn::-webkit-scrollbar{display:none}
 #rm .rmLn svg{position:relative;inset:auto;height:auto;display:block}
@@ -545,7 +553,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
   <div class="rmHero"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div><div class="rmSub" id="rmEnd"></div></div>
   <div class="rmNext" id="rmNextBox" role="button"><div class="rmNh"><span class="rmK" id="rmPh">volgend station</span><span class="rmK num" id="rmDist"></span></div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span id="rmT"></span></div><span class="num rmClock" id="rmClk"></span></div>
   <div class="rmChips" id="rmChips"></div>
-  <div class="rmLnW"><div class="ld rmLn" id="rmLn"></div><button id="rmFollow" hidden>◎ Volg mij</button></div>
+  <div class="rmLnW"><div class="spw rmSp" id="rmLn"></div><span class="spz rmZ"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span><button id="rmFollow" hidden>◎ Volg mij</button></div>
   <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmDn"></span><span class="num" id="rmKm"></span></div>
 </div>
 <div id="fin" hidden role="dialog" aria-label="Rit klaar">
@@ -681,7 +689,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <script>
-const APP_VER='2.2.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.3.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1842,6 +1850,7 @@ function renderTick(fresh){const el=$('lnTick');if(!el||$('live').hidden)return;
 }
 function renderLine(o={}){
   const EL=o.el||$('ld');if(!o.el&&$('lijn').hidden)return;
+  if(!o.el){const sp=$('spL'),r=sporenplan(sp);if(Date.now()-(sp._u||0)>15000)spFollow(sp,r,(STKM[S.stops.at(-1)?.name]??0)<(STKM[S.stops[0]?.name]??0))}
   const N=LINE.length,W=EL.clientWidth||360,cx=Math.round(W*(o.cx||0.66)),OFF=o.R?30:13,CV=o.R?44:16,PO=o.R?15:7,PW=o.R?9:6,TOP=o.R?Math.round(o.top||40):20;
   // past op één scherm: ruimte tussen bovenkant van het sporenplan en de tabbalk
   const r0=EL.getBoundingClientRect(),avail=innerHeight-(r0.top+scrollY>innerHeight*0.6?140:r0.top+scrollY)-($('tabbar')?.offsetHeight||84)-26;
@@ -1946,6 +1955,8 @@ function renderLine(o={}){
 const ldRO=new ResizeObserver(()=>renderLine());ldRO.observe($('ld'));
 $('lsel').addEventListener('click',e=>{const b=e.target.closest('#lnTrip');if(b){SV.name=null;openTrain(b.dataset.nr)}});
 $('ld').addEventListener('click',e=>{const s=e.target.closest('[data-st]');if(s)openStation(s.dataset.st)});
+{const sp=$('spL');for(const ev of['pointerdown','touchmove','wheel'])sp.addEventListener(ev,()=>{sp._u=Date.now()},{passive:true});
+ sp.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t)openTrain(t.dataset.nr)})}
 $('ld').addEventListener('pointerdown',e=>{const t=e.target.closest('.tg');if(!t)return;LN.sel=LN.sel===t.dataset.nr?null:t.dataset.nr;renderLine()});
 
 // ---- geleerd rijprofiel per baanvak (uit eigen GPS-ritten) ----
@@ -2124,6 +2135,57 @@ function finShow(now,e){
 }
 function finGo(){const nx=AS.nx;(AS.log||=[]).push(hm(Date.now())+' door naar '+(nx?.nr||'-'));$('fin').hidden=true;clearInterval(AS.ft);if(!nx)return;
   S.train=nx.nr;store.set('tl_train',S.train);S.cross={};S.turn=null;S.manualFor=null;S.info='Volgende rit: '+nx.nr;refresh(true)}
+// ---- sporenplan op schaal (stijl sporenplan.nl): rechte sporen, wissels als schuine lijn, perrons als omtrek ----
+const SPZ={z:+store.get('tl_spz','140')};
+function spProfile(){   // [van,tot,aantal sporen] uit ProRail-spoorassen (+ aangevuld stuk Sliedrecht–Dordrecht)
+  const ev=[];for(const t of INF.sp.length?INF.sp:SP0.map(a=>({a:a[0],b:a[1]})))if(t.b-t.a>0.03)ev.push([t.a,1],[t.b,-1]);
+  const trk={};for(const t of [{j:S.stops},...LN.trains])for(const q of t.j||[])if(q.track)(trk[q.name]||=new Set()).add(+q.track);
+  for(const [n] of LINE){const k=STKM[n];if(k>(INF.spTop??99)&&[...(trk[n]||[])].some(v=>v>=2))ev.push([k-0.3,1],[k+0.3,-1])}   // Sliedrecht e.d.: afgeleid uit NS-spoor
+  ev.sort((p,q)=>p[0]-q[0]||q[1]-p[1]);const out=[];let c=0,last=null;
+  for(const [k,d] of ev){if(last!=null&&k-last>1e-4&&c>0)out.push([last,k,c]);c+=d;last=k}
+  return out.reduce((m,v)=>{const l=m.at(-1);if(l&&l[2]===v[2]&&Math.abs(l[1]-v[0])<0.02)l[1]=v[1];else m.push([...v]);return m},[]).filter(v=>v[1]-v[0]>0.04);
+}
+function kmAtTrip(j,pos){const i=Math.max(0,Math.min(Math.floor(pos),j.length-1)),f=pos-i,a=STKM[j[i].name],b=STKM[j[Math.min(i+1,j.length-1)].name];return a==null?null:a+((b??a)-a)*f}
+function sporenplan(el,o={}){
+  const now=Date.now(),z=SPZ.z,H=el.clientHeight||200,K0=93.9,K1=45.6,PAD=40,X=k=>PAD+(K0-k)*z,W=Math.round(X(K1)+PAD);   // Dordrecht links, Geldermalsen rechts
+  const y0=Math.round(H*.52),gp=Math.max(14,Math.min(20,H*.09)),dg=Math.max(16,z*0.12);   // spoorafstand, lengte van de wissel
+  const L='stroke="var(--sl)" stroke-width="2.2" fill="none" stroke-linecap="square"';let g='';
+  // sporen: hoofdspoor doorgaand, tweede/derde spoor met schuine wissels aan beide kanten
+  const prof=spProfile(),lv=n=>y0-n*gp;
+  g+=`<line x1="${X(K0)}" y1="${y0}" x2="${X(K1)}" y2="${y0}" ${L}/>`;
+  for(const [a,b,c] of prof)for(let n=1;n<Math.min(3,c);n++){const xa=X(b),xb=X(a),w=Math.min(dg,(xb-xa)/3),open=a<=K1+0.05||b>=K0-0.35;   // links = hogere km
+    g+=`<path d="M${xa+(b>=K0-0.35?0:w)} ${lv(n)} L${xb-(a<=K1+0.05?0:w)} ${lv(n)}" ${L}/>`;
+    if(!(b>=K0-0.35))g+=`<line x1="${xa}" y1="${lv(n-1)}" x2="${xa+w}" y2="${lv(n)}" ${L}/>`;
+    if(!(a<=K1+0.05))g+=`<line x1="${xb-w}" y1="${lv(n)}" x2="${xb}" y2="${lv(n-1)}" ${L}/>`;
+    if(b>=K0-0.35)g+=`<line x1="${xa}" y1="${lv(n)-6}" x2="${xa}" y2="${lv(n)+6}" ${L}/>`}
+  // eindpunten: stootjuk
+  for(const xe of [X(K0),X(K1)])g+=`<line x1="${xe}" y1="${y0-6}" x2="${xe}" y2="${y0+6}" ${L}/>`;
+  // stations: perron (omtrek) + naam + km-stippellijn
+  for(const [n] of LINE){const k=STKM[n],x=X(k),dbl=prof.some(([a,b,c])=>c>=2&&k>=a-0.05&&k<=b+0.05),pl=Math.max(46,z*0.13);
+    g+=`<rect x="${x-pl/2}" y="${y0+7}" width="${pl}" height="7" ${L} stroke-width="1.6"/>`;
+    if(dbl)g+=`<rect x="${x-pl/2}" y="${lv(1)-14}" width="${pl}" height="7" ${L} stroke-width="1.6"/>`;
+    g+=`<text x="${x}" y="${y0+32}" text-anchor="middle" font-family="Barlow,sans-serif" font-size="${o.big?15:13}" font-weight="600" fill="var(--sl)">${esc(n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Dordrecht Stadspolders'))}</text>`;
+    g+=`<line x1="${x}" y1="${y0+40}" x2="${x}" y2="${H-16}" stroke="var(--sm)" stroke-width="1" stroke-dasharray="3 4"/><text x="${x}" y="${H-4}" text-anchor="middle" font-family="Barlow,sans-serif" font-size="10.5" fill="var(--sm)">km ${k.toFixed(3).replace('.',',')}</text>`}
+  // treinen op schaal, op het juiste spoor (rechts rijden: naar Gdm = onderste spoor)
+  const TR=LN.trains.some(t=>t.nr===String(S.train))||!S.stops.length?LN.trains:[...LN.trains,{nr:String(S.train),j:S.stops}];let myX=null;const lab=[];
+  for(const t of TR){const x0=status(now,t.j);if(!x0||(x0.k==='end'&&now>(t.j.at(-1).aa??0)+120000)||(x0.k==='wait'&&x0.to-now>25*60000))continue;
+    const k=kmAtTrip(t.j,x0.k==='wait'?0:x0.k==='end'?t.j.length-1:(x0.pos??x0.i));if(k==null)continue;
+    const dir=(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1;   // 1 = naar Geldermalsen (rechts)
+    const dbl=prof.find(([a,b,c])=>c>=2&&k>=a&&k<=b),ty=dbl&&dir<0?lv(1):y0,me=t.nr===String(S.train);
+    const nx=x0.tgt,dl=dMin(x0.k==='ride'?nx.aa:nx.ad??nx.aa,x0.k==='ride'?nx.pa:nx.pd??nx.pa),c=me?'#ff2d45':dl>0?'var(--late)':dl<0?'var(--warn)':'var(--ok)';
+    const x=X(k),len=Math.max(30,z*0.07);if(me)myX=x;
+    const tip=dir>0?`M${x+len/2} ${ty-5} L${x+len/2+7} ${ty} L${x+len/2} ${ty+5}Z`:`M${x-len/2} ${ty-5} L${x-len/2-7} ${ty} L${x-len/2} ${ty+5}Z`;
+    g+=`<g class="tg" data-nr="${esc(t.nr)}"><rect x="${x-len/2}" y="${ty-5}" width="${len}" height="10" rx="2" fill="${c}"${me?' stroke="#fff" stroke-width="1.5"':''}/><path d="${tip}" fill="${c}"/></g>`;
+    lab.push({x,ty,txt:`${t.nr}${dl?' '+fmtD(dl):''}`,c,me,nr:t.nr})}
+  // labels boven de sporen, niet over elkaar
+  lab.sort((a,b)=>a.x-b.x);const row=[];for(const l of lab){let r=0;while(row[r]!=null&&l.x-row[r]<70)r++;row[r]=l.x;const ly=lv(2)-14-r*22;
+    g+=`<line x1="${l.x}" y1="${ly+8}" x2="${l.x}" y2="${l.ty-6}" stroke="${l.c}" stroke-width="1.2"/><g class="tg" data-nr="${esc(l.nr)}"><rect x="${l.x-30}" y="${ly-11}" width="60" height="20" rx="6" fill="${l.me?'#d9001b':'var(--sb)'}" stroke="${l.c}" stroke-width="1.6"/><text x="${l.x}" y="${ly+4}" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="14" fill="${l.me?'#fff':'var(--sl)'}">${esc(l.txt)}</text></g>`}
+  const svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="Sporenplan Merwedelingelijn">${g}</svg>`;
+  if(el.dataset.h!==svg){el.dataset.h=svg;const sl=el.scrollLeft;el.innerHTML=svg;el.scrollLeft=sl}
+  return{myX,W};
+}
+function spFollow(el,r,dirRight,force){if(r?.myX==null)return;const tgt=r.myX-el.clientWidth*(dirRight?0.32:0.68);if(force||Math.abs(el.scrollLeft-tgt)>3){el._auto=Date.now();el.scrollTo({left:tgt,behavior:Math.abs(el.scrollLeft-tgt)>el.clientWidth?'auto':'smooth'})}}
+function spZoom(d){SPZ.z=Math.max(60,Math.min(420,Math.round(SPZ.z*(d>0?1.35:1/1.35))));store.set('tl_spz',SPZ.z);for(const el of[$('spL'),$('rmLn')])if(el)el.dataset.h='';render();if(!$('lijn').hidden)renderLine()}
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
 async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');($('rmLock')||{}).textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)($('rmLock')||{}).textContent=''})}else ($('rmLock')||{}).textContent=''}catch(e){($('rmLock')||{}).textContent=''}}
@@ -2164,10 +2226,9 @@ function rmRender(now,x,g,t,ah,kn){
   ch.sort((p,q)=>p[0]-q[0]);
   const room=innerHeight<760?1:2;
   $('rmChips').innerHTML=ch.slice(0,room).map(c=>`<div class="chip2" style="--c:${c[1]}"${c[4]?` data-nr="${esc(c[4])}"`:''}><i>${c[2]}</i><span>${c[3]}</span></div>`).join('');
-  // meelopend sporenplan: groot, met alle treinen; zelf scrollen kan, na 8 s volgt hij je weer
-  {const ln=$('rmLn'),R=Math.max(110,Math.round(ln.clientHeight/3.2)),r=renderLine({el:ln,R,top:ln.clientHeight/2,bot:ln.clientHeight/2,cx:.6});
-   const idle=Date.now()-(RM.userT||0)>8000;$('rmFollow').hidden=idle;
-   if(r?.myY!=null&&idle){const tgt=r.myY-ln.clientHeight/2;if(Math.abs(ln.scrollTop-tgt)>2){RM.auto=Date.now();ln.scrollTo({top:tgt,behavior:Math.abs(ln.scrollTop-tgt)>ln.clientHeight?'auto':'smooth'})}}}
+  // meelopend sporenplan op schaal; zelf vegen kan, na 8 s volgt hij je weer
+  {const ln=$('rmLn'),r=sporenplan(ln,{big:true}),idle=Date.now()-(RM.userT||0)>8000;$('rmFollow').hidden=idle;
+   const dr=(STKM[S.stops.at(-1)?.name]??0)<(STKM[S.stops[0]?.name]??0);if(idle)spFollow(ln,r,dr)}
   // onderbalk: snelheid · wat er na deze rit komt · km
   const ds=DN&&dnState(now),nx=ds?.next&&ds.next.type!=='rit'?ds.next:null,nr=nextRit(now);
   $('rmDn').textContent=nr?`daarna ${nr.nr} ${hm(nr.p)}`:nx?`daarna ${(nx.label||DTYPES[nx.type]||'').toLowerCase()} ${hm(nx.s)}`:hm(now);
@@ -2473,7 +2534,8 @@ $('rmChips').addEventListener('click',e=>{const c=e.target.closest('[data-nr]');
 $('rmNextBox').addEventListener('click',()=>{const n=S.stops.length?status(Date.now())?.tgt?.name:null;if(n)openStation(n)});
 {const ln=$('rmLn');
  for(const ev of['pointerdown','touchmove','wheel'])ln.addEventListener(ev,()=>{RM.userT=Date.now();$('rmFollow').hidden=false},{passive:true});
- ln.addEventListener('scroll',()=>{if(Date.now()-(RM.userT||0)<8000)RM.userT=Date.now()},{passive:true});   // zelf kijken: even niet meeschuiven
+ ln.addEventListener('scroll',()=>{if(Date.now()-(RM.userT||0)<8000)RM.userT=Date.now()},{passive:true});
+ document.querySelectorAll('.spz').forEach(z=>z.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){e.stopPropagation();spZoom(+b.dataset.z)}}));   // zelf kijken: even niet meeschuiven
  ln.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){openTrain(t.dataset.nr);return}const st=e.target.closest('[data-st]');if(st)openStation(st.dataset.st)});
  $('rmFollow').addEventListener('click',()=>{RM.userT=0;render()})}
 $('finGo').addEventListener('click',finGo);$('finStay').addEventListener('click',()=>{AS.fc=null;clearInterval(AS.ft);$('fin').hidden=true});

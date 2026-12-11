@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.2.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.3.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v2.3.0 — 11 december 2026
+- **Sporenplan op schaal**, in de stijl van sporenplan.nl: horizontaal (Dordrecht links, Geldermalsen rechts), rechte sporen, wissels als schuine lijnen, perrons als omtrek, stationsnaam en km-stippellijn eronder. Sporen en passeersporen op hun echte kilometer uit de ProRail-spoorassen
+- Treinen op schaal op het juiste spoor (rechts rijden: richting Geldermalsen onderste spoor), met nummer en vertraging erboven; tik een trein voor zijn rit
+- In de rijmodus loopt het sporenplan met je mee (ruimte vooruit in je rijrichting), zelf vegen kan, − / + om in of uit te zoomen
+- In Lijn staat het sporenplan bovenaan (licht als papier bij dagweergave, donker 's nachts); het overzicht met alle stations staat eronder
 
 ### v2.2.1 — 11 december 2026
 - Rijmodus-sporenplan realistischer: ballastbed, dwarsliggers en twee rails, bredere passeersporen met vloeiende wissels, echte perrons
