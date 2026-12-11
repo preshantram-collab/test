@@ -1,0 +1,94 @@
+<div align="center">
+
+# 🚆 Trein live
+
+**Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
+
+![versie](https://img.shields.io/badge/versie-1.5.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+
+**[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
+
+<img src="docs/splash.jpg" width="200"> <img src="docs/live.jpg" width="200"> <img src="docs/meldingen.jpg" width="200"> <img src="docs/route.jpg" width="200">
+
+</div>
+
+---
+
+## In 1 minuut op je telefoon
+
+1. Open **[de app](https://preshantram-collab.github.io/test/trein/)** in Safari (iPhone) of Chrome (Android).
+2. Tik op **Deel → Zet op beginscherm**. Vanaf nu opent hij als een gewone app, ook offline.
+3. Ga naar **⚙ Instellingen** en plak je **NS API-sleutel** (Primary key van [apiportal.ns.nl](https://apiportal.ns.nl)).
+4. Vul je treinnummer in, of tik op **GPS**: de app herkent dan zelf welke rit je rijdt.
+
+> Zonder sleutel draait de app op voorbeelddata, handig om rond te kijken.
+
+## Wat zit erin
+
+| | |
+|---|---|
+| ⏱ **Rit tot op de seconde** | Afwijking en vertrek-aftelklok per seconde, GPS-tijden, snelheid, voorspelling met geleerd snelheidsprofiel |
+| ⇄ **Kruising** | Waar en wanneer je de tegentrein kruist, wie er wacht en hoe lang |
+| 🔁 **Keren** | Ziet de keertrein in Geldermalsen / Gorinchem / Dordrecht en schakelt automatisch door |
+| 🗺 **Lijnoverzicht** | Schematische lijn met echte passeersporen en alle treinen op de lijn, ook de korte ritten Dordrecht – Gorinchem |
+| 🛤 **Vooruit op het spoor** | Overwegen, wissels en kilometrering uit ProRail-data; km te ijken op een hectometerbord |
+| 🔔 **Meldingen** | Banners bovenin, meldingencentrum (van boven naar beneden vegen), op tijd gesorteerd |
+| ⚠ **Storingen** | NS-storingen blijven vast staan tot ze zijn opgelost; collega die ongewoon lang stilstaat |
+| 🔀 **Spoorwijziging** | Melding als je op een ander spoor binnenkomt dan gepland |
+| 🚉 **Overstappers Geldermalsen** | Waarschuwing als een vertraagde NS-trein je terugvertrek raakt |
+| 📋 **Dienst** | Dienstkaartje fotograferen (OCR), live meelopen met pauzes, herkenning van gereden ritten, archief en uren |
+| 🌦 **Weer** | Per station: neerslag, gladheid, mist, wind |
+| 📞 **OCC** | Bellen of WhatsApp in één tik (nummers vul je zelf in) |
+| 🌙 **Weergave** | Auto / Dag / Donker / Nacht, rood nachtzicht optioneel |
+| 🧭 **Rijweergave** *(experimenteel)* | 2D/3D zoals Waze, met kaart of luchtfoto |
+| 📒 **Ritlogboek** | Gereden ritten met kaart, afstand, topsnelheid en statistiek |
+
+## Webversie of eigen server
+
+De versie hierboven is de **webversie**: alleen bestanden, geen server.
+
+| | Webversie | Eigen server (`api.php`) |
+|---|:---:|:---:|
+| Alles wat in de app zelf draait | ✅ | ✅ |
+| Meldingen terwijl de app open staat | ✅ | ✅ |
+| **Pushmeldingen met scherm op slot** | ❌ | ✅ |
+| Verstoringsdetectie en dienstherinneringen op de achtergrond | ❌ | ✅ |
+| NS-sleutel blijft van je telefoon af | ❌ (staat op je telefoon) | ✅ |
+
+De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een aparte download.
+
+## Privacy
+
+- Je NS-sleutel, OCC-nummers, diensten en ritlogboek blijven **alleen op je eigen telefoon** (lokale opslag). Niets daarvan staat in deze repository.
+- De app praat rechtstreeks met NS, ProRail (PDOK), Open-Meteo en OpenFreeMap.
+
+## Kilometrering ijken
+
+Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
+
+## Versies
+
+### v1.5.0 — 11 december 2026
+- Versienummer in het opstartscherm en in ⚙ Instellingen; melding na een update
+- Kilometrering ijken op hectometerborden
+- Diensten na middernacht horen bij de juiste dienstdag (tot 03:00)
+- Lijnoverzicht toont ook de korte ritten Dordrecht – Gorinchem
+- Geen valse "kruising" meer met je eigen keertrein op het eindstation
+- Spoorwijzigingen als melding, met doorgestreept oud spoor in de route
+- Meldingencentrum: van boven naar beneden vegen, op tijd gesorteerd, 48 uur bewaard
+- NS-storingen staan vast tot ze zijn opgelost
+- Grotere meldingen bovenin
+- Eerste openbare webversie
+
+### Eerder (zonder versienummer)
+Live rit en GPS, kruisingen, keren, pushmeldingen, ritlogboek, spoorligging en kilometrering, lijnoverzicht, weer, dienstmodus met OCR, verstoringsdetectie, offline, OCC-knoppen, nachtmodus, rijweergave, overstappers in Geldermalsen.
+
+## Voor ontwikkelaars
+
+- Alles zit in één bestand: `index.html` (vanilla JS, geen build-stap). `sw.js` regelt offline gebruik.
+- Versie ophogen: `APP_VER` en `APP_DATE` in `index.html`, `CACHE` in `sw.js`, en dit bestand.
+- Data: [NS Reisinformatie API](https://apiportal.ns.nl), [ProRail spoorwegen via PDOK](https://api.pdok.nl/prorail/spoorwegen/ogc/v1), [Open-Meteo](https://open-meteo.com), [OpenFreeMap](https://openfreemap.org).
+
+---
+
+<div align="center"><sub>Niet officieel: geen product van Qbuzz, NS of ProRail. Volg altijd de seinen, de regels en de aanwijzingen van de verkeersleiding.</sub></div>

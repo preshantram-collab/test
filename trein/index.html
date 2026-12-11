@@ -68,6 +68,7 @@ button,input{font:inherit;color:inherit}
   <h1>Trein <b>live</b></h1>
   <div class="st" id="spSt">Opstarten…</div>
   <div class="pb"><i id="spBar"></i></div>
+  <div id="spVer" style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:0;right:0;text-align:center;font:600 12px Barlow,sans-serif;opacity:.45;letter-spacing:.5px"></div>
 </div>
 
 <style>
@@ -578,11 +579,13 @@ button:active{transform:scale(.97)}
     <button class="pri" id="pushBtn" style="width:100%;min-height:46px;border-radius:12px;border:0;font-weight:600;margin-top:14px;cursor:pointer">Pushmeldingen op vergrendelscherm aanzetten</button>
     <div class="note" id="pushSt"></div>
     <div class="btns"><button class="sec" id="cancel">Sluiten</button><button class="pri" id="save">Opslaan</button></div>
+    <p class="note" id="verNote" style="text-align:center;opacity:.7"></p>
     <p class="note">Met eigen server blijft je NS-sleutel op de server en werken pushmeldingen ook als je telefoon vergrendeld is. Op iPhone: eerst in Safari Deel → “Zet op beginscherm”, dan de app vanaf het beginscherm openen.</p>
   </div>
 </div>
 
 <script>
+const APP_VER='1.5.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2048,6 +2051,10 @@ function ncDrop(dy){$('nc')._r=0;if(dy>70)ncOpen();else ncClose()}
 }
 $('bellBtn').addEventListener('click',ncOpen);
 bnBell();
+// versie
+const verTxt=()=>`Trein live v${APP_VER} · ${new Date(APP_DATE+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})} · ${S.srv?'eigen server':'webversie'}`;
+$('spVer').textContent='v'+APP_VER;$('verNote').textContent=verTxt();
+{const o=store.get('tl_ver','');if(o&&o!==APP_VER)setTimeout(()=>toast('Bijgewerkt naar v'+APP_VER,'Nieuw in deze versie: zie de README op GitHub.'),3500);store.set('tl_ver',APP_VER)}
 function toast(title,body){const el=bnEl(null,{title,body,icon:'i',color:'#3a4048'});setTimeout(()=>bnHide(el),QUIET.test(title)?2600:7000)}
 function notify(title,body,tag){
   if(!N.on||S.demo&&!tag.startsWith('test')||N.seen.has(tag))return;
@@ -2066,7 +2073,7 @@ function watchEvents(now,x,xs){
   if(S.turn)notify(`Keert in ${S.turn.at}`,`Verder als ${S.turn.nr} → ${S.turn.dir}, vertrek ${hm(S.turn.a)}`,`turn-${S.train}-${S.turn.nr}`);
 }
 
-function openSet(){$('fOvt').value=FD.ovt;$('fMaxw').value=FD.maxw;$('fOccTel').value=OCC.tel;$('fOccWa').value=OCC.wa;$('fStatus').checked=S.status;$('fSrv').value=S.srv;$('fTok').value=S.tok;$('pushSt').textContent=S.pushEp?'Pushmeldingen staan aan op dit toestel.':'';$('fNotif').checked=N.on;$('fTrain').value=S.train;$('fKey').value=S.key;$('fDemo').checked=S.demo;$('fAuto').checked=S.auto;$('sheet').classList.add('on');$('fTrain').focus()}
+function openSet(){$('verNote').textContent=verTxt();$('fOvt').value=FD.ovt;$('fMaxw').value=FD.maxw;$('fOccTel').value=OCC.tel;$('fOccWa').value=OCC.wa;$('fStatus').checked=S.status;$('fSrv').value=S.srv;$('fTok').value=S.tok;$('pushSt').textContent=S.pushEp?'Pushmeldingen staan aan op dit toestel.':'';$('fNotif').checked=N.on;$('fTrain').value=S.train;$('fKey').value=S.key;$('fDemo').checked=S.demo;$('fAuto').checked=S.auto;$('sheet').classList.add('on');$('fTrain').focus()}
 $('openSet').addEventListener('click',openSet);
 $('cancel').addEventListener('click',()=>$('sheet').classList.remove('on'));
 $('save').addEventListener('click',()=>{FD.ovt=Math.max(1,Math.min(10,parseInt($('fOvt').value)||3));FD.maxw=Math.max(1,Math.min(15,parseInt($('fMaxw').value)||10));store.set('tl_ovt',FD.ovt);store.set('tl_maxw',FD.maxw);S.pushed='';OCC.tel=$('fOccTel').value.trim();OCC.wa=$('fOccWa').value.trim();store.set('tl_occtel',OCC.tel);store.set('tl_occwa',OCC.wa);const nt=$('fTrain').value.trim()||'7273';if(nt!==String(S.train))setTrain(nt,true);S.key=$('fKey').value.trim();
