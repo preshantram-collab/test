@@ -255,6 +255,8 @@ function dienstStap($d, $now) {
   if (!$cur && !$nx) return null;
   if (!$cur && $nx['s'] - $now > 3 * 3600) return null;   // dienst nog niet in zicht
   $last = max(array_column($it, 'e'));
+  $GLOBALS['dsW'] = ['cur' => $cur ? ['naam' => $nm($cur), 'van' => date('H:i', $cur['s']), 'tot' => date('H:i', $cur['e']), 'type' => $cur['type'] ?? '', 'note' => $cur['note'] ?? ''] : null,
+                     'next' => $nx ? ['naam' => $nm($nx), 'van' => date('H:i', $nx['s']), 'tot' => date('H:i', $nx['e']), 'type' => $nx['type'] ?? '', 'note' => $nx['note'] ?? ''] : null, 'einde' => date('H:i', $last), 'eindeTs' => $last];
   $title = $cur ? 'Nu: ' . $nm($cur) . ' tot ' . date('H:i', $cur['e']) : 'Straks: ' . $nm($nx) . ' om ' . date('H:i', $nx['s']);
   $body = ($cur && $nx ? 'Daarna ' . date('H:i', $nx['s']) . ' ' . $nm($nx) : ($cur ? 'Laatste stap van je dienst' : '')) . (!empty($cur['note']) ? ' · ' . $cur['note'] : '') . ' · dienst tot ' . date('H:i', $last);
   return ['k' => 'ds-' . $d['date'] . '-' . ($cur ? 'c' . $cur['i'] : 'n' . $nx['i']), 'title' => $title, 'body' => ltrim($body, ' ·')];
@@ -504,6 +506,11 @@ switch ($a) {
       $tp[] = ['id' => (string)$t['id'], 'date' => (string)($t['date'] ?? ''), 'rit' => array_values(array_unique(array_map('strval', array_column(array_filter($t['items'], fn($i) => ($i['type'] ?? '') === 'rit'), 'nr'))))];
     }
     jsave('tpl_' . md5($ep) . '.json', $tp); out(['ok' => true, 'n' => count($tp)]);
+  case 'widget':   // voor de Scriptable-widget op je vergrendelscherm: huidige dienststap en wat daarna
+    auth(); $subs = jload('subs.json', []); $now = time(); $best = null;
+    foreach ($subs as $x) if (!empty($x['dienst']['items']) && ($best === null || ($x['dienst']['date'] ?? '') > ($best['date'] ?? ''))) $best = $x['dienst'];
+    $GLOBALS['dsW'] = null; $r = $best ? dienstStap($best, $now) : null;
+    out(['now' => $now, 'dienst' => $best ? ($best['id'] ?? '') : '', 'datum' => $best['date'] ?? '', 'stap' => $r ? $GLOBALS['dsW'] : null]);
   case 'health':   // controle achtergrondmeldingen: draait de cron, kent de server dit toestel?
     auth(); $in = body(); $ep = $in['endpoint'] ?? ''; $subs = jload('subs.json', []); $c = jload('cron_last.json', []); $x = $subs[$ep] ?? null;
     $r = ['now' => time(), 'cron' => $c['t'] ?? null, 'known' => (bool)$x, 'train' => $x['train'] ?? '', 'status' => !empty($x['status']), 'dienst' => !empty($x['dienst']['items']), 'dienstDate' => $x['dienst']['date'] ?? ''];
