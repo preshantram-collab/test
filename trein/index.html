@@ -242,6 +242,7 @@ button.card:active,.card[role=button]:active,.repBtn:active{transform:scale(.975
 .xg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:15px;margin-top:4px}
 </style>
 <main class="wrap" id="live">
+  <div id="pzBox"></div>
   <div id="home"></div>
   <div id="dnLive"></div>
   <div id="dnRecogLive"></div>
@@ -900,6 +901,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
     <label for="fKey">Of: NS API-sleutel direct (zonder server)</label>
     <input type="password" id="fKey" autocomplete="off" placeholder="Alleen nodig zonder eigen server">
     <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:var(--ink)">Treinnummer automatisch (GPS + doorschakelen bij keren)</label></div>
+    <label for="fPzLoop">Looptijd en voorbereiding na pauze (minuten)</label><input type="number" id="fPzLoop" min="0" max="30" inputmode="numeric" style="max-width:120px">
     <div class="chk"><input type="checkbox" id="fWake"><label for="fWake" style="margin:0;color:var(--ink)">Scherm blijft aan zolang de app open is</label></div>
     <div class="chk"><input type="checkbox" id="fSnd"><label for="fSnd" style="margin:0;color:var(--ink)">Meldingsgeluid (eigen klank per soort: storing, uitval, route, spoorwijziging, verstoring)</label></div>
     <div class="chk"><input type="checkbox" id="fNotif"><label for="fNotif" style="margin:0;color:var(--ink)">Meldingen: storingen op dit traject, vertraging +2 min of meer, kruising met wachttijd, keren</label></div>
@@ -916,7 +918,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.6.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.7.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2139,6 +2141,40 @@ $('tn').addEventListener('click',openPicker);
 $('trForm').addEventListener('submit',e=>{e.preventDefault();if($('trIn').value.trim())setTrain($('trIn').value,true)});
 $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goHome();return}const r=e.target.closest('[data-nr]');if(r)setTrain(r.dataset.nr,true)});
 /*home*/
+/* ---------- pauze-assistent ---------- */
+const PZ={loop:+store.get('tl_pzloop','5'),warned:''};
+$('fPzLoop').value=PZ.loop;$('fPzLoop').addEventListener('change',e=>{PZ.loop=Math.max(0,Math.min(30,+e.target.value||0));store.set('tl_pzloop',String(PZ.loop));e.target.value=PZ.loop;pzRender(Date.now())});
+const nmEq=(a,b)=>a&&b&&(a===b||a.replace(/[^a-z]/gi,'').toLowerCase()===b.replace(/[^a-z]/gi,'').toLowerCase());
+function pzData(now){
+  if(!DN)return null;const ds=dnState(now);if(!ds)return null;const it=ds.it,c=it.find(i=>i.type==='pauze'&&now>=i.s-60000&&now<i.e+3*60000);if(!c)return null;
+  const rit=it.find(i=>i.type==='rit'&&i.s>=c.e-5*60000),prev=[...it].reverse().find(i=>i.type==='rit'&&i.e<=c.s+5*60000);
+  const leave=c.e-PZ.loop*60000;let inb=null,own=null;
+  if(rit){const from=stCode(rit.from).n;
+    const cand=LN.trains.filter(t=>String(t.nr)!==String(rit.nr)&&(!prev||String(t.nr)!==String(prev.nr))&&nmEq(t.j.at(-1)?.name,from)).map(t=>({t,e:t.j.at(-1)})).filter(o=>o.e.pa&&o.e.pa<=rit.s&&o.e.pa>=rit.s-45*60000).sort((a,b)=>b.e.pa-a.e.pa)[0];
+    if(cand){const a=cand.e.aa??cand.e.pa,d=Math.round((a-cand.e.pa)/60000);inb={nr:cand.t.nr,from:cand.t.j[0].name,a,p:cand.e.pa,d,arrived:now>=a,track:cand.e.track||'',marge:Math.round((rit.s-a)/60000)}}
+    const self=LN.trains.find(t=>String(t.nr)===String(rit.nr)),f=self?.j?.[0];if(f&&f.ad&&f.pd)rit.dd=Math.round((f.ad-f.pd)/60000);}
+  if(prev){const t=LN.trains.find(t=>String(t.nr)===String(prev.nr))||(String(S.train)===String(prev.nr)&&S.stops.length?{j:S.stops}:null),e=t?.j?.at(-1);
+    if(e?.pa&&Math.abs(e.pa-prev.e)<15*60000){const a=e.aa??e.pa;own={nr:prev.nr,d:Math.round((a-e.pa)/60000),a,lost:Math.max(0,Math.round((a-c.s)/60000))}}}
+  return{c,rit,prev,leave,inb,own};
+}
+function pzRender(now){
+  const z=pzData(now),box=$('pzBox');if(!z){if(box.innerHTML)box.innerHTML='';return}
+  const{c,rit,leave,inb,own}=z,tl=leave-now,tot=Math.max(1,leave-c.s),f=Math.max(0,Math.min(1,tl/tot)),go=tl<=0,R=54,C=2*Math.PI*R;
+  const st=rit?stCode(rit.from):null,stt=rit?stCode(rit.to):null;
+  const ring=`<svg class="pzr" viewBox="0 0 128 128"><circle cx="64" cy="64" r="${R}" class="pzt"/><circle cx="64" cy="64" r="${R}" class="pzv" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>`;
+  const chip=(d,lbl)=>d==null?'':`<span class="pzc ${d>=3?'l':d>=1?'m':'o'}">${lbl} ${d>0?'+'+d+' min':'op tijd'}</span>`;
+  box.innerHTML=`<div class="card pz${go?' go':''}">
+    <div class="pzh"><span class="k">Pauze ${hm(c.s)}–${hm(c.e)}${c.note?' · '+esc(c.note):''}</span><span class="k">${PZ.loop} min lopen</span></div>
+    <div class="pzm">${ring}<div class="pzc0"><div class="pzl">${go?'Nu gaan':'Vertrek over'}</div><div class="pzn num">${go?'+'+dFmt(-tl):dFmt(tl)}</div><div class="pzs num">om ${hm(leave)} weg</div></div></div>
+    ${own&&own.lost>0?`<div class="pzw">Je kwam ${own.lost} min later binnen met ${esc(own.nr)} · pauze ${own.lost} min korter</div>`:''}
+    ${rit?`<div class="pzx"><div><div class="k">Daarna</div><b class="num">${esc(rit.nr)}</b> ${esc(st.n)} → ${esc(stt.n)}<div class="k num">${hm(rit.s)} · spoor ${esc(st.sp||inb?.track||'–')}</div></div>${chip(rit.dd,'vertrek')}</div>`:''}
+    ${inb?`<div class="pzx"><div><div class="k">Binnenkomende trein</div><b class="num">${esc(inb.nr)}</b> uit ${esc(inb.from)}<div class="k num">${inb.arrived?'binnen om '+hm(inb.a):'verwacht '+hm(inb.a)}${inb.track?' · spoor '+esc(inb.track):''} · keertijd ${inb.marge} min</div></div>${chip(inb.d,inb.arrived?'kwam':'')}</div>`:rit?`<div class="pzx"><div class="k">Binnenkomende trein nog niet bekend</div></div>`:''}
+    ${own?`<div class="pzx"><div><div class="k">Jouw rit hiervoor</div><b class="num">${esc(own.nr)}</b> binnen om ${hm(own.a)}</div>${chip(own.d,'')}</div>`:''}
+  </div>`;
+  const k=c.s+'|'+PZ.loop;if(go&&PZ.warned!==k&&now-leave<120000){PZ.warned=k;try{snd('def');haptic(2)}catch(e){}notify('Pauze voorbij: lopen',rit?`${rit.nr} om ${hm(rit.s)} · spoor ${st.sp||'–'}${inb&&inb.d>0?` · binnenkomend +${inb.d} min`:''}`:'Tijd om te gaan','pz')}
+}
+setInterval(()=>{if(!document.hidden)pzRender(Date.now())},1000);
+
 /* ---------- overzicht (geen trein gekozen) ---------- */
 const LCUM=(()=>{const R=6371e3,r=Math.PI/180;let d=0;return LINE.map((p,i)=>{if(i){const q=LINE[i-1],a=Math.sin((p[1]-q[1])*r/2)**2+Math.cos(p[1]*r)*Math.cos(q[1]*r)*Math.sin((p[2]-q[2])*r/2)**2;d+=2*R*Math.asin(Math.sqrt(a))}return d})})();
 const LIDX=n=>LINE.findIndex(l=>l[0]===n);
@@ -3444,7 +3480,7 @@ html.night .top::before,html.night .top::after{display:none}
 </style>
 <style>
 #homeHero,#home{display:none}html.home #homeHero{display:block}html.home #home{display:block}
-html.home #heroBox{display:none}html.home #mini{display:none!important}html.home #live>:not(#home){display:none!important}
+html.home #heroBox{display:none}html.home #mini{display:none!important}html.home #live>:not(#home):not(#pzBox){display:none!important}
 .hh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .hclk{font:600 clamp(54px,16vw,76px)/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 24px #38d4ff55}
 .hsum{display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:14px;opacity:.95;padding-bottom:6px}
@@ -3471,6 +3507,29 @@ html.home #heroBox{display:none}html.home #mini{display:none!important}html.home
 .hds small{display:block;color:var(--mute);font-size:13px}.hdi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#ffc15e;color:#1a1300;font:800 18px Barlow,sans-serif;box-shadow:0 0 14px #ffc15e66}
 .hpick{display:flex;justify-content:space-between;align-items:center;width:100%;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,transparent);box-shadow:0 0 18px 2px #38d4ff}
+</style>
+<style>
+.pz{padding:16px 16px 8px;border:1px solid #38d4ff40!important;box-shadow:0 0 0 1px #38d4ff14,0 12px 34px #0005,0 0 40px #38d4ff1a!important}
+.pz.go{border-color:#ff4d5e80!important;box-shadow:0 0 40px #ff4d5e33!important;animation:pzGo 1.2s ease-in-out infinite}
+@keyframes pzGo{50%{box-shadow:0 0 60px #ff4d5e55}}
+.pzh{display:flex;justify-content:space-between;gap:8px}
+.pzm{position:relative;display:grid;place-items:center;margin:4px auto 2px;width:min(200px,54vw)}
+.pzr{width:100%;height:auto;display:block}
+.pzt{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:9}
+.pzv{fill:none;stroke:#38d4ff;stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 6px #38d4ff);transition:stroke-dasharray 1s linear}
+.pz.go .pzv{stroke:#ff4d5e}
+.pzc0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pzl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pzn{font:600 clamp(48px,15vw,64px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #38d4ff55}
+.pz.go .pzn{color:#ff4d5e;text-shadow:0 0 18px #ff4d5e88}
+.pzs{font-size:13px;color:var(--mute);margin-top:2px}
+.pzw{margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ck-am) 16%,transparent);color:var(--ink);font-size:14px}
+.pzx{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.pzx b{font:700 20px "Barlow Condensed",sans-serif;margin-right:4px}
+.pzc{flex:none;font:600 14px "Barlow Condensed",sans-serif;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pzc.o{background:color-mix(in srgb,var(--ck-ok) 18%,transparent);color:light-dark(#13804f,var(--ck-ok))}
+.pzc.m{background:color-mix(in srgb,var(--ck-am) 20%,transparent);color:light-dark(#9a6200,var(--ck-am))}
+.pzc.l{background:color-mix(in srgb,var(--ck-rd) 18%,transparent);color:light-dark(#c0182b,var(--ck-rd))}
 </style>
 </body>
 </html>
