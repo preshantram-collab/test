@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.5.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.6.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,11 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.6.0 — 16 december 2026
+- **Overzicht als startscherm**: standaard geen trein gekozen. Je ziet de klok, de status van de lijn, een lijnstrook met alle rijdende treinen (tik om te volgen), weer, NS-meldingen, je dienststap, *Rijdt nu* en *Vertrekt binnen 30 min*
+- Terug naar het overzicht via *Kies trein* → *Overzicht*
+- Rijdt je trein via GPS of volgt de app je dienst, dan kiest hij nog steeds zelf de juiste trein
 
 ### v3.5.1 — 16 december 2026
 - Trein kiezen: *Rijdt nu* (met positie en vertraging) apart van *Vertrekt binnen 15 min*; ritten die pas later vertrekken staan er niet meer tussen
