@@ -851,7 +851,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.9.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='2.9.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2732,9 +2732,9 @@ async function rkEnsure(){
     for(const ev of['dragstart','rotatestart'])RK.map.on(ev,e=>{if(e.originalEvent){RK.free=true;rkUi()}});
     RK.map.on('zoomend',e=>{if(e.originalEvent){RK.z=RK.map.getZoom();store.set('tl_rkz',RK.z.toFixed(2))}});
     RK.map.on('style.load',()=>{RK.ok=true;rkStyle();rkUi();render()});
-    RK.map.on('error',e=>{RK.lastErr=String(e?.error?.message||e?.error||'onbekend');if(!RK.ok){RK.err='Kaart kon niet laden: '+RK.lastErr;rkUi()}});
+    RK.map.on('error',e=>{RK.lastErr=String(e?.error?.message||e?.error||'onbekend')});   // losse tegel- of iconfouten zijn niet fataal; alleen de time-out hieronder
     RK.map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded)RK.railT=0});
-    setTimeout(()=>{if(RK.map&&!RK.ok){RK.err='Kaart laadt niet (kaartserver niet bereikbaar'+(inClaude?', of geblokkeerd in de Claude-viewer':'')+').';rkUi()}},12000);
+    setTimeout(()=>{if(RK.map&&!RK.ok){RK.err='Kaart laadt niet (kaartserver niet bereikbaar'+(inClaude?', of geblokkeerd in de Claude-viewer':'')+(RK.lastErr?': '+RK.lastErr:'')+').';rkUi()}},15000);
   }catch(e){RK.err=e.message;RK.map=null;rkUi()}finally{RK.loading=false}
 }
 // omgeving gedimd en ingetogen, sporen en bruggen op de voorgrond
