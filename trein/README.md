@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-2.8.4-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-2.9.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v2.9.0 — 16 december 2026
+- **Rijkaart** in de rijmodus: echte kaart (OpenFreeMap / OpenStreetMap) met alle sporen, zijsporen en spoorbruggen op de voorgrond en de omgeving gedimd; licht/donker; schakelen tussen *Kaart* en *Schema*
+- Volgt je trein op **GPS**, rijrichting naar boven; je trein wordt op het juiste spoor gezet (GPS weegt het zwaarst, bij twijfel rechts rijden en vasthouden aan het vorige spoor)
+- Andere treinen op hun spoor, met *wacht* bij kruisen; tik op trein of station
+- Schema: eigen trein staat nu op de GPS-positie als die er is
 
 ### v2.8.4 — 11 december 2026
 - Ritdetails van een vervallen rit: *rijdt niet*, alleen geplande tijden (doorgestreept), geen ‘vertrokken ✓’ meer
