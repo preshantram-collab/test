@@ -796,6 +796,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 .rkS b{display:inline-block;width:8px;height:8px;border-radius:99px;background:#fff;margin-right:6px;box-shadow:0 0 0 3px #ffffff33}
 #rm.rkOn .rmSp,#rm.rkOn #rmFollow{display:none!important}#rm.rkOn .rmZ{z-index:3}
 #rm.rkOn .rmLnW::before,#rm.rkOn .rmLnW::after{display:none}
+#rkSeg,#rkCtl,#rkMsg,#rmMap{display:none!important}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.40 0.55 0.15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 <div id="mini" aria-hidden="true"><span class="tn num" id="miniTn"></span><span class="mn" id="miniN"></span><span class="mc num" id="miniC"></span><span id="miniD"></span></div>
@@ -851,7 +852,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.0.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.0.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2713,7 +2714,8 @@ function repOpen(){const d=repData(),el=$('rep');haptic(2);
 $('repOpen').addEventListener('click',repOpen);
 // ---------- rijkaart: eigen tekening op echte ProRail-spoorligging, GPS, juiste spoor ----------
 // sporen: PDOK ProRail spooras (alle sporen, ook emplacementen) · bruggen: OpenStreetMap · omgeving: CARTO-kaarttegels gedimd
-const RK={mode:store.get('tl_rkmode','kaart'),base:store.get('tl_rkbase','dark'),z:+store.get('tl_rkz','16.2')||16.2,free:false,err:'',ok:false,loading:false,
+const RK={mode:'schema',   // kaart uitgezet op verzoek: rijmodus toont weer het sporenplan
+  base:store.get('tl_rkbase','dark'),z:+store.get('tl_rkz','16.2')||16.2,free:false,err:'',ok:false,loading:false,
   rails:[],br:[],pl:[],rd:[],rv:[],wa:[],cam:null,tgt:null,items:[],key:{},t:0,tiles:new Map(),raf:0,lab:[]};
 const GEO_BB=[4.62,51.775,5.33,51.905];
 const RK_TILE=(z,x,y)=>`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${RK.base==='light'?'light_nolabels':'dark_nolabels'}/${z}/${x}/${y}@2x.png`;
