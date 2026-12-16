@@ -615,7 +615,7 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
   <div class="rmHero"><div class="rmK" id="rmDevK">afwijking</div><div class="rmBig num" id="rmDev">0:00</div><div class="rmSub" id="rmEnd"></div></div>
   <div class="rmNext" id="rmNextBox" role="button"><div class="rmNh"><span class="rmK" id="rmPh">volgend station</span><span class="rmK num" id="rmDist"></span></div><div class="rmSt" id="rmSt">—</div><div class="rmRow"><span id="rmT"></span></div><span class="num rmClock" id="rmClk"></span></div>
   <div class="rmChips" id="rmChips"></div>
-  <div class="rmLnW"><div id="rmMap" hidden></div><div class="rkSeg" id="rkSeg"><button data-m="kaart">Kaart</button><button data-m="schema">Schema</button></div><div class="rkCtl" id="rkCtl" hidden><button id="rkRe" aria-label="Volg mijn trein"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="rkBase" aria-label="Kaart licht of donker"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div><div class="rkMsg" id="rkMsg" hidden></div><div class="spw rmSp" id="rmLn"></div><span class="spz rmZ"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span><button id="rmFollow" hidden>◎ Volg mij</button></div>
+  <div class="rmLnW"><div id="rmMap" hidden><canvas id="rkCv" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas></div><div class="rkSeg" id="rkSeg"><button data-m="kaart">Kaart</button><button data-m="schema">Schema</button></div><div class="rkCtl" id="rkCtl" hidden><button id="rkRe" aria-label="Volg mijn trein"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="rkBase" aria-label="Kaart licht of donker"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div><div class="rkMsg" id="rkMsg" hidden></div><div class="spw rmSp" id="rmLn"></div><span class="spz rmZ"><button data-z="-1" aria-label="Uitzoomen">−</button><button data-z="1" aria-label="Inzoomen">+</button></span><button id="rmFollow" hidden>◎ Volg mij</button></div>
   <div class="rmFoot"><span class="num" id="rmSpd"></span><span id="rmDn"></span><span class="num" id="rmKm"></span></div>
 </div>
 <div id="fin" hidden role="dialog" aria-label="Rit klaar">
@@ -794,7 +794,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 .rkT.me .lb{background:#d9001b;border-color:#fff;box-shadow:0 0 18px #ff2d4588}
 .rkS{font:600 13px Barlow,sans-serif;color:#fffd;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap;pointer-events:none}
 .rkS b{display:inline-block;width:8px;height:8px;border-radius:99px;background:#fff;margin-right:6px;box-shadow:0 0 0 3px #ffffff33}
-#rm.rkOn .rmSp,#rm.rkOn #rmFollow,#rm.rkOn .rmZ{display:none!important}
+#rm.rkOn .rmSp,#rm.rkOn #rmFollow{display:none!important}#rm.rkOn .rmZ{z-index:3}
 #rm.rkOn .rmLnW::before,#rm.rkOn .rmLnW::after{display:none}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.40 0.55 0.15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
@@ -851,7 +851,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='2.9.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.0.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2453,7 +2453,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
   return{myY,H};
 }
 function spFollow(el,r,down,force){if(r?.myY==null)return;const tgt=r.myY-el.clientHeight*(down?0.32:0.68);if(force||Math.abs(el.scrollTop-tgt)>3){el.scrollTo({top:tgt,behavior:Math.abs(el.scrollTop-tgt)>el.clientHeight?'auto':'smooth'})}}
-function spZoom(d){SPZ.z=Math.max(60,Math.min(420,Math.round(SPZ.z*(d>0?1.35:1/1.35))));store.set('tl_spz',SPZ.z);for(const el of[$('spL'),$('rmLn')])if(el)el.dataset.h='';render();if(!$('lijn').hidden)renderLine()}
+function spZoom(d){if(RK.mode==='kaart'&&RK.ok&&$('rm')&&!$('rm').hidden){RK.z=Math.max(12,Math.min(19,RK.z+(d>0?.6:-.6)));store.set('tl_rkz',RK.z.toFixed(2));return}SPZ.z=Math.max(60,Math.min(420,Math.round(SPZ.z*(d>0?1.35:1/1.35))));store.set('tl_spz',SPZ.z);for(const el of[$('spL'),$('rmLn')])if(el)el.dataset.h='';render();if(!$('lijn').hidden)renderLine()}
 // ---- rijmodus: groot, rustig, scherm blijft aan ----
 const RM={on:false,lock:null};
 async function rmWake(){try{if('wakeLock' in navigator){RM.lock=await navigator.wakeLock.request('screen');($('rmLock')||{}).textContent='scherm blijft aan';RM.lock.addEventListener('release',()=>{if(RM.on)($('rmLock')||{}).textContent=''})}else ($('rmLock')||{}).textContent=''}catch(e){($('rmLock')||{}).textContent=''}}
@@ -2495,7 +2495,8 @@ function rmRender(now,x,g,t,ah,kn){
   const room=innerHeight<760?1:2;
   $('rmChips').innerHTML=ch.slice(0,room).map(c=>`<div class="chip2" style="--c:${c[1]}"${c[4]?` data-nr="${esc(c[4])}"`:''}><i>${c[2]}</i><span>${c[3]}</span></div>`).join('');
   // meelopend sporenplan op schaal; zelf vegen kan, na 8 s volgt hij je weer
-  RM.g=g;try{if(RK.mode==='kaart'&&!RK.err){if(!RK.map)rkEnsure();rkUpdate(now,x,g)}}catch(e){}
+  RM.g=g;$('rm').classList.toggle('rkOn',RK.mode==='kaart'&&!RK.err&&RK.ok);   // className hierboven wist deze klasse
+  RM.g=g;try{if(RK.mode==='kaart'&&!RK.err){if(!RK.ok)rkEnsure();else{rkUpdate(now,x,g);rkLoop()}}}catch(e){}
   {const ln=$('rmLn'),r=sporenplan(ln,{big:true}),idle=Date.now()-(RM.userT||0)>8000;$('rmFollow').hidden=idle;
    const dr=(STKM[S.stops.at(-1)?.name]??0)<(STKM[S.stops[0]?.name]??0);if(idle)spFollow(ln,r,dr)}
   // onderbalk: snelheid · wat er na deze rit komt · km
@@ -2685,7 +2686,7 @@ function sndX(kind){if(!SND.on||Date.now()-SND.t0<4000||Date.now()-SND.last<1500
     location.hash=ORD[i]==='live'?'':'#'+ORD[i];if(!ORD[i]||ORD[i]==='live')view()},{passive:true})}
 // treinen glijden: bewegende laag 4x per seconde bijwerken
 setInterval(()=>{if(document.hidden)return;try{if(location.hash==='#lijn'&&$('spL')?.offsetParent)sporenplan($('spL'));
-  const rm=document.getElementById('rm');if(rm&&!rm.hidden&&$('rmLn')){if(RK.mode==='kaart'&&RK.map){const n=Date.now();rkUpdate(n,status(n),RM.g)}else sporenplan($('rmLn'),{big:true})}}catch(e){}},250);
+  const rm=document.getElementById('rm');if(rm&&!rm.hidden&&$('rmLn')){if(RK.mode==='kaart'&&RK.ok){const n=Date.now();rkUpdate(n,status(n),RM.g)}else sporenplan($('rmLn'),{big:true})}}catch(e){}},250);
 // ---------- dienstrapport ----------
 function repData(){if(!LOG.rides.length&&!LOG.sample)try{LOG.sample=sampleRides()}catch(e){}
   const rides=(LOG.rides.length?LOG.rides:(LOG.sample||[])).filter(r=>r.start&&r.stops?.length);if(!rides.length)return null;
@@ -2710,64 +2711,46 @@ function repOpen(){const d=repData(),el=$('rep');haptic(2);
   <div class="rb"><button id="repX" class="pri">Sluiten</button></div>`;
   el.hidden=false;el.scrollTop=0;$('repX').onclick=()=>{el.hidden=true;haptic()}}
 $('repOpen').addEventListener('click',repOpen);
-// ---------- rijkaart: echte kaart, op GPS, juiste spoor ----------
-const RK={mode:store.get('tl_rkmode','kaart'),map:null,loading:false,err:'',free:false,base:store.get('tl_rkbase','dark'),mk:new Map(),key:{},rails:null,railT:0,z:+store.get('tl_rkz','15.6')||15.6,t:0,stn:false};
-const RK_STYLE=()=>`https://tiles.openfreemap.org/styles/${RK.base==='light'?'positron':'dark'}`;
-function rkSetMode(m){if(m==='kaart'&&RK.err){RK.err='';if(RK.map&&!RK.ok){try{RK.map.remove()}catch(_){}RK.map=null}}RK.mode=m;store.set('tl_rkmode',m);rkUi();if(m==='kaart')rkEnsure();render()}
-function rkUi(){const on=RK.mode==='kaart'&&!RK.err&&!!RK.ok;$('rm').classList.toggle('rkOn',on);$('rmMap').hidden=!on;$('rkCtl').hidden=!on;
-  for(const b of $('rkSeg').children)b.classList.toggle('on',b.dataset.m===(on?'kaart':'schema'));
-  $('rkMsg').hidden=!(RK.mode==='kaart'&&(RK.err||(RK.loading||(RK.map&&!RK.ok))));$('rkMsg').textContent=RK.err?RK.err+' Het schema wordt gebruikt. Tik op Kaart om opnieuw te proberen.':'Kaart laden…';$('rkRe').classList.toggle('off',RK.free)}
-async function rkLoadLib(){if(window.maplibregl)return;
-  const css=['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css'];
-  const js=['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js'];
-  for(let i=0;i<js.length;i++){try{await new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=css[i];document.head.appendChild(l);
-      const sc=document.createElement('script');sc.src=js[i];sc.onload=ok;sc.onerror=()=>no();document.head.appendChild(sc);setTimeout(no,12000)});if(window.maplibregl)return}catch(e){}}
-  throw new Error('Kaartbibliotheek niet geladen (geen internet of geblokkeerd).')}
-async function rkEnsure(){
-  if(RK.map||RK.loading)return;RK.loading=true;RK.err='';rkUi();
-  try{
-    await rkLoadLib();
-    const c=LINE[0];$('rmMap').hidden=false;
-    RK.map=new maplibregl.Map({container:'rmMap',style:RK_STYLE(),center:[c[2],c[1]],zoom:RK.z,pitch:0,attributionControl:{compact:true},fadeDuration:0,dragRotate:true,pitchWithRotate:false});
-    for(const ev of['dragstart','rotatestart'])RK.map.on(ev,e=>{if(e.originalEvent){RK.free=true;rkUi()}});
-    RK.map.on('zoomend',e=>{if(e.originalEvent){RK.z=RK.map.getZoom();store.set('tl_rkz',RK.z.toFixed(2))}});
-    RK.map.on('style.load',()=>{RK.ok=true;rkStyle();rkUi();render()});
-    RK.map.on('error',e=>{RK.lastErr=String(e?.error?.message||e?.error||'onbekend')});   // losse tegel- of iconfouten zijn niet fataal; alleen de time-out hieronder
-    RK.map.on('sourcedata',e=>{if(e.sourceId==='openmaptiles'&&e.isSourceLoaded)RK.railT=0});
-    setTimeout(()=>{if(RK.map&&!RK.ok){RK.err='Kaart laadt niet (kaartserver niet bereikbaar'+(inClaude?', of geblokkeerd in de Claude-viewer':'')+(RK.lastErr?': '+RK.lastErr:'')+').';rkUi()}},15000);
-  }catch(e){RK.err=e.message;RK.map=null;rkUi()}finally{RK.loading=false}
-}
-// omgeving gedimd en ingetogen, sporen en bruggen op de voorgrond
-function rkStyle(){const m=RK.map,dark=RK.base!=='light';RK.stn=false;
-  for(const l of m.getStyle().layers){try{
-    if(l.type==='background')m.setPaintProperty(l.id,'background-color',dark?'#0d1013':'#eef0f2');
-    else if(l.type==='fill')m.setPaintProperty(l.id,'fill-opacity',dark?.38:.45);
-    else if(l.type==='line'){const rail=/rail|transit/i.test(l.id);m.setPaintProperty(l.id,'line-opacity',rail?0:(dark?.32:.4))}
-    else if(l.type==='symbol'){const keep=/place|water_name/i.test(l.id);if(keep){m.setPaintProperty(l.id,'text-opacity',.45);try{m.setPaintProperty(l.id,'icon-opacity',0)}catch(_){}}else m.setLayoutProperty(l.id,'visibility','none')}
-    else if(l.type==='fill-extrusion')m.setLayoutProperty(l.id,'visibility','none');
-  }catch(_){}}
-  const R=['==',['get','class'],'rail'],SVC=['has','service'],BR=['==',['get','brunnel'],'bridge'],W=(a,b)=>['interpolate',['exponential',1.6],['zoom'],12,a,18,b];
-  const fg=dark?'#e9eef3':'#22272c',bg=dark?'#0d1013':'#ffffff';
-  const add=(id,f,paint,lay={'line-cap':'round','line-join':'round'})=>{if(!m.getLayer(id))m.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',filter:f,paint,layout:lay})};
-  add('rk-br-deck',['all',R,BR],{'line-color':dark?'#2a3138':'#d4d9de','line-width':W(7,34)},{'line-cap':'butt'});
-  add('rk-br-edge',['all',R,BR],{'line-color':dark?'#8b97a3':'#6b7682','line-width':W(.8,2.2),'line-gap-width':W(6,32)},{'line-cap':'butt'});
-  add('rk-svc',['all',R,SVC],{'line-color':dark?'#8b96a1':'#7d8791','line-width':W(.5,2.6),'line-opacity':.85});
-  add('rk-glow',['all',R,['!',SVC]],{'line-color':dark?'#ffffff':'#000000','line-width':W(3,16),'line-blur':W(2,8),'line-opacity':dark?.12:.06});
-  add('rk-case',['all',R,['!',SVC]],{'line-color':bg,'line-width':W(2.4,8)});
-  add('rk-main',['all',R,['!',SVC]],{'line-color':fg,'line-width':W(1.2,4.2)});
-  if(!m.getSource('rk-me')){m.addSource('rk-me',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    m.addLayer({id:'rk-me-trk',type:'line',source:'rk-me',paint:{'line-color':'#ff2d45','line-width':W(2,7),'line-opacity':.95,'line-blur':.5},layout:{'line-cap':'round'}})}
-  rkStations()}
-function rkStations(){const m=RK.map;if(RK.stn||!m)return;RK.stn=true;
-  for(const [n,la,lo] of LINE){const el=document.createElement('div');el.className='rkS';el.innerHTML='<b></b>'+esc(n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek'));
-    el.style.cursor='pointer';el.style.pointerEvents='auto';el.addEventListener('click',()=>openStation(n));new maplibregl.Marker({element:el,anchor:'left',offset:[-4,0]}).setLngLat([lo,la]).addTo(m)}}
-// sporen uit de kaarttegels halen (zelfde OSM-sporen als je ziet)
-function rkRails(now){const m=RK.map;if(!m||!m.isStyleLoaded())return RK.rails||[];if(RK.rails&&now-RK.railT<3000)return RK.rails;
-  let fs=[];try{fs=m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation',filter:['==',['get','class'],'rail']})}catch(e){}
-  const out=[];for(const f of fs){const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
-    for(const c of ls)if(c.length>1)out.push({c,svc:!!f.properties?.service,key:(f.id??'')+':'+c[0][0].toFixed(5)+','+c[0][1].toFixed(5)})}
-  RK.rails=out;RK.railT=now;return out}
-// dichtstbijzijnde spoor: GPS weegt het zwaarst, rijrichting (rechts rijden) beslist bij twijfel, vasthouden aan het vorige spoor
+// ---------- rijkaart: eigen tekening op echte ProRail-spoorligging, GPS, juiste spoor ----------
+// sporen: PDOK ProRail spooras (alle sporen, ook emplacementen) · bruggen: OpenStreetMap · omgeving: CARTO-kaarttegels gedimd
+const RK={mode:store.get('tl_rkmode','kaart'),base:store.get('tl_rkbase','dark'),z:+store.get('tl_rkz','16.2')||16.2,free:false,err:'',ok:false,loading:false,
+  rails:[],br:[],cam:null,tgt:null,items:[],key:{},t:0,tiles:new Map(),raf:0,lab:[]};
+const GEO_BB=[4.62,51.775,5.33,51.905];
+const RK_TILE=(z,x,y)=>`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${RK.base==='light'?'light_nolabels':'dark_nolabels'}/${z}/${x}/${y}@2x.png`;
+const MX=lng=>(lng+180)/360,MY=lat=>{const s=Math.sin(lat*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+function rkSetMode(m){if(m==='kaart'&&RK.err)RK.err='';RK.mode=m;store.set('tl_rkmode',m);rkUi();if(m==='kaart')rkEnsure();render()}
+function rkUi(){const on=RK.mode==='kaart'&&!RK.err&&RK.ok;$('rm').classList.toggle('rkOn',on);$('rmMap').hidden=!on;$('rkCtl').hidden=!on;
+  for(const b of $('rkSeg').children)b.classList.toggle('on',b.dataset.m===(RK.mode==='kaart'&&!RK.err?'kaart':'schema'));
+  const msg=RK.mode==='kaart'&&(RK.err||!RK.ok);$('rkMsg').hidden=!msg;$('rkMsg').textContent=RK.err?RK.err+' Het schema wordt gebruikt. Tik op Kaart om opnieuw te proberen.':'Spoorligging laden…';
+  $('rkRe').classList.toggle('off',RK.free);if(on)rkLoop()}
+// spoorligging ophalen (eenmalig, 30 dagen bewaard op de telefoon)
+async function geoCache(key,fn){let c=null;try{c=await caches.open('tl-geo')}catch(e){}
+  if(c){const hit=await c.match(key);if(hit){try{const j=await hit.json();if(Date.now()-j.t<30*864e5)return j.d}catch(e){}}}
+  const d=await fn();if(c&&d)try{await c.put(key,new Response(JSON.stringify({t:Date.now(),d})))}catch(e){}return d}
+const r6=v=>Math.round(v*1e6)/1e6;
+function thin(c){const o=[c[0]];for(let i=1;i<c.length-1;i++){const p=o[o.length-1];if(hav(p[1],p[0],c[i][1],c[i][0])>2.5)o.push(c[i])}o.push(c[c.length-1]);return o.map(q=>[r6(q[0]),r6(q[1])])}
+async function geoRails(){return geoCache('/geo/rails-v1',async()=>{
+  if(S.srv){try{const j=await (await fetch(S.srv+'?a=geo',{headers:{'X-Token':S.tok}})).json();if(j?.r?.length)return j.r}catch(e){}}
+  let url=`https://api.pdok.nl/prorail/spoorwegen/ogc/v1/collections/spooras/items?f=json&limit=1000&bbox=${GEO_BB.join(',')}`;const out=[];
+  for(let i=0;i<20&&url;i++){const j=await (await fetch(url,{headers:{Accept:'application/geo+json'}})).json();
+    for(const f of j.features||[]){const p=f.properties||{},g=f.geometry;if(!g||/gesloopt|vervallen/i.test(p.levenscyclus_status||''))continue;
+      const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const c of ls)if(c.length>1)out.push([String(p.naam||''),(p.levenscyclus_status||'')==='Bestaand'?1:0,thin(c)])}
+    url=(j.links||[]).find(l=>l.rel==='next')?.href||null}
+  if(out.length<5)throw new Error('Spoorligging van ProRail niet ontvangen.');return out})}
+async function geoBridges(){try{return await geoCache('/geo/bridges-v1',async()=>{
+  const q=`[out:json][timeout:60];way["railway"="rail"]["bridge"](${GEO_BB[1]},${GEO_BB[0]},${GEO_BB[3]},${GEO_BB[2]});out geom;`;
+  const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+  return (j.elements||[]).filter(e=>e.geometry?.length>1).map(e=>[String(e.tags?.name||e.tags?.['bridge:name']||''),e.geometry.map(p=>[r6(p.lon),r6(p.lat)])])})}catch(e){return[]}}
+async function rkEnsure(){if(RK.ok||RK.loading)return;RK.loading=true;RK.err='';rkUi();
+  try{const raw=await geoRails();
+    RK.rails=raw.map(([naam,ok,c],i)=>{const nx=new Float64Array(c.length),ny=new Float64Array(c.length);let x0=1,y0=1,x1=0,y1=0;
+      c.forEach((q,k)=>{nx[k]=MX(q[0]);ny[k]=MY(q[1]);x0=Math.min(x0,nx[k]);x1=Math.max(x1,nx[k]);y0=Math.min(y0,ny[k]);y1=Math.max(y1,ny[k])});
+      return{naam,ok,c,nx,ny,bb:[x0,y0,x1,y1],svc:false,key:naam+'#'+i,num:/^\d{1,2}[a-d]?$/i.test(naam)?naam.replace(/[a-d]$/i,''):''}});
+    // sporen dicht bij een perron: naam is het spoornummer → label bij het station
+    RK.lab=[];for(const [n,la,lo] of LINE)for(const r of RK.rails){if(!r.num)continue;let b=null;r.c.forEach((q,k)=>{const d=hav(la,lo,q[1],q[0]);if(!b||d<b.d)b={d,k}});
+      if(b&&b.d<400&&!RK.lab.some(l=>l.st===n&&l.num===r.num))RK.lab.push({st:n,num:r.num,lng:r.c[b.k][0],lat:r.c[b.k][1]})}
+    RK.ok=true;geoBridges().then(b=>{RK.br=b.map(([n,c])=>({n,nx:Float64Array.from(c,q=>MX(q[0])),ny:Float64Array.from(c,q=>MY(q[1]))}))});
+  }catch(e){RK.err=(e?.message||'Kaartgegevens niet bereikbaar')+'';}finally{RK.loading=false;rkUi();render()}}
 function rkSnap(rails,lat,lng,toLat,toLng,o={}){const kx=111320*Math.cos(lat*Math.PI/180),ky=110540,tx=(toLng-lng)*kx,ty=(toLat-lat)*ky;let best=null;const C=[];
   for(const r of rails){let b=null;for(let i=0;i<r.c.length-1;i++){const ax=(r.c[i][0]-lng)*kx,ay=(r.c[i][1]-lat)*ky,bx=(r.c[i+1][0]-lng)*kx,by=(r.c[i+1][1]-lat)*ky,dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;if(!l2)continue;
       const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l2)),px=ax+t*dx,py=ay+t*dy,d=Math.hypot(px,py);if(!b||d<b.d)b={d,px,py,dx,dy}}
@@ -2778,36 +2761,98 @@ function rkSnap(rails,lat,lng,toLat,toLng,o={}){const kx=111320*Math.cos(lat*Mat
   for(const c of C){c.sc=o.gps?c.d+(c.r.svc?7:0)-(c.r.key===o.prev?3.5:0)-(c.side>0?1.2:0):(c.r.svc?40:0)-c.side*0.8+c.d*0.25-(c.r.key===o.prev?2:0)}
   const pool=o.gps?C:(main.length?main:C);best=pool.sort((a,b)=>a.sc-b.sc)[0];
   return{lat:lat+best.py/ky,lng:lng+best.px/kx,brg:(Math.atan2(best.ux,best.uy)*180/Math.PI+360)%360,key:best.r.key,d:best.d,rail:best.r}}
-function rkArrow(c){return`<svg class="ar" viewBox="0 0 22 30"><path d="M11 1 L20 12 L16 12 L16 29 L6 29 L6 12 L2 12Z" fill="${c}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
-function rkMarker(id,lat,lng,brg,txt,c,me,nr){const m=RK.map;let mk=RK.mk.get(id);
-  if(!mk){const el=document.createElement('div');el.className='rkT'+(me?' me':'');el.innerHTML=rkArrow(c)+'<span class="lb"></span>';if(nr)el.addEventListener('click',e=>{e.stopPropagation();SV.name=null;openTrain(nr)});
-    mk=new maplibregl.Marker({element:el,anchor:'left',offset:[-11,0]}).setLngLat([lng,lat]).addTo(m);RK.mk.set(id,mk)}
-  const el=mk.getElement();el.style.setProperty('--c',c);el.querySelector('.lb').textContent=txt;el.querySelector('.ar path').setAttribute('fill',c);
-  el.querySelector('.ar').style.transform=`rotate(${brg-m.getBearing()}deg)`;mk.setLngLat([lng,lat]);mk._seen=1}
-function rkUpdate(now,x,g){const m=RK.map;if(!m||!RK.ok||!TRK.pts||RK.mode!=='kaart')return;if(now-RK.t<240)return;RK.t=now;
-  const rails=rkRails(now);for(const mk of RK.mk.values())mk._seen=0;
-  const nextLL=(j,i)=>{const q=j[Math.min(j.length-1,Math.max(0,i))];const l=LINE[LI(q.name)];return l?[l[1],l[2]]:null};
-  // eigen trein: GPS als die vers en nauwkeurig is, anders dienstregeling
+// posities van alle treinen bepalen (GPS voor jezelf, dienstregeling + kruisen voor de rest), op het juiste spoor
+function rkUpdate(now,x,g){if(!RK.ok||RK.mode!=='kaart'||!TRK.pts)return;if(now-RK.t<240)return;RK.t=now;
+  const rails=RK.rails,items=[],nextLL=(j,i)=>{const q=j[Math.min(j.length-1,Math.max(0,i))];const l=LINE[LI(q.name)];return l?[l[1],l[2]]:null};
+  const near=(la,lo)=>rails.filter(r=>{const X=MX(lo),Y=MY(la),e=4e-6;return X>=r.bb[0]-e&&X<=r.bb[2]+e&&Y>=r.bb[1]-e&&Y<=r.bb[3]+e});
+  const snapT=(raw,tg,o,trk)=>{let C=near(raw[0],raw[1]);if(trk){const T=C.filter(r=>r.num===String(trk));if(T.length){const s1=rkSnap(T,raw[0],raw[1],tg[0],tg[1],o);if(s1&&s1.d<(o.gps?25:60))return s1}}return rkSnap(C,raw[0],raw[1],tg[0],tg[1],o)};
   let me=null;const fresh=G.on&&G.fix&&now-G.fix.t<15000&&(G.fix.acc??99)<60;
-  if(x&&S.stops.length){const tgt=nextLL(S.stops,x.k==='end'?S.stops.length-1:x.k==='wait'?1:x.i+(x.k==='dwell'?1:0))||nextLL(S.stops,S.stops.length-1);
+  if(x&&S.stops.length){const ti=x.k==='end'?S.stops.length-1:x.k==='wait'?1:x.i+(x.k==='dwell'?1:0),tg=nextLL(S.stops,ti)||nextLL(S.stops,S.stops.length-1);
     let raw=null;if(fresh)raw=[G.fix.lat,G.fix.lng];else{const k=posKm(now,x,g);if(k!=null)raw=ptAtS(sAtKm(k))}
-    if(raw&&tgt){const sn=rkSnap(rails,raw[0],raw[1],tgt[0],tgt[1],{gps:fresh,prev:RK.key.me});
-      me=sn?{...sn}:{lat:raw[0],lng:raw[1],brg:(Math.atan2((tgt[1]-raw[1])*Math.cos(raw[0]*Math.PI/180),tgt[0]-raw[0])*180/Math.PI+360)%360};RK.key.me=sn?.key;
-      const dv=x.k==='ride'?dMin(x.tgt.aa,x.tgt.pa):0;rkMarker('me',me.lat,me.lng,me.brg,`${String(S.train)}${S.stops.find(q=>q.name===x.tgt?.name)?.track?' · sp '+S.stops.find(q=>q.name===x.tgt.name).track:''}${dv?' '+fmtD(dv):''}`,'#ff2d45',true,null);
-      try{m.getSource('rk-me').setData(sn?{type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'LineString',coordinates:sn.rail.c}}]}:{type:'FeatureCollection',features:[]})}catch(_){}}}
-  // andere treinen op de lijn: positie uit dienstregeling (incl. wachten bij kruisen), op het juiste spoor
+    const atSt=x.k==='wait'||x.k==='dwell'||x.k==='end'?(x.k==='wait'?S.stops[0]:x.tgt):null;
+    if(raw&&tg){const sn=snapT(raw,tg,{gps:fresh,prev:RK.key.me},atSt?.track);
+      me=sn||{lat:raw[0],lng:raw[1],brg:(Math.atan2((tg[1]-raw[1])*Math.cos(raw[0]*Math.PI/180),tg[0]-raw[0])*180/Math.PI+360)%360};RK.key.me=sn?.key;
+      const tr=(atSt||x.tgt)?.track,dv=x.k==='ride'?dMin(x.tgt.aa,x.tgt.pa):0;
+      items.push({me:true,nr:String(S.train),lat:me.lat,lng:me.lng,brg:me.brg,c:'#ff2d45',rail:sn?.rail,txt:`${S.train}${tr?' · sp '+tr:''}${dv?' '+fmtD(dv):''}`})}}
   try{const TT=LN.trains.filter(t=>t.nr!==String(S.train)),st=visStat(now,TT),PK=spHold(now,TT,st);
-    for(const t of TT){const P=PK.get(t),x1=st.get(t);if(!P||!x1)continue;const raw=ptAtS(sAtKm(P.k)),ni=Math.min(t.j.length-1,Math.ceil(P.pos)+(Number.isInteger(P.pos)?1:0)),tg=nextLL(t.j,ni)||nextLL(t.j,t.j.length-1);if(!tg)continue;
-      const sn=rkSnap(rails,raw[0],raw[1],tg[0],tg[1],{prev:RK.key[t.nr]})||{lat:raw[0],lng:raw[1],brg:0};RK.key[t.nr]=sn.key;
-      const q=t.j[Math.round(P.pos)],nx=x1.tgt,dl=dMin(x1.k==='ride'?nx.aa:nx.ad??nx.aa,x1.k==='ride'?nx.pa:nx.pd??nx.pa),c=dl>0?'#ff6b78':dl<0?'#ffb84d':'#3ad17a';
-      rkMarker('t'+t.nr,sn.lat,sn.lng,sn.brg,`${t.nr}${P.hold?' wacht':''}${q?.track&&Math.abs(P.pos-Math.round(P.pos))<.15?' · sp '+q.track:''}${dl?' '+fmtD(dl):''}`,c,false,t.nr)}}catch(e){}
-  for(const [id,mk] of RK.mk)if(!mk._seen){mk.remove();RK.mk.delete(id)}
-  // camera: meelopen, rijrichting naar boven, trein in het onderste deel
-  if(me&&!RK.free){const h=$('rmMap').clientHeight||300;m.easeTo({center:[me.lng,me.lat],bearing:me.brg,zoom:RK.z,padding:{top:h*0.42,bottom:0,left:0,right:0},duration:fresh?900:600,easing:t=>t})}}
+    for(const t of TT){const P=PK.get(t),x1=st.get(t);if(!P||!x1)continue;const raw=ptAtS(sAtKm(P.k)),ni=Math.min(t.j.length-1,Math.floor(P.pos)+1),tg=nextLL(t.j,ni)||nextLL(t.j,t.j.length-1);if(!tg)continue;
+      const inSt=Math.abs(P.pos-Math.round(P.pos))<.12,q=t.j[Math.round(P.pos)];
+      const sn=snapT(raw,tg,{prev:RK.key[t.nr]},inSt?q?.track:null)||{lat:raw[0],lng:raw[1],brg:0};RK.key[t.nr]=sn.key;
+      const nx=x1.tgt,dl=dMin(x1.k==='ride'?nx.aa:nx.ad??nx.aa,x1.k==='ride'?nx.pa:nx.pd??nx.pa),c=dl>0?'#ff6b78':dl<0?'#ffb84d':'#3ad17a';
+      items.push({nr:t.nr,lat:sn.lat,lng:sn.lng,brg:sn.brg,c,txt:`${t.nr}${P.hold?' wacht':''}${inSt&&q?.track?' · sp '+q.track:''}${dl?' '+fmtD(dl):''}`})}}catch(e){}
+  RK.items=items;if(me)RK.tgt={lat:me.lat,lng:me.lng,brg:me.brg};else if(!RK.tgt){const l=LINE[0];RK.tgt={lat:l[1],lng:l[2],brg:0}}
+  if(!RK.cam)RK.cam={...RK.tgt}}
+// tekenen: 60 beelden per seconde, camera glijdt naar de trein
+function rkLoop(){if(RK.raf)return;const f=()=>{RK.raf=0;if($('rm').hidden||RK.mode!=='kaart'||!RK.ok)return;rkDraw();RK.raf=requestAnimationFrame(f)};RK.raf=requestAnimationFrame(f)}
+function rkView(){const cv=$('rkCv'),W=cv.clientWidth,H=cv.clientHeight,c=RK.cam,S2=256*2**RK.z;return{W,H,S2,cx:MX(c.lng)*S2,cy:MY(c.lat)*S2,b:c.brg*Math.PI/180,ax:W/2,ay:H*0.66}}
+function rkScr(v,lat,lng){const dx=MX(lng)*v.S2-v.cx,dy=MY(lat)*v.S2-v.cy,cs=Math.cos(-v.b),sn=Math.sin(-v.b);return[v.ax+dx*cs-dy*sn,v.ay+dx*sn+dy*cs]}
+function rkDraw(){const cv=$('rkCv');if(!cv||!RK.cam)return;const dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  // camera naar doel
+  if(!RK.free&&RK.tgt){const c=RK.cam,t=RK.tgt,k=.12;c.lat+=(t.lat-c.lat)*k;c.lng+=(t.lng-c.lng)*k;let d=((t.brg-c.brg+540)%360)-180;c.brg=(c.brg+d*.08+360)%360}
+  const dark=RK.base!=='light',ctx=cv.getContext('2d'),v=rkView();ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=dark?'#0c0f12':'#eef0f2';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(v.ax,v.ay);ctx.rotate(-v.b);ctx.translate(-v.cx,-v.cy);
+  // omgeving: kaarttegels, gedimd
+  const tz=Math.max(0,Math.min(18,Math.floor(RK.z))),ts=256*2**(RK.z-tz),R=Math.hypot(W,H),n=2**tz;
+  const x0=Math.floor((v.cx-R)/ts),x1=Math.floor((v.cx+R)/ts),y0=Math.floor((v.cy-R)/ts),y1=Math.floor((v.cy+R)/ts);ctx.globalAlpha=dark?.42:.5;
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){if(y<0||y>=n)continue;const k=RK.base+tz+'/'+x+'/'+y;let im=RK.tiles.get(k);
+    if(!im){im=new Image();im.decoding='async';im.src=RK_TILE(tz,((x%n)+n)%n,y);RK.tiles.set(k,im);if(RK.tiles.size>220){const f=RK.tiles.keys().next().value;RK.tiles.delete(f)}}
+    if(im.complete&&im.naturalWidth)ctx.drawImage(im,x*ts,y*ts,ts+.6,ts+.6)}
+  ctx.globalAlpha=1;
+  const vx0=(v.cx-R)/v.S2,vx1=(v.cx+R)/v.S2,vy0=(v.cy-R)/v.S2,vy1=(v.cy+R)/v.S2,zs=2**(RK.z-16),lw=a=>Math.max(.6,a*zs);
+  const path=(nx,ny)=>{ctx.beginPath();for(let i=0;i<nx.length;i++){const X=nx[i]*v.S2,Y=ny[i]*v.S2;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}};
+  const vis=r=>!(r.bb[2]<vx0||r.bb[0]>vx1||r.bb[3]<vy0||r.bb[1]>vy1);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  // bruggen: dek en randen
+  for(const b of RK.br){path(b.nx,b.ny);ctx.lineCap='butt';ctx.strokeStyle=dark?'#2b333b':'#cfd5db';ctx.lineWidth=lw(16);ctx.stroke();ctx.strokeStyle=dark?'#7c8894':'#6b7682';ctx.lineWidth=lw(1.6);
+    ctx.save();ctx.setLineDash([]);ctx.stroke();ctx.restore()}
+  ctx.lineCap='round';
+  const VR=RK.rails.filter(vis);
+  // gloed, dan sporen
+  ctx.strokeStyle=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)';ctx.lineWidth=lw(9);for(const r of VR){path(r.nx,r.ny);ctx.stroke()}
+  ctx.strokeStyle=dark?'#0c0f12':'#ffffff';ctx.lineWidth=lw(4.4);for(const r of VR){path(r.nx,r.ny);ctx.stroke()}
+  for(const r of VR){path(r.nx,r.ny);ctx.strokeStyle=r.ok?(dark?'#dfe5ea':'#2a3036'):(dark?'#8a96a1':'#8a939c');ctx.lineWidth=lw(r.ok?2.2:1.6);ctx.stroke()}
+  // jouw spoor rood
+  const mi=RK.items.find(i=>i.me);if(mi?.rail){path(mi.rail.nx,mi.rail.ny);ctx.strokeStyle='rgba(255,45,69,.9)';ctx.lineWidth=lw(3);ctx.stroke()}
+  // treinen als treinstel langs het spoor
+  for(const it of RK.items){const X=MX(it.lng)*v.S2,Y=MY(it.lat)*v.S2,ppm=v.S2/(40075016*Math.cos(it.lat*Math.PI/180)),L=Math.max(22,60*ppm),Wd=Math.max(8,Math.min(14,3.2*ppm*1.6));/* treinstel ±60 m */ctx.save();ctx.translate(X,Y);ctx.rotate(it.brg*Math.PI/180);
+    ctx.shadowColor=it.c;ctx.shadowBlur=it.me?22:12;ctx.fillStyle=it.c;ctx.beginPath();ctx.roundRect(-Wd/2,-L/2,Wd,L,Wd/2.4);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(0,-L/2-7);ctx.lineTo(Wd/2,-L/2+2);ctx.lineTo(-Wd/2,-L/2+2);ctx.fill();
+    if(it.me){ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(-Wd/2,-L/2,Wd,L,Wd/2.4);ctx.stroke()}ctx.restore()}
+  ctx.restore();
+  // stations, spoornummers en treinlabels in schermcoördinaten
+  ctx.textBaseline='middle';const ink=dark?'#fff':'#1c2126',mute=dark?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';RK.hits=[];
+  for(const [nme,la,lo] of LINE){const [sx,sy]=rkScr(v,la,lo);if(sx<-80||sx>W+80||sy<-30||sy>H+30)continue;
+    const nm=nme.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek');
+    ctx.font=`700 ${RK.z>15?20:16}px Barlow,sans-serif`;const tw=ctx.measureText(nm).width,lx=16;
+    ctx.strokeStyle=mute;ctx.setLineDash([5,5]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(lx,sy+6);ctx.lineTo(Math.max(lx+tw,sx-16),sy+6);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=ink;ctx.shadowColor=dark?'#000':'#fff';ctx.shadowBlur=6;ctx.fillText(nm,lx,sy-8);ctx.shadowBlur=0;ctx.font='500 12px Barlow,sans-serif';ctx.fillStyle=mute;
+    ctx.fillText('km '+(STKM[nme]??0).toFixed(3).replace('.',','),lx,sy+20);RK.hits.push({x:lx,y:sy-22,w:Math.max(tw,80),h:48,st:nme})}
+  if(RK.z>=15){ctx.font='700 12px Barlow,sans-serif';ctx.fillStyle=mute;for(const l of RK.lab){const [sx,sy]=rkScr(v,l.lat,l.lng);if(sx>0&&sx<W&&sy>0&&sy<H)ctx.fillText(l.num,sx+9,sy)}}
+  const L2=RK.items.map(it=>{const [sx,sy]=rkScr(v,it.lat,it.lng);return{...it,sx,sy}}).filter(i=>i.sx>-60&&i.sx<W+60&&i.sy>-30&&i.sy<H+30).sort((a,b)=>a.sy-b.sy);let last=-1e9;
+  for(const it of L2){const up=Math.cos((it.brg-RK.cam.brg)*Math.PI/180)>=0,txt=(up?'▲ ':'▼ ')+it.txt;ctx.font='700 17px "Barlow Condensed",Barlow,sans-serif';const tw=ctx.measureText(txt).width+22;
+    let ly=Math.max(it.sy,last+30);last=ly;const left=it.sx>W*0.45,lx=left?Math.max(6,it.sx-26-tw):Math.min(W-tw-6,it.sx+26);
+    ctx.strokeStyle=it.c;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(it.sx+(left?-8:8),it.sy);ctx.lineTo(left?lx+tw:lx,ly);ctx.stroke();
+    ctx.fillStyle=it.me?'#d9001b':(dark?'rgba(18,22,26,.92)':'rgba(255,255,255,.94)');ctx.shadowColor=it.me?'#ff2d45':'transparent';ctx.shadowBlur=it.me?16:0;
+    ctx.beginPath();ctx.roundRect(lx,ly-15,tw,30,9);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=it.me?'#fff':it.c;ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle=it.me?'#fff':ink;ctx.fillText(txt,lx+11,ly+1);RK.hits.push({x:lx,y:ly-15,w:tw,h:30,nr:it.me?null:it.nr})}
+}
+// aanraken: slepen = vrij kijken, knijpen = zoomen, tik op trein of station
+{const P=new Map();let d0=0,z0=0,moved=false;const cv=()=>$('rkCv');
+ document.addEventListener('pointerdown',e=>{if(e.target.id!=='rkCv')return;P.set(e.pointerId,[e.clientX,e.clientY]);moved=false;if(P.size===2){const[a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=RK.z}});
+ document.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!RK.cam)return;const p=P.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+   if(P.size===1){if(Math.abs(dx)+Math.abs(dy)<1)return;moved=true;RK.free=true;rkUi();const v=rkView(),cs=Math.cos(v.b),sn=Math.sin(v.b),wx=dx*cs-dy*sn,wy=dx*sn+dy*cs;
+     const X=MX(RK.cam.lng)-wx/v.S2,Y=MY(RK.cam.lat)-wy/v.S2;RK.cam.lng=X*360-180;RK.cam.lat=Math.atan(Math.sinh(Math.PI*(1-2*Y)))*180/Math.PI}
+   else if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>0){RK.z=Math.max(12,Math.min(19,z0+Math.log2(d/d0)));moved=true}}});
+ const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)d0=0;store.set('tl_rkz',RK.z.toFixed(2));
+   if(!moved&&e.target.id==='rkCv'){const r=cv().getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=(RK.hits||[]).find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+     if(h?.nr){SV.name=null;openTrain(h.nr)}else if(h?.st)openStation(h.st)}};
+ document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+ document.addEventListener('wheel',e=>{if(e.target.id!=='rkCv')return;e.preventDefault();RK.z=Math.max(12,Math.min(19,RK.z-e.deltaY*0.002));store.set('tl_rkz',RK.z.toFixed(2))},{passive:false})}
 $('rkSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)rkSetMode(b.dataset.m)});
 $('rkRe').addEventListener('click',()=>{RK.free=false;RK.t=0;rkUi();render()});
-$('rkBase').addEventListener('click',()=>{RK.base=RK.base==='light'?'dark':'light';store.set('tl_rkbase',RK.base);for(const mk of RK.mk.values())mk.remove();RK.mk.clear();
-  document.querySelectorAll('#rmMap .rkS').forEach(e=>e.parentElement?.remove?.());if(RK.map)RK.map.setStyle(RK_STYLE())});
+$('rkBase').addEventListener('click',()=>{RK.base=RK.base==='light'?'dark':'light';store.set('tl_rkbase',RK.base);RK.tiles.clear()});
 
 $('fWake').checked=WK.on;$('fWake').addEventListener('change',e=>{WK.on=e.target.checked;store.set('tl_wake',WK.on?'1':'');if(WK.on)wakeAll();else{try{WK.lock?.release()}catch(_){}WK.lock=null}});
 // ---------- eerste start: welkom, op beginscherm zetten, toestemmingen ----------
@@ -3078,7 +3123,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,rkSnap,loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,rkSnap,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
