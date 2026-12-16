@@ -282,6 +282,7 @@ function dienstReminders($d, $now) {
 
 /* ---------- controle per minuut ---------- */
 function cron() {
+  jsave('cron_last.json', ['t' => time()]);
   $subs = jload('subs.json', []); if (!$subs) return ['subs' => 0];
   $now = time(); $dis = null; $byTrain = []; $changes = []; $sent = 0; $lineEv = null;
   foreach ($subs as $ep => $s) if (!empty($s['train'])) $byTrain[$s['train']][] = $ep;
@@ -503,6 +504,11 @@ switch ($a) {
       $tp[] = ['id' => (string)$t['id'], 'date' => (string)($t['date'] ?? ''), 'rit' => array_values(array_unique(array_map('strval', array_column(array_filter($t['items'], fn($i) => ($i['type'] ?? '') === 'rit'), 'nr'))))];
     }
     jsave('tpl_' . md5($ep) . '.json', $tp); out(['ok' => true, 'n' => count($tp)]);
+  case 'health':   // controle achtergrondmeldingen: draait de cron, kent de server dit toestel?
+    auth(); $in = body(); $ep = $in['endpoint'] ?? ''; $subs = jload('subs.json', []); $c = jload('cron_last.json', []); $x = $subs[$ep] ?? null;
+    $r = ['now' => time(), 'cron' => $c['t'] ?? null, 'known' => (bool)$x, 'train' => $x['train'] ?? '', 'status' => !empty($x['status']), 'dienst' => !empty($x['dienst']['items']), 'dienstDate' => $x['dienst']['date'] ?? ''];
+    if ($x && !empty($in['test'])) $r['push'] = push($ep, [['title' => 'Testmelding Trein live', 'body' => 'Komt deze binnen terwijl de app dicht is? Dan werken achtergrondmeldingen.']]);
+    out($r);
   case 'unsubscribe':
     auth(); $in = body(); $subs = jload('subs.json', []); unset($subs[$in['endpoint'] ?? '']); jsave('subs.json', $subs); out(['ok' => true]);
   case 'latest':

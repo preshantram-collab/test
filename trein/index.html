@@ -896,6 +896,8 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
     <div class="chk"><input type="checkbox" id="fStatus"><label for="fStatus" style="margin:0;color:var(--ink)">Statusmelding op vergrendelscherm: je trein bij elk station, en je huidige dienststap met wat daarna komt</label></div>
     <button class="pri" id="pushBtn" style="width:100%;min-height:46px;border-radius:12px;border:0;font-weight:600;margin-top:14px;cursor:pointer">Pushmeldingen op vergrendelscherm aanzetten</button>
     <div class="note" id="pushSt"></div>
+    <button class="sec" id="hlBtn" style="width:100%;min-height:42px;border-radius:12px;font-weight:600;margin-top:8px;cursor:pointer">Achtergrondmeldingen controleren</button>
+    <div class="note" id="hlSt" style="white-space:pre-line"></div>
     <div class="btns"><button class="sec" id="cancel">Sluiten</button><button class="pri" id="save">Opslaan</button></div>
     <p class="note" id="verNote" style="text-align:center;opacity:.7"></p>
     <p class="note">Met eigen server blijft je NS-sleutel op de server en werken pushmeldingen ook als je telefoon vergrendeld is. Op iPhone: eerst in Safari Deel → “Zet op beginscherm”, dan de app vanaf het beginscherm openen.</p>
@@ -903,7 +905,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.3.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.3.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -3085,6 +3087,24 @@ function syncPush(){
   srvPost('train',{endpoint:S.pushEp,train:S.train,auto:S.auto,status:S.status,ovt:FD.ovt,maxw:FD.maxw}).catch(()=>{S.pushed=''});
 }
 $('pushBtn').addEventListener('click',enablePush);
+async function pushHealth(test){
+  const out=$('hlSt'),L=[],ok=(b,t)=>L.push((b?'✅ ':'❌ ')+t);out.textContent='Bezig…';
+  const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  ok(st,st?'Geopend vanaf beginscherm':'Niet vanaf beginscherm geopend: op iPhone werken meldingen op de achtergrond alleen als de app op je beginscherm staat');
+  const perm=window.Notification?Notification.permission:'none';ok(perm==='granted',perm==='granted'?'Meldingen toegestaan':'Meldingen niet toegestaan (Instellingen → Meldingen → Trein live)');
+  ok(!!S.srv,S.srv?'Eigen server ingesteld':'Geen server ingesteld: zonder server komen er alleen meldingen als de app open is');
+  let sub=null;try{const reg=await navigator.serviceWorker?.getRegistration();sub=await reg?.pushManager?.getSubscription()}catch(e){}
+  ok(!!sub,sub?'Pushabonnement actief op dit toestel':'Geen pushabonnement: tik op "Pushmeldingen op vergrendelscherm aanzetten"');
+  if(sub&&S.pushEp!==sub.endpoint){S.pushEp=sub.endpoint;store.set('tl_pushep',S.pushEp)}
+  if(S.srv&&sub){try{const r=await srvPost('health',{endpoint:sub.endpoint,test:!!test});
+    const age=r.cron?r.now-r.cron:null;ok(age!==null&&age<180,age===null?'Cron heeft nog nooit gedraaid: stel op je server een cronjob in die elke minuut api.php?a=cron aanroept':age<180?'Cron draait (laatst '+age+' s geleden)':'Cron draait niet meer (laatst '+Math.round(age/60)+' min geleden): controleer de cronjob op je server');
+    ok(r.known,r.known?'Server kent dit toestel (trein '+(r.train||'–')+')':'Server kent dit toestel niet: zet pushmeldingen opnieuw aan');
+    if(r.known){ok(r.status,r.status?'Statusmelding staat aan':'Statusmelding staat uit (vinkje hierboven, dan Opslaan)');
+      ok(r.dienst,r.dienst?'Dienst staat op de server ('+r.dienstDate+')':'Geen dienst op de server: open je dienst in de app, die wordt dan verstuurd');
+      if(!r.dienst)syncDienst();if(test)ok(r.push>=200&&r.push<300,r.push>=200&&r.push<300?'Testmelding verstuurd: sluit de app, hij komt binnen enkele seconden':'Testmelding mislukt (code '+r.push+')')}
+  }catch(e){ok(false,'Server niet bereikbaar: '+e.message)}}
+  out.textContent=L.join('\n')+(sub&&S.srv?'':'')}
+$('hlBtn').addEventListener('click',()=>pushHealth(true));
 
 // ---- meldingen ----
 const N={on:store.get('tl_notif','')==='1',seen:new Set(JSON.parse(store.get('tl_seen','[]'))),lastDelay:null,reg:null};
