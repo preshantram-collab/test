@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.0.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.0.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,9 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.0.1 — 16 december 2026
+- Rijkaart schematisch en strak: geen fototegels meer; omgeving als eigen lijnen uit OpenStreetMap (water, rivieren, hoofdwegen) heel ingetogen, perrons als grijze vlakken, spoorbruggen met dek
 
 ### v3.0.0 — 16 december 2026
 - **Rijkaart opnieuw gebouwd**, zonder kaartbibliotheek of WebGL: eigen tekening op de echte ProRail-spoorligging (PDOK *spooras*: alle sporen, ook emplacementen), spoorbruggen uit OpenStreetMap, omgeving als gedimde kaarttegels
