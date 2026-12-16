@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.9.2-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.10.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.10.0 — 16 december 2026
+- **Materieel per rit**: icoontjes voor enkel of dubbel stel op het overzicht en in de rit (type, zitplaatsen, stelnummers, waar gekoppeld of ontkoppeld wordt), als NS dat meegeeft
+- **Drukte per station** (rustig / gemiddeld / druk) in de rit
+- **Werkzaamheden komende week** op het overzicht, met wanneer en het advies; *raakt jouw dienst* als het op je dienstdag valt
+- NS-meldingen ook op het overzicht als je geen trein volgt
 
 ### v3.9.2 — 16 december 2026
 - **Melding bij brugopening**: op je telefoon (pushmelding via de server, ook als de app dicht is) en in de app, bij openen én weer dicht. Op het overzicht staat bovenaan een blauwe kaart zolang een brug openstaat

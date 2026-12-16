@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.9.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.10.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -975,11 +975,21 @@ async function journey0(nr){
   const sh=x=>x==null?x:x+shift;
   return st.map(s=>({...s,pa:sh(s.pa),aa:s.pa==null?null:sh(s.pa),pd:sh(s.pd),ad:s.pd==null?null:sh(s.pd),shifted:true}));
 }
+function stockOf(k){if(!k)return null;const parts=k.trainParts||[],n=k.numberOfParts||parts.length||0;if(!n)return null;
+  return{n,type:k.trainType||'',seats:k.numberOfSeats||0,ids:parts.map(p=>p.stockIdentifier).filter(Boolean)}}
+/* eigen icoon van een treinstel (2-delig motorrijtuig), n stuks achter elkaar */
+function stelIcon(n,h=18){n=Math.max(1,Math.min(4,n|0));const w=64,g=3,W=n*w+(n-1)*g;let u='';
+  for(let i=0;i<n;i++){const x=i*(w+g);u+=`<g transform="translate(${x} 0)"><path d="M2 8 Q2 3 9 3 H30 V19 H4 Q2 19 2 16Z" class="sb"/><path d="M34 3 H55 Q62 3 62 8 V16 Q62 19 60 19 H34Z" class="sb"/><rect x="30" y="4" width="4" height="15" class="sj"/>
+  <path d="M3 9 Q3 5 8 5 H11 V10 H3Z" class="sw"/><path d="M53 5 H56 Q61 5 61 9 V10 H53Z" class="sw"/><rect x="14" y="6" width="5" height="4" rx=".8" class="sw"/><rect x="21" y="6" width="5" height="4" rx=".8" class="sw"/><rect x="38" y="6" width="5" height="4" rx=".8" class="sw"/><rect x="45" y="6" width="5" height="4" rx=".8" class="sw"/>
+  <rect x="2" y="13.5" width="60" height="1.6" class="sl"/><circle cx="10" cy="20.5" r="1.8" class="sk"/><circle cx="32" cy="20.5" r="1.8" class="sk"/><circle cx="54" cy="20.5" r="1.8" class="sk"/></g>`}
+  return`<svg class="stel" viewBox="0 0 ${W} 23" height="${h}" width="${(W/23*h).toFixed(0)}" role="img" aria-label="${n} ${n>1?'stellen':'stel'}">${u}</svg>`}
+const CROWD={LOW:['rustig',1],MEDIUM:['gemiddeld',2],HIGH:['druk',3]};
+function crowdIcon(c){const x=CROWD[c];if(!x)return'';return`<span class="crw c${x[1]}" title="${x[0]}">${[1,2,3].map(i=>`<i class="${i<=x[1]?'on':''}"></i>`).join('')}<em>${x[0]}</em></span>`}
 function normStops(j){
   return(j.payload?.stops||[]).filter(s=>s.status!=='PASSING').map(s=>{const a=s.arrivals?.[0]||{},d=s.departures?.[0]||{};const pa=T(a.plannedTime),pd=T(d.plannedTime);
     return{name:s.stop?.name||'?',uic:s.stop?.uicCode||'',lat:s.stop?.lat,lng:s.stop?.lng,pa,aa:T(a.actualTime)??pa,pd,ad:T(d.actualTime)??pd,
       track:d.actualTrack||d.plannedTrack||a.actualTrack||a.plannedTrack||'',ptrack:a.plannedTrack||d.plannedTrack||'',
-      tch:trkChg(a)||trkChg(d),cancelled:!!(a.cancelled||d.cancelled)}});
+      tch:trkChg(a)||trkChg(d),cancelled:!!(a.cancelled||d.cancelled),crowd:d.crowdForecast||a.crowdForecast||'',stock:stockOf(s.actualStock||s.plannedStock)}});
 }
 async function loadJourney(){
   const tr=String(S.train);let st=await journey(tr,true);
@@ -1014,7 +1024,7 @@ async function loadCross(){
   S.cross=out;
 }
 async function loadDisr(){
-  try{const j=await api('/v3/disruptions?isActive=true');const names=S.stops.map(s=>s.name);
+  try{const j=await api('/v3/disruptions?isActive=true');const names=S.stops.length?S.stops.map(s=>s.name):LINE.map(l=>l[0]);
     S.disr=(Array.isArray(j)?j:[]).filter(d=>names.some(n=>JSON.stringify(d).includes(n))).slice(0,3)
       .map(d=>({id:d.id||d.title,title:d.title||'Melding',desc:d.timespans?.[0]?.situation?.label||d.description||d.expectedDuration?.description||'',raw:d}));
     for(const d of S.disr)if(document.hidden)notify('⚠ '+d.title,d.desc,'disr-'+d.id);
@@ -1093,7 +1103,7 @@ function demo(){
 }
 
 async function refresh(full){
-  if(!S.train){try{await Promise.all([loadLine(),full||!S.disr.length?loadDisr().catch(()=>{}):0])}catch(e){}render();return}
+  if(!S.train){try{await Promise.all([loadLine(),full||!S.disr.length?loadDisr().catch(()=>{}):0,S.demo?0:loadWork(full)])}catch(e){}render();return}
   if(S.demo){demo();render();return}
   if(!S.key&&!S.srv){S.err='Geen server of API-sleutel ingesteld.';render();return}
   try{await loadJourney();syncPush();if(full)await Promise.all([loadCross(),loadDisr(),loadTurn().catch(()=>{})]);S.err='';S.upd=Date.now();
@@ -1318,6 +1328,8 @@ function tripHTML(){
   const j=t.j,gone=j.every(q=>q.cancelled),ok=j.filter(q=>!q.cancelled),x=gone?null:status(now,ok.length>1?ok:j);
   const lt=j.find(q=>!q.cancelled&&(q.aa||q.ad||0)>now)||j.at(-1),cd=Math.round((((lt.aa??lt.ad)-(lt.pa??lt.pd))||0)/60000),
     head=gone?'':`<div class="card tdh"><div class="tdh1"><span>Vertraging nu<small>verwacht in ${esc(lt.name)}</small></span><em class="${cd>=3?'l':cd>=1?'m':'o'} num">${cd>0?'+'+cd+' min':'op tijd'}</em></div>
+      ${(()=>{const k=(j.find(q=>q.stock&&(q.ad??q.aa)>=now)||j.find(q=>q.stock))?.stock;if(!k)return'';const chg=j.filter((q,i)=>i&&q.stock&&j[i-1].stock&&q.stock.n!==j[i-1].stock.n);
+        return`<div class="tmat">${stelIcon(k.n,22)}<span><b>${k.n===1?'Enkel stel':k.n===2?'Dubbel stel':k.n+' stellen'}</b><small>${esc([k.type,k.seats?k.seats+' zitplaatsen':'',k.ids.length?'nr '+k.ids.join(' + '):''].filter(Boolean).join(' · '))}</small></span></div>${chg.map(q=>`<div class="k">In ${esc(q.name)}: ${q.stock.n>j[j.indexOf(q)-1].stock.n?'koppelen':'ontkoppelen'} naar ${q.stock.n} ${q.stock.n>1?'stellen':'stel'}</div>`).join('')}`})()}
       ${String(t.nr)===String(S.train)?'<div class="k">Dit is de trein die je volgt</div>':`<button class="tfol" data-fol="${esc(t.nr)}">Deze trein volgen</button>`}</div>${diagHTML(j,now,t.nr)}`;
   return back+head+(gone?`<div class="card" style="margin:0 0 10px;border-color:var(--late)!important"><b style="color:var(--late)">Deze rit rijdt niet</b><div class="k">Alle stations vervallen. Hieronder de geplande tijden.</div></div>`:'')+j.map((s,i)=>{
     if(s.cancelled){const pl=(lab,p)=>p==null?'':`<div><span class="k">${lab} gepland</span> <s class="k num">${hm(p)}</s></div>`;
@@ -1328,7 +1340,7 @@ function tripHTML(){
     const arrLab=passed||here?'aangekomen':'aankomst',depLab=passed?'vertrokken':here?'vertrekt':'vertrek';
     return`<div class="tsr${passed?' ps':''}${me?' me':''}"><span class="tdot${here||next?' on':''}"></span>
       <div><button class="tsn" data-st="${esc(s.name)}">${esc(s.name)}</button>${s.track?` <span class="k">sp ${trkHTML(s)}</span>`:''}${here?' <span class="badge b-ok">staat hier</span>':next?' <span class="badge b-early">rijdt hierheen</span>':''}${s.cancelled?' <span class="badge b-late">vervalt</span>':''}
-      <div class="tst">${i>0?cell(arrLab,s.pa,s.aa,passed||here):''}${i<j.length-1?cell(depLab,s.pd,s.ad,passed):''}</div></div></div>`}).join('');
+      <div class="tst">${i>0?cell(arrLab,s.pa,s.aa,passed||here):''}${i<j.length-1?cell(depLab,s.pd,s.ad,passed):''}${i<j.length-1&&!passed?crowdIcon(s.crowd):''}</div></div></div>`}).join('');
 }
 function openStation(name){SV.tr=null;SV.name=name;SV.tab='dep';SV.dep=[];SV.arr=[];SV.err='';$('stSheet').classList.add('on');renderStation();loadStation()}
 async function loadStation(){
@@ -2146,6 +2158,20 @@ $('tn').addEventListener('click',openPicker);
 $('trForm').addEventListener('submit',e=>{e.preventDefault();if($('trIn').value.trim())setTrain($('trIn').value,true)});
 $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goHome();return}const r=e.target.closest('[data-nr]');if(r)setTrain(r.dataset.nr,true)});
 /*home*/
+/* ---------- werkzaamheden komende 7 dagen op de lijn ---------- */
+const WK7={list:[],t:0};
+async function loadWork(force){if(!force&&Date.now()-WK7.t<30*60000)return;WK7.t=Date.now();
+  try{const j=await api('/v3/disruptions?type=MAINTENANCE');const names=LINE.map(l=>l[0]),now=Date.now(),end=now+7*864e5;
+    WK7.list=(Array.isArray(j)?j:[]).filter(d=>names.some(n=>JSON.stringify(d).includes(n))).map(d=>{const per=(d.timespans||[]).map(t=>({a:T(t.start),b:T(t.end)})).filter(p=>p.a&&p.a<end&&(p.b||end)>now);
+      return per.length?{id:'wk-'+(d.id||d.title),title:d.title||'Werkzaamheden',per,raw:d,adv:d.timespans?.[0]?.advices?.[0]||d.timespans?.[0]?.situation?.label||''}:null}).filter(Boolean).sort((a,b)=>a.per[0].a-b.per[0].a);
+    for(const w of WK7.list)if(!(S.disr||[]).some(x=>x.id===w.id))WKX[w.id]=w;
+  }catch(e){}}
+const WKX={};
+function workHTML(){if(!WK7.list.length)return'';const now=Date.now(),dt=t=>new Date(t).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}),tm=t=>hm(t);
+  const dn=DN&&new Date(DN.date+'T12:00').getTime();
+  return`<div class="card hwk"><div class="k">Werkzaamheden komende week</div>${WK7.list.map(w=>{const p=w.per[0],nu=p.a<=now,mine=dn&&w.per.some(q=>q.a<dn+12*3600e3&&(q.b||Infinity)>dn-12*3600e3);
+    return`<button class="wkr" data-wk="${esc(w.id)}"><span class="wkd${nu?' nu':''}"><b>${nu?'nu':dt(p.a)}</b><small>${tm(p.a)}${p.b?'–'+(new Date(p.b).toDateString()===new Date(p.a).toDateString()?tm(p.b):dt(p.b)+' '+tm(p.b)):''}</small></span><span><b>${esc(w.title)}</b>${w.adv?`<small>${esc(w.adv)}</small>`:''}${mine?'<em>raakt jouw dienst</em>':''}</span><span class="chev">›</span></button>`}).join('')}</div>`}
+
 /* brug tussen twee stations open in het tijdvak? (uit het dagboek van vandaag) */
 const BRUGSEG={'Wantijbrug (Dordrecht)':['Dordrecht','Dordrecht Stadspolders'],'Baanhoekbrug (Merwede)':['Dordrecht Stadspolders','Sliedrecht Baanhoek'],'Merwedekanaal (Gorinchem–Arkel)':['Gorinchem','Arkel']};
 function brugOpen(a,b,t0,t1){const br=Object.values(DB.cache[ymd(Date.now())]?.bridges||{});for(const o of br){const sg=BRUGSEG[o.brug];if(!sg||!((sg[0]===a&&sg[1]===b)||(sg[0]===b&&sg[1]===a)))continue;
@@ -2310,7 +2336,7 @@ function renderHome(now){
     <div class="hsum"><span class="hst ${stat[0]}"><i></i>${stat[1]}</span><span><b class="num">${rijdt.length}</b> rijden · <b class="num">${straks.length}</b> straks</span></div></div>${strip}${wx?`<div class="hwx">${wx}</div>`:''}<div class="demo">${S.demo?'Voorbeelddata · vul je NS-sleutel in via ⚙':S.err||''}</div>`);
   const card=({t,x})=>{const d=dl(t),j=t.j,f=x.k==='wait'?0:Math.min(1,Math.max(0,(x.pos??x.i)/(j.length-1)));
     const sub=x.k==='ride'?`${esc(j[Math.max(0,x.i-1)]?.name||'')} → ${esc(x.tgt.name)}`:x.k==='dwell'?`staat in ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`:`${hm(x.to)} uit ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`;
-    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${d>=2?(()=>{const g=[...delayDiag(t.j,now,0,t.nr)].sort((a,b)=>b.min-a.min)[0];return g?`<small class="hdg">↗ ${esc(g.short)}</small>`:''})():''}${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
+    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}${(()=>{const k=(j.find(q=>q.stock&&(q.ad??q.aa)>=now)||j.find(q=>q.stock))?.stock;return k?`<span class="hst2">${stelIcon(k.n,11)}</span>`:''})()}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${d>=2?(()=>{const g=[...delayDiag(t.j,now,0,t.nr)].sort((a,b)=>b.min-a.min)[0];return g?`<small class="hdg">↗ ${esc(g.short)}</small>`:''})():''}${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
       <span class="hr2 num">${x.k==='wait'?`<b>${Math.max(1,Math.round((x.to-now)/60000))}</b><small>min</small>`:d>0?`<b class="${d>=3?'l':'m'}">+${d}</b><small>min</small>`:`<b class="o">✓</b><small>op tijd</small>`}</span></button>`};
   let h='';
   if(DN){const ds=dnState(now);if(ds?.active)h+=dnNowHTML(now,ds)}
@@ -2318,10 +2344,11 @@ function renderHome(now){
   h+=S.disr.map(d=>`<button class="card hds" data-ds="${esc(d.id)}"><span class="hdi">!</span><span><b>${esc(d.title||'Melding')}</b><small>${esc(d.raw?.timespans?.[0]?.situation?.label||d.raw?.topic||'tik voor details')}</small></span><span class="chev">›</span></button>`).join('');
   h+=`<div class="card hcard"><div class="k">Rijdt nu</div>${rijdt.length?rijdt.sort((a,b)=>linePos(a.t,a.x)-linePos(b.t,b.x)).map(card).join(''):'<p class="k" style="margin:6px 0 0">Er rijdt nu geen trein op de lijn.</p>'}</div>`;
   if(straks.length)h+=`<div class="card hcard"><div class="k">Vertrekt binnen 30 min</div>${straks.map(card).join('')}</div>`;
+  h+=workHTML();
   h+=`<button class="card hpick" id="hPick"><span>Treinnummer invoeren</span><span class="chev">›</span></button>`;
   setHTML('home',h);
 }
-$('home').addEventListener('click',e=>{const d=e.target.closest('[data-ds]');if(d){openDisr(d.dataset.ds);return}if(e.target.closest('#hPick')){openPicker();return}const r=e.target.closest('[data-nr]');if(r){haptic?.();openTrain(r.dataset.nr)}});
+$('home').addEventListener('click',e=>{const w=e.target.closest('[data-wk]');if(w){const x=WKX[w.dataset.wk]||WK7.list.find(q=>q.id===w.dataset.wk);if(x){if(!S.disr.some(q=>q.id===x.id))S.disr.push({id:x.id,title:x.title,desc:x.adv,raw:x.raw,wk:1});openDisr(x.id);S.disr=S.disr.filter(q=>!q.wk)}return}const d=e.target.closest('[data-ds]');if(d){openDisr(d.dataset.ds);return}if(e.target.closest('#hPick')){openPicker();return}const r=e.target.closest('[data-nr]');if(r){haptic?.();openTrain(r.dataset.nr)}});
 $('homeHero').addEventListener('click',e=>{const r=e.target.closest('[data-nr]');if(r){haptic?.();openTrain(r.dataset.nr)}});
 setInterval(()=>{if(!S.train&&!document.hidden)renderHome(Date.now())},5000);
 setInterval(()=>{if(!S.train&&!document.hidden)loadLine().then(()=>renderHome(Date.now())).catch(()=>{})},60000);
@@ -3696,6 +3723,23 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .dblg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;font-style:normal}
 .dblg i.o{background:var(--ck-ok)}.dblg i.m{background:var(--ck-am)}.dblg i.l{background:var(--ck-rd)}.dblg i.b{background:#38d4ff80}.dblg i.w{background:#ffc15e60}.dblg i.x{width:auto;color:var(--ck-rd);font-weight:700}
 .dbx{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ck-rd) 10%,transparent);margin:12px 0 4px!important}
+</style>
+<style>
+.stel{display:inline-block;vertical-align:middle;overflow:visible}.stel .sb{fill:#d6263b}.stel .sj{fill:#5b6570}.stel .sw{fill:#1b2330}.stel .sl{fill:#ffffffcc}.stel .sk{fill:#3a414c}
+:root[data-theme=light] .stel .sw{fill:#2a3440}
+.hst2{display:block;margin-top:3px;line-height:0}
+.tmat{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.tmat b{display:block;font-size:15px}.tmat small{display:block;color:var(--mute);font-size:12px}
+.crw{display:inline-flex;align-items:flex-end;gap:2px;margin-left:8px;vertical-align:middle}
+.crw i{display:block;width:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 18%,transparent)}.crw i:nth-child(1){height:6px}.crw i:nth-child(2){height:9px}.crw i:nth-child(3){height:12px}
+.crw.c1 i.on{background:var(--ck-ok)}.crw.c2 i.on{background:var(--ck-am)}.crw.c3 i.on{background:var(--ck-rd)}
+.crw em{font-style:normal;font-size:11px;color:var(--mute);margin-left:4px}
+.hwk{padding:14px 14px 6px}
+.wkr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.hwk .k+.wkr{border-top:0}
+.wkd b{display:block;font:700 16px "Barlow Condensed",sans-serif;text-transform:capitalize}.wkd small{font-size:12px;color:var(--mute)}.wkd.nu b{color:var(--ck-am)}
+.wkr span>b{display:block;font-size:14px;font-weight:600}.wkr span>small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wkr em{display:inline-block;margin-top:4px;font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ck-rd) 18%,transparent);color:var(--ck-rd)}
 </style>
 </body>
 </html>
