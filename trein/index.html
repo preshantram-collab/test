@@ -420,6 +420,12 @@ textarea.dt{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospa
 .occ b{font:700 19px "Barlow Condensed",sans-serif}.occ small{display:block;color:var(--mute);font-size:14px}
 .occ .pv{grid-column:2/-1;font-size:13px;color:var(--mute);background:var(--card);border-radius:10px;padding:6px 8px;margin-top:4px;white-space:pre-line}
 </style>
+<div class="sheet" id="dsSheet" role="dialog" aria-modal="true" aria-labelledby="dsSh">
+  <div class="panel sp">
+    <div class="hd"><h2 id="dsSh">Melding</h2><button class="x" id="dsClose" aria-label="Sluiten"></button></div>
+    <div id="dsBody" class="dsB"></div>
+  </div>
+</div>
 <div class="sheet" id="occSheet" role="dialog" aria-modal="true" aria-labelledby="occSh">
   <div class="panel sp occ">
     <div class="hd"><h2 id="occSh">OCC Trein</h2><button class="x" id="occClose" aria-label="Sluiten"></button></div>
@@ -797,6 +803,10 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 #rm.rkOn .rmSp,#rm.rkOn #rmFollow{display:none!important}#rm.rkOn .rmZ{z-index:3}
 #rm.rkOn .rmLnW::before,#rm.rkOn .rmLnW::after{display:none}
 #rkSeg,#rkCtl,#rkMsg,#rmMap{display:none!important}
+.dsB{display:grid;gap:12px;padding-bottom:10px}.dsB .bd{display:inline-block;border-radius:8px;padding:3px 9px;font:700 12px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:#e08a0026;color:#e08a00;margin-right:6px}
+.dsB .bd.cal{background:#d9001b26;color:#ff4d5e}.dsB .bd.mt{background:#2f6fd626;color:#5b8def}
+.dsB h3{margin:0;font:700 22px/1.15 'Barlow Condensed',sans-serif}.dsB .sec{background:var(--bg);border-radius:14px;padding:12px 14px}.dsB .sec .k{display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700}
+.dsB .sec p{margin:0;line-height:1.45}.dsB ul{margin:4px 0 0;padding-left:18px;line-height:1.5}.dsB .sts{display:flex;flex-wrap:wrap;gap:6px}.dsB .sts span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nightRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.40 0.55 0.15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 <div id="mini" aria-hidden="true"><span class="tn num" id="miniTn"></span><span class="mn" id="miniN"></span><span class="mc num" id="miniC"></span><span id="miniD"></span></div>
@@ -852,7 +862,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.0.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.0.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -949,7 +959,7 @@ async function loadCross(){
 async function loadDisr(){
   try{const j=await api('/v3/disruptions?isActive=true');const names=S.stops.map(s=>s.name);
     S.disr=(Array.isArray(j)?j:[]).filter(d=>names.some(n=>JSON.stringify(d).includes(n))).slice(0,3)
-      .map(d=>({id:d.id||d.title,title:d.title||'Melding',desc:d.timespans?.[0]?.situation?.label||d.description||d.expectedDuration?.description||''}));
+      .map(d=>({id:d.id||d.title,title:d.title||'Melding',desc:d.timespans?.[0]?.situation?.label||d.description||d.expectedDuration?.description||'',raw:d}));
     for(const d of S.disr)if(document.hidden)notify('⚠ '+d.title,d.desc,'disr-'+d.id);
   }catch(e){/* bij geen verbinding: laatste stand houden, niet als 'opgelost' zien */}
 }
@@ -1072,7 +1082,8 @@ function dblKm(){if(INF._dbl&&INF._dblN===INF.sp.length)return INF._dbl;const ev
   ev.sort((p,q)=>p[0]-q[0]||q[1]-p[1]);let c=0,st=null,out=[];for(const [k,d] of ev){const w=c;c+=d;if(w<2&&c>=2)st=k;else if(w>=2&&c<2&&st!=null){out.push([st,k]);st=null}}
   out=out.reduce((m,iv)=>{const l=m.at(-1);if(l&&iv[0]-l[1]<0.05)l[1]=Math.max(l[1],iv[1]);else m.push([...iv]);return m},[]).filter(iv=>iv[1]-iv[0]>0.12);INF._dbl=out;INF._dblN=INF.sp.length;return out}
 // kan een trein hier gekruist worden? (onbekend = ja)
-function canCross(name){if(!INF.sp.length)return true;const k=kmOf(name);if(k==null)return true;if(k>(INF.spTop??99)-0.1)return true;   /* Sliedrecht e.d.: geen ProRail-data → kruisen kan */
+function canCross(name){if(!INF.sp.length)return true;const k=kmOf(name);if(k==null)return true;if(/Baanhoek|Blauwe Zoom/.test(name))return false;   /* één spoor, geen kruising mogelijk */
+  if(k>(INF.spTop??99)-0.1)return /^(Sliedrecht|Dordrecht Stadspolders|Dordrecht)$/.test(name);   /* geen ProRail-data: alleen stations met 2 sporen */
   return dblKm().some(([a,b])=>k>=a-0.25&&k<=b+0.25)}
 // bestaande sporen lijn Geldermalsen–Dordrecht volgens ProRail (spooras, km van–tot); terugval als ophalen niet lukt
 const SP0=[[25.5,50.819,'105V'],[50.885,51.531,'93L'],[50.885,51.531,'93R'],[51.596,58.112,'85V'],[58.154,58.668,'73L'],[58.154,58.668,'73R'],[58.708,70.014,'65V'],[70.079,70.849,'53L'],[70.079,70.849,'53R'],[70.914,76.548,'53V'],[76.601,77.058,'123L'],[76.601,77.058,'123R'],[77.111,79.530,'45V'],[79.595,80.372,'33L'],[79.595,80.372,'33R'],[80.437,83.512,'25V']];
@@ -1677,6 +1688,28 @@ function openOcc(){
   $('occSheet').classList.add('on');
 }
 $('occBtn').addEventListener('click',openOcc);
+// NS-melding met alle details (storing, werkzaamheden, calamiteit)
+function openDisr(id){const d=(S.disr||[]).find(x=>String(x.id)===String(id));if(!d)return;const r=d.raw||{},ts=(r.timespans||[])[0]||{},dt=v=>{const t=T(v);return t?new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''};
+  const typ=r.type==='CALAMITY'?['Calamiteit','cal']:r.type==='MAINTENANCE'?['Werkzaamheden','mt']:['Storing',''];
+  const sec=(k,v)=>v?`<div class="sec"><span class="k">${k}</span>${v}</div>`:'',P=v=>v?`<p>${esc(v)}</p>`:'';
+  const st=[...new Set((r.publicationSections||[]).flatMap(p=>(p.section?.stations||[]).map(x=>x.name).filter(Boolean)))];
+  const cons=(r.publicationSections||[]).map(p=>p.consequence?.description).filter(Boolean);
+  const adv=[...(ts.advices||[]),...(r.advices||[])].map(a=>typeof a==='string'?a:a?.text||a?.label).filter(Boolean);
+  const per=ts.period||r.period||[dt(ts.start||r.start),dt(ts.end||r.end)].filter(Boolean).join(' – ');
+  $('dsSh').textContent=typ[0];
+  $('dsBody').innerHTML=`<div><span class="bd ${typ[1]}">${typ[0]}</span>${r.impact?.value?`<span class="bd">impact ${esc(r.impact.value)}/5</span>`:''}</div><h3>${esc(d.title)}</h3>`
+    +sec('Wat is er aan de hand',P(ts.situation?.label||r.description||d.desc))
+    +sec('Oorzaak',P(ts.cause?.label||r.cause?.label))
+    +sec('Gevolgen',cons.length?`<ul>${cons.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:P(ts.consequence?.description))
+    +sec('Extra reistijd',P(ts.additionalTravelTime?.label||r.summaryAdditionalTravelTime?.label))
+    +sec('Verwachting',P(r.expectedDuration?.description||per))
+    +sec('Advies',adv.length?`<ul>${adv.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:'')
+    +sec('Alternatief vervoer',P(ts.alternativeTransport?.label||r.alternativeTransport?.label))
+    +sec('Stations',st.length?`<div class="sts">${st.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'')
+    +`<div class="k">${per&&r.expectedDuration?.description?'Periode: '+esc(per)+' · ':''}${r.lastUpdated||r.registrationTime?'bijgewerkt '+esc(dt(r.lastUpdated||r.registrationTime)):''} · bron NS</div>`;
+  $('dsSheet').classList.add('on')}
+$('dsClose').addEventListener('click',()=>$('dsSheet').classList.remove('on'));
+$('dsSheet').addEventListener('click',e=>{if(e.target.id==='dsSheet')$('dsSheet').classList.remove('on')});
 $('occClose').addEventListener('click',()=>$('occSheet').classList.remove('on'));
 $('occSheet').addEventListener('click',e=>{if(e.target.id==='occSheet')$('occSheet').classList.remove('on')});
 
@@ -2366,7 +2399,7 @@ function stTracks(n,trk,dbl){const t=new Set([...(STTR[n]||[]),...(stTr0()[n]||[
 function spProf2(){const o=[];for(const [a,b,c0] of spProfile()){const c=Math.min(2,c0),l=o.at(-1);if(l&&l[2]===c&&a-l[1]<0.02)l[1]=Math.max(l[1],b);else o.push([a,b,c])}return o}
 // positie per trein; op enkelspoor kunnen geen twee tegenliggers tegelijk staan → wie later vertrok wacht nog op het station (kruising)
 function spHold(now,TR,stat,prof=spProf2()){const PK=new Map();
-  const gk=(()=>{try{if(!(G.on&&G.fix&&now-G.fix.t<15000&&(G.fix.acc??99)<60&&TRK.pts))return null;const pr=proj(G.fix.lat,G.fix.lng);return pr&&pr.off<150?pr.km:null}catch(e){return null}})();
+  const gk=(()=>{try{if(!(G.on&&G.fix&&now-G.fix.t<15000&&(G.fix.acc??99)<60&&S.stops.length>1))return null;const e=gpsEst(now,G.fix,G.v??0);if(!e||e.i==null)return null;return kmAtTrip(S.stops,Math.max(0,Math.min(S.stops.length-1,e.i-1+(e.f??0))))}catch(e){return null}})();
   for(const t of TR){const x1=stat.get(t);if(!x1)continue;const pos=x1.k==='wait'?0:x1.k==='end'?t.j.length-1:(x1.pos??x1.i),me=t.nr===String(S.train);let k=kmAtTrip(t.j,pos);
     if(me&&gk!=null&&x1.k!=='wait')k=gk;   // eigen trein: waar de GPS hem ziet
     if(k!=null)PK.set(t,{pos,k,gps:me&&gk!=null,dir:(STKM[t.j.at(-1).name]??0)<(STKM[t.j[0].name]??0)?1:-1})}
@@ -2487,14 +2520,14 @@ function rmRender(now,x,g,t,ah,kn){
      if(ca>my){const w=(ca+30000-t.pd)/1000;v=w>5?`jij wacht <b>±${fmtS(w).replace('+','')}</b>`:'geen wachttijd';if(w>5)col='#d9001b'}
      else{const w=(my+30000-(cs?.pd??c.p))/1000;v=w>5?`${esc(c.nr)} wacht <b>±${fmtS(w).replace('+','')}</b> op jou`:'geen wachttijd';if(w>5)col='#e08a00'}
      ch.push([1,col,'⇄',`<b>Kruising ${esc(c.nr)}</b> in ${esc(short(t.name))} · ${v}`,c.nr])}}
-  for(const d of S.disr||[])ch.push([2,'#e08a00','⚠',`<b>${esc(d.title)}</b>`]);
+  for(const d of S.disr||[])ch.push([2,'#e08a00','⚠',`<b>${esc(d.title)}</b>${d.desc?' · '+esc(d.desc):''}`,null,d.id]);
   for(const a2 of AN.list||[])ch.push([3,'#d9001b','!',`<b>${esc(a2.nr)}</b> ${esc(a2.txt)}`,a2.nr]);
   for(const f of FD.list||[])ch.push([3,'#2f6fd6','⇆',`<b>Overstappers</b> ${esc(f.cat)} ${esc(f.nr)} +${dMin(f.a,f.p)} · wachten ±${Math.ceil(f.wait/60000)} min`,f.nr]);
   {const w=WX.st[t.name],rk=w?wxRisks(w).filter(r=>r[1]==='late'||/Mist|glad|IJzel|Sneeuw/i.test(r[0])):[];if(rk.length)ch.push([4,'#5b8def','☁',`<b>${esc(rk.map(r=>r[0]).join(' · '))}</b> bij ${esc(short(t.name))}`])}
   if(t.tch)ch.push([2,'#7a4fd6',esc(t.tch.a),`<b>Spoorwijziging</b> ${esc(short(t.name))}: spoor ${esc(t.tch.a)} i.p.v. ${esc(t.tch.p)}`]);
   ch.sort((p,q)=>p[0]-q[0]);
   const room=innerHeight<760?1:2;
-  $('rmChips').innerHTML=ch.slice(0,room).map(c=>`<div class="chip2" style="--c:${c[1]}"${c[4]?` data-nr="${esc(c[4])}"`:''}><i>${c[2]}</i><span>${c[3]}</span></div>`).join('');
+  $('rmChips').innerHTML=ch.slice(0,room).map(c=>`<div class="chip2" style="--c:${c[1]}"${c[4]?` data-nr="${esc(c[4])}"`:''}${c[5]?` data-ds="${esc(c[5])}"`:''}><i>${c[2]}</i><span>${c[3]}</span></div>`).join('');
   // meelopend sporenplan op schaal; zelf vegen kan, na 8 s volgt hij je weer
   RM.g=g;$('rm').classList.toggle('rkOn',RK.mode==='kaart'&&!RK.err&&RK.ok);   // className hierboven wist deze klasse
   RM.g=g;try{if(RK.mode==='kaart'&&!RK.err){if(!RK.ok)rkEnsure();else{rkUpdate(now,x,g);rkLoop()}}}catch(e){}
@@ -2560,7 +2593,7 @@ function render(){
     title:`Spoorwijziging ${s.name}${S.demo?' · voorbeeld':''}`,body:`${s.pa?'Je komt binnen':'Je vertrekt'} op spoor ${s.tch.a} i.p.v. ${s.tch.p} · ${hm(s.pa?s.aa:s.ad)}`,tap:()=>openStation(s.name)})));
   for(const s of S.stops)if(s.tch&&!S.demo&&(s.ad??s.aa)>now&&document.hidden)notify(`Spoorwijziging ${s.name}`,`Spoor ${s.tch.a} i.p.v. ${s.tch.p} · ${hm(s.pa?s.aa:s.ad)}`,`sp-${S.train}-${s.name}-${s.tch.a}`);
   bnSync('rt:',S.short&&S.short.train===String(S.train)?[{id:'rt:'+S.train+':'+S.sig,icon:'↺',color:'#e0562a',title:`Route gewijzigd · ${S.train}`,body:routeTxt(),locked:true}]:[]);
-  bnSync('ns:',S.disr.map(d=>({id:'ns:'+d.id,icon:'⚠',color:'#e08a00',title:d.title,body:d.desc||'Storing of werkzaamheden op je traject',locked:true})));
+  bnSync('ns:',S.disr.map(d=>({id:'ns:'+d.id,icon:'⚠',color:'#e08a00',title:d.title,body:d.desc||'Storing of werkzaamheden op je traject',locked:true,tap:()=>openDisr(d.id)})));
   $('disr').innerHTML='';if(0)$('disr').innerHTML=S.disr.map(d=>`<div class="card dis"><div class="k">Storing / werkzaamheden</div><b>${esc(d.title)}</b>${d.desc?`<div class="k">${esc(d.desc)}</div>`:''}</div>`).join('');
   watchEvents(now,x,xs);
 
@@ -3054,7 +3087,7 @@ function ncDrop(dy){$('nc')._r=0;if(dy>90)ncOpen();else ncClose()}
 }
 $('bellBtn').addEventListener('click',ncOpen);
 $('rmOpen').addEventListener('click',rmOpen);
-$('rmChips').addEventListener('click',e=>{const c=e.target.closest('[data-nr]');if(c){SV.name=null;openTrain(c.dataset.nr)}});
+$('rmChips').addEventListener('click',e=>{const d=e.target.closest('[data-ds]');if(d){openDisr(d.dataset.ds);return}const c=e.target.closest('[data-nr]');if(c){SV.name=null;openTrain(c.dataset.nr)}});
 $('rmNextBox').addEventListener('click',()=>{const n=S.stops.length?status(Date.now())?.tgt?.name:null;if(n)openStation(n)});
 {const ln=$('rmLn');
  for(const ev of['pointerdown','touchmove','wheel'])ln.addEventListener(ev,()=>{RM.userT=Date.now();$('rmFollow').hidden=false},{passive:true});
@@ -3131,7 +3164,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,rkSnap,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);

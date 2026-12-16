@@ -314,6 +314,7 @@ function cron() {
     if (!$ended) {
       foreach (array_slice($st, $next, 3) as $s) {
         if (!$s['uic'] || $s['pd'] === null) continue;
+        if (preg_match('/Baanhoek|Blauwe Zoom|Arkel/', $s['name'])) continue;   // één spoor: hier kan niet gekruist worden
         $dj = nsj('/v2/departures?uicCode=' . $s['uic'] . '&maxJourneys=25', 60); $found = false;
         foreach ($dj['payload']['departures'] ?? [] as $d) {
           $nr = (string)($d['product']['number'] ?? '');
