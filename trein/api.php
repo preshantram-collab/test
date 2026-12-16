@@ -522,6 +522,11 @@ switch ($a) {
     $ep = $_GET['ep'] ?? ''; $subs = jload('subs.json', []);
     if (!isset($subs[$ep])) out(['msgs' => []]);
     $f = mfile($ep); $m = jload($f, []); jsave($f, []); out(['msgs' => $m]);
+  case 'testpush':   // testmelding vanaf je computer: api.php?a=testpush&k=CRON_KEY&t=Titel&b=Tekst
+    if (!hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
+    $t = substr(trim($_GET['t'] ?? '') ?: 'Testmelding Trein live', 0, 80); $b = substr(trim($_GET['b'] ?? '') ?: 'Verstuurd vanaf je computer om ' . date('H:i:s'), 0, 200);
+    $res = []; foreach (jload('subs.json', []) as $ep => $x) $res[] = ['trein' => $x['train'] ?? '', 'status' => push($ep, [['title' => $t, 'body' => $b]])];
+    out(['verstuurd' => count($res), 'resultaat' => $res, 'ok' => 'status 201 = aangekomen bij Apple']);
   case 'cron':
     if (PHP_SAPI !== 'cli' && !hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
     out(cron());
