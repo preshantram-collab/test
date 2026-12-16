@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.9.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.9.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2166,8 +2166,23 @@ function dbRender(r){
   const late=tr.filter(t=>t.max>=3),top=[...tr].sort((a,b)=>b.max-a.max)[0],cx=Object.entries(r.cx||{}),br=Object.values(r.bridges||{}).sort((a,b)=>a.start-b.start),ds=Object.values(r.disr||{});
   const pct=tr.length?Math.round((tr.length-late.length)/tr.length*100):null;
   const tile=(v,k,c='')=>`<div class="dbt"><b class="num ${c}">${v}</b><span>${k}</span></div>`;
-  let h=!tr.length&&!br.length&&!ds.length&&!cx.length?`<p class="k">Nog niets vastgelegd op ${esc(r.dag)}. Het dagboek begint zodra de cron draait met de nieuwe api.php.</p>`:
-   `<div class="dbts">${tile(tr.length,'ritten')}${tile(pct==null?'–':pct+'%','op tijd (<3 min)',pct!=null&&pct<80?'l':'o')}${tile(top&&top.max>0?'+'+top.max:'0','grootste vertraging',top?.max>=5?'l':top?.max>=3?'m':'o')}${tile(cx.length,'uitgevallen',cx.length?'l':'')}${tile(br.length,'brugopeningen',br.length?'m':'')}${tile(ds.length,'NS-meldingen',ds.length?'m':'')}</div>`;
+  let h;
+  if(!tr.length&&!br.length&&!ds.length&&!cx.length)h=`<p class="k">Nog niets vastgelegd op ${esc(r.dag)}. Het dagboek begint zodra de cron draait met de nieuwe api.php.</p>`;
+  else{
+    const R=38,C=2*Math.PI*R,f=(pct??0)/100,col=pct==null?'#888':pct>=90?'var(--ck-ok)':pct>=75?'var(--ck-am)':'var(--ck-rd)';
+    const ring=`<svg viewBox="0 0 100 100" class="dbring"><circle cx="50" cy="50" r="${R}" class="t"/><circle cx="50" cy="50" r="${R}" class="v" style="stroke:${col};filter:drop-shadow(0 0 5px ${col})" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="45" class="p">${pct==null?'–':pct+'%'}</text><text x="50" y="66" class="s">op tijd</text></svg>`;
+    const st=(v,k,c='')=>`<div class="dbs"><b class="num ${c}">${v}</b><span>${k}</span></div>`;
+    h=`<div class="dbhero">${ring}<div class="dbsg">${st(tr.length,'ritten')}${st(top&&top.max>0?'+'+top.max:'0','max vertraging',top?.max>=5?'l':top?.max>=3?'m':'o')}${st(cx.length,'uitgevallen',cx.length?'l':'')}${st(br.length,'brugopeningen',br.length?'b':'')}</div></div>`;
+    /* tijdlijn van de dag: staaf per rit (hoogte = max vertraging), banden voor brug open en NS-meldingen, kruisjes voor uitval */
+    const d0=new Date(r.dag+'T00:00').getTime()/1000,H0=5,H1=24,W=340,X=t=>12+((t-d0)/3600-H0)/(H1-H0)*(W-24),mx=Math.max(5,...tr.map(t=>t.max||0)),Y=v=>70-Math.min(1,v/mx)*56;
+    let g='';for(let hh=H0;hh<=H1;hh+=3)g+=`<line x1="${X(d0+hh*3600)}" y1="10" x2="${X(d0+hh*3600)}" y2="72" class="gl"/><text x="${X(d0+hh*3600)}" y="86" class="gt">${hh}</text>`;
+    for(const d of ds)g+=`<rect x="${X(d.first)}" y="8" width="${Math.max(3,X(d.last)-X(d.first))}" height="64" class="bd"/>`;
+    for(const b of br)g+=`<rect x="${X(b.start)}" y="8" width="${Math.max(3,X(b.end||Date.now()/1000)-X(b.start))}" height="64" class="bb"/>`;
+    for(const t of tr){if(!t.dep)continue;const v=Math.max(0,t.max||0),x=X(t.dep);g+=`<line x1="${x}" y1="70" x2="${x}" y2="${Y(Math.max(.4,v))}" class="tb ${v>=5?'l':v>=3?'m':'o'}"/>`}
+    for(const[,c]of cx)g+=`<text x="${X(c.t)}" y="80" class="cxm">×</text>`;
+    h+=`<div class="dbtl"><svg viewBox="0 0 ${W} 90" preserveAspectRatio="none">${g}<line x1="12" y1="70" x2="${W-12}" y2="70" class="ax"/></svg>
+      <div class="dblg"><span><i class="o"></i>op tijd</span><span><i class="m"></i>+3</span><span><i class="l"></i>+5</span>${br.length?'<span><i class="b"></i>brug open</span>':''}${ds.length?'<span><i class="w"></i>NS-melding</span>':''}${cx.length?'<span><i class="x">×</i>uitval</span>':''}</div></div>`;
+  }
   if(top&&top.max>0)h+=`<div class="dbx">Grootste vertraging: <b>${esc(top.nr)}</b> ${esc(top.from)} → ${esc(top.to)} (${T(top.dep)}), <b class="num">+${top.max} min</b> bij ${esc(top.maxAt)} om ${T(top.maxT)}${top.end!=null?`, eindigde met +${top.end}`:''}.</div>`;
   if(br.length)h+=`<div class="k dbk">Brugopeningen</div>`+br.map(b=>`<div class="dbr"><b class="num">${T(b.start)}–${b.end?T(b.end):'…'}</b><span>${esc(b.brug)}${b.naam?' · '+esc(b.naam):''}</span><em>${dur(b.start,b.end)}</em></div>`).join('');
   if(ds.length)h+=`<div class="k dbk">NS-meldingen</div>`+ds.map(d=>`<div class="dbr"><b class="num">${T(d.first)}–${T(d.last)}</b><span>${esc(d.title)}${d.cause?' · '+esc(d.cause):''}</span><em>${esc(d.type==='MAINTENANCE'?'werk':d.type==='CALAMITY'?'calamiteit':'storing')}</em></div>`).join('');
@@ -3649,6 +3664,26 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .dbr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .dbr b{font:600 16px "Barlow Condensed",sans-serif;white-space:nowrap}.dbr small{display:block;color:var(--mute);font-size:12px}
 .dbr em{font-style:normal;font:600 15px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+</style>
+<style>
+.dbhero{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:center}
+.dbring{width:118px;height:118px}.dbring .t{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:9}.dbring .v{fill:none;stroke-width:9;stroke-linecap:round}
+.dbring .p{font:700 26px "Barlow Condensed",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:middle}.dbring .s{font:500 10px Barlow,sans-serif;fill:var(--mute);text-anchor:middle;letter-spacing:.06em;text-transform:uppercase}
+.dbsg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.dbs b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif}.dbs span{font-size:12px;color:var(--mute)}
+.dbs .o{color:var(--ck-ok)}.dbs .m{color:var(--ck-am)}.dbs .l{color:var(--ck-rd)}.dbs .b{color:#38d4ff}
+:root[data-theme=light] .dbs .o{color:#13804f}:root[data-theme=light] .dbs .m{color:#9a6200}:root[data-theme=light] .dbs .b{color:#1b6fb0}
+.dbtl{margin:14px -4px 0;padding:10px 4px 6px;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.dbtl svg{display:block;width:100%;height:110px}
+.dbtl .gl{stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:1}.dbtl .gt{font:600 10px Barlow,sans-serif;fill:var(--mute);text-anchor:middle}
+.dbtl .ax{stroke:color-mix(in srgb,var(--ink) 30%,transparent);stroke-width:1.2}
+.dbtl .bd{fill:#ffc15e2e}.dbtl .bb{fill:#38d4ff40}
+.dbtl .tb{stroke-width:3;stroke-linecap:round}.dbtl .tb.o{stroke:var(--ck-ok);opacity:.55}.dbtl .tb.m{stroke:var(--ck-am)}.dbtl .tb.l{stroke:var(--ck-rd);filter:drop-shadow(0 0 3px var(--ck-rd))}
+.dbtl .cxm{font:700 13px Barlow,sans-serif;fill:var(--ck-rd);text-anchor:middle}
+.dblg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mute);padding:4px 8px 0}
+.dblg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;font-style:normal}
+.dblg i.o{background:var(--ck-ok)}.dblg i.m{background:var(--ck-am)}.dblg i.l{background:var(--ck-rd)}.dblg i.b{background:#38d4ff80}.dblg i.w{background:#ffc15e60}.dblg i.x{width:auto;color:var(--ck-rd);font-weight:700}
+.dbx{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ck-rd) 10%,transparent);margin:12px 0 4px!important}
 </style>
 </body>
 </html>
