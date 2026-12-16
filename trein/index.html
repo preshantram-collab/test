@@ -918,7 +918,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.8.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.8.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1317,7 +1317,7 @@ function tripHTML(){
   const j=t.j,gone=j.every(q=>q.cancelled),ok=j.filter(q=>!q.cancelled),x=gone?null:status(now,ok.length>1?ok:j);
   const lt=j.find(q=>!q.cancelled&&(q.aa||q.ad||0)>now)||j.at(-1),cd=Math.round((((lt.aa??lt.ad)-(lt.pa??lt.pd))||0)/60000),
     head=gone?'':`<div class="card tdh"><div class="tdh1"><span>Vertraging nu<small>verwacht in ${esc(lt.name)}</small></span><em class="${cd>=3?'l':cd>=1?'m':'o'} num">${cd>0?'+'+cd+' min':'op tijd'}</em></div>
-      ${String(t.nr)===String(S.train)?'<div class="k">Dit is de trein die je volgt</div>':`<button class="tfol" data-fol="${esc(t.nr)}">Deze trein volgen</button>`}</div>${diagHTML(j,now)}`;
+      ${String(t.nr)===String(S.train)?'<div class="k">Dit is de trein die je volgt</div>':`<button class="tfol" data-fol="${esc(t.nr)}">Deze trein volgen</button>`}</div>${diagHTML(j,now,t.nr)}`;
   return back+head+(gone?`<div class="card" style="margin:0 0 10px;border-color:var(--late)!important"><b style="color:var(--late)">Deze rit rijdt niet</b><div class="k">Alle stations vervallen. Hieronder de geplande tijden.</div></div>`:'')+j.map((s,i)=>{
     if(s.cancelled){const pl=(lab,p)=>p==null?'':`<div><span class="k">${lab} gepland</span> <s class="k num">${hm(p)}</s></div>`;
       return`<div class="tsr" style="opacity:.6"><span class="tdot"></span><div><button class="tsn" data-st="${esc(s.name)}">${esc(s.name)}</button>${s.track?` <span class="k">sp ${esc(s.track)}</span>`:''} <span class="badge b-late">vervalt</span><div class="tst">${i>0?pl('aankomst',s.pa):''}${i<j.length-1?pl('vertrek',s.pd):''}</div></div></div>`}
@@ -2148,31 +2148,44 @@ $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goH
 /* innerHTML alleen vervangen als de inhoud echt anders is: geen knipperen/inspringen */
 function setHTML(id,h){const el=$(id);if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 /* ---------- vertragingsdiagnose: waar en waardoor is de vertraging ontstaan ---------- */
-function delayDiag(j,now){
+/* geschiedenis: welke oorzaak op welke plek komt vaker voor (per trein per dag, 14 dagen bewaard) */
+const DGH=(()=>{try{return JSON.parse(store.get('tl_dgh','{}'))||{}}catch(e){return{}}})();
+function dgRec(key,nr,now){const d=new Date(now),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),e=DGH[key]||(DGH[key]={});const l=e[day]||(e[day]=[]);
+  if(!l.includes(String(nr))){l.push(String(nr));const cut=now-14*864e5;for(const k in DGH){for(const dd in DGH[k])if(new Date(dd).getTime()<cut)delete DGH[k][dd];if(!Object.keys(DGH[k]).length)delete DGH[k]}store.set('tl_dgh',JSON.stringify(DGH))}}
+function dgCount(key,now){const e=DGH[key];if(!e)return 0;const cut=now-7*864e5;let n=0;for(const dd in e)if(new Date(dd).getTime()>=cut)n+=e[dd].length;return n}
+function delayDiag(j,now,depth=0,nr=''){
   if(!j?.length)return[];const out=[],M=60000,dd=(a,p)=>a!=null&&p!=null?(a-p)/M:null,opp=j.at(-1)&&LIDX(j.at(-1).name)>LIDX(j[0].name)?-1:1;
-  const others=LN.trains.filter(t=>t.j!==j&&t.j.length>1);
+  const others=LN.trains.filter(t=>t.j!==j&&t.j.length>1);nr=nr||LN.trains.find(t=>t.j===j)?.nr||'';
   const dirOf=t=>Math.sign(LIDX(t.j.at(-1).name)-LIDX(t.j[0].name));
-  const add=(min,short,long,i)=>{if(min>=1)out.push({min:Math.round(min),short,long,i})};
+  /* waarom was een andere trein te laat? (keten, max 2 diep) */
+  const why=t=>{if(depth>=2)return'';const g=delayDiag(t.j,now,depth+1,t.nr).filter(x=>x.min>=1);return g.length?g.slice(0,2).map(x=>x.short).join(', '):''};
+  const add=(min,short,long,i,key)=>{if(min<1)return;let extra='';
+    if(depth===0&&key){dgRec(key,nr,now);const c=dgCount(key,now);if(c>=3)extra=`\u0001Komt vaker voor: ${c}× in de laatste 7 dagen op deze plek.\u0002`}
+    out.push({min:Math.round(min),short,long:long+extra,i,key,often:extra?1:0})};
   const o=j[0],d0=dd(o.ad,o.pd);
   if(o.ad!=null&&o.ad<=now+30000&&d0>=1){
     const inb=others.filter(t=>nmEq(t.j.at(-1).name,o.name)&&t.j.at(-1).pa<=o.pd&&t.j.at(-1).pa>=o.pd-45*M).sort((a,b)=>b.j.at(-1).pa-a.j.at(-1).pa)[0],ia=inb&&dd(inb.j.at(-1).aa,inb.j.at(-1).pa);
-    if(inb&&ia>=1)add(d0,`+${Math.round(d0)} bij vertrek ${o.name}: ${inb.nr} kwam +${Math.round(ia)} binnen`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}. De aankomende ${inb.nr} (keert hier) kwam ${Math.round(ia)} min te laat binnen om ${hm(inb.j.at(-1).aa)}.`,0);
-    else add(d0,`+${Math.round(d0)} bij vertrek ${o.name}`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}${inb?` (de aankomende ${inb.nr} was op tijd)`:''}.`,0)}
+    if(inb&&ia>=1){const w=why(inb),kt=Math.round((o.pd-inb.j.at(-1).pa)/M);
+      add(d0,`+${Math.round(d0)} vertrek ${o.name}: ${inb.nr} kwam +${Math.round(ia)} binnen`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}. De aankomende ${inb.nr} (keert hier, ${kt} min keertijd gepland) kwam ${Math.round(ia)} min te laat binnen om ${hm(inb.j.at(-1).aa)}.${w?` Oorzaak bij ${inb.nr}: ${w}.`:''}${ia-kt+2>=d0-0.5&&kt<=4?' Met zo weinig keertijd schuift de vertraging direct door.':''}`,0,'dep:'+o.name)}
+    else add(d0,`+${Math.round(d0)} vertrek ${o.name}`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}${inb?` terwijl de aankomende ${inb.nr} op tijd was: oorzaak ligt bij vertrek (personeel, materieel, reizigers)`:''}.`,0,'dep:'+o.name)}
   for(let i=1;i<j.length;i++){const a=j[i-1],b=j[i];if(b.cancelled||a.cancelled)continue;
-    const da=dd(a.ad,a.pd),ba=dd(b.aa,b.pa);if(b.aa!=null&&b.aa<=now+30000&&da!=null&&ba!=null&&ba-da>=1){
-      const L=segGet?.(a.name,b.name),pl=(b.pa-a.pd)/1000,re=(b.aa-a.ad)/1000;
-      add(ba-da,`+${Math.round(ba-da)} rijtijd ${a.name} → ${b.name}`,`Reed ${Math.round(ba-da)} min langer over ${a.name} → ${b.name} (${mmss(re*1000)} i.p.v. ${mmss(pl*1000)}${L?`, normaal ±${mmss(L.m*1000)}`:''}). Mogelijk langzaam rijden, sein of TSB.`,i)}
+    const da=dd(a.ad,a.pd),ba=dd(b.aa,b.pa),pl=b.pa!=null&&a.pd!=null?(b.pa-a.pd)/1000:null,L=pl!=null?segGet?.(a.name,b.name):null,
+      sys=L&&L.n>=3&&L.m-pl>=40?`\u0001Structureel: dit stuk duurt gemiddeld ${mmss((L.m-pl)*1000)} langer dan de dienstregeling (${L.n} ritten gemeten).\u0002`:'';
+    if(b.aa!=null&&b.aa<=now+30000&&da!=null&&ba!=null&&ba-da>=1){const re=(b.aa-a.ad)/1000;
+      const sl=others.filter(t=>dirOf(t)===-opp).map(t=>{const p=t.j.findIndex(z=>nmEq(z.name,a.name)),q=t.j.findIndex(z=>nmEq(z.name,b.name));return p>=0&&q===p+1?{t,a:t.j[p],b:t.j[q]}:null}).filter(o=>o&&o.b.aa&&Math.abs(o.b.aa-b.aa)<40*M&&o.b.aa<b.aa&&dd(o.b.aa,o.b.pa)-dd(o.a.ad,o.a.pd)>=1);
+      add(ba-da,`+${Math.round(ba-da)} rijtijd ${a.name} → ${b.name}${sys?' (structureel)':''}`,`Reed ${Math.round(ba-da)} min langer over ${a.name} → ${b.name} (${mmss(re*1000)} i.p.v. ${mmss(pl*1000)}${L?`, normaal ±${mmss(L.m*1000)}`:''}).${sl.length?` De ${sl[0].t.nr} voor je verloor hier ook tijd: wijst op een snelheidsbeperking, sein of werk aan het spoor.`:' Mogelijk langzaam rijden, sein of TSB.'}${sys}`,i,'seg:'+a.name+'>'+b.name)}
     if(i<j.length-1&&b.ad!=null&&b.aa!=null&&b.aa<=now){const still=b.ad>now,bd=still?((now-b.aa)-(b.pd-b.pa))/M+ba:dd(b.ad,b.pd);if(ba!=null&&bd!=null&&bd-ba>=1){
-      const x=others.filter(t=>dirOf(t)===opp).map(t=>({t,q:t.j.find(z=>nmEq(z.name,b.name))})).filter(o=>o.q?.aa!=null&&o.q.aa>=b.pd-2*M&&o.q.aa<=b.ad+M).sort((p,q)=>q.q.aa-p.q.aa)[0];
+      const x=others.filter(t=>dirOf(t)===opp).map(t=>({t,q:t.j.find(z=>nmEq(z.name,b.name))})).filter(o=>o.q?.aa!=null&&o.q.aa>=b.pd-2*M&&o.q.aa<=Math.max(b.ad,now)+M).sort((p,q)=>q.q.aa-p.q.aa)[0];
       const xd=x&&dd(x.q.aa,x.q.pa);
-      if(x)add(bd-ba,`+${Math.round(bd-ba)} wachten in ${b.name} op ${x.t.nr}${xd>=1?' (+'+Math.round(xd)+')':''}`,`Stond ${Math.round(bd-ba)} min langer in ${b.name}: wachten op de kruising met ${x.t.nr}${xd>=1?`, die zelf ${Math.round(xd)} min te laat was`:''} (binnen om ${hm(x.q.aa)}).`,i);
-      else add(bd-ba,`+${Math.round(bd-ba)} stilstand ${b.name}`,`${still?'Staat al':'Stond'} ${Math.round(bd-ba)} min langer in ${b.name} dan gepland. Geen kruising gevonden: mogelijk reizigers, deuren of een sein.`,i)}}}
-  const ds=(S.disr||[]).filter(d=>j.some(q=>JSON.stringify(d.raw||{}).includes(q.name)));
-  for(const d of ds)out.push({min:0,short:'NS-melding: '+(d.title||''),long:'Er loopt een NS-melding op dit traject: '+(d.title||'')+'.',ds:d.id});
+      if(x){const w=xd>=1?why(x.t):'';
+        add(bd-ba,`+${Math.round(bd-ba)} wachten in ${b.name} op ${x.t.nr}${xd>=1?' (+'+Math.round(xd)+')':''}`,`${still?'Wacht al':'Wachtte'} ${Math.round(bd-ba)} min extra in ${b.name} op de kruising met ${x.t.nr}${xd>=1?`, die zelf ${Math.round(xd)} min te laat was`:''} (${x.q.aa<=now?'binnen om':'verwacht'} ${hm(x.q.aa)}).${w?` Waarom ${x.t.nr} te laat was: ${w}.`:xd<1?' De tegentrein was op tijd: de kruising zelf kost hier tijd.':''}`,i,'xw:'+b.name)}
+      else add(bd-ba,`+${Math.round(bd-ba)} stilstand ${b.name}`,`${still?'Staat al':'Stond'} ${Math.round(bd-ba)} min langer in ${b.name} dan gepland. Geen kruising gevonden: mogelijk reizigers, deuren of een sein.`,i,'dw:'+b.name)}}}
+  if(depth===0){const ds=(S.disr||[]).filter(d=>j.some(q=>JSON.stringify(d.raw||{}).includes(q.name)));
+    for(const d of ds)out.push({min:0,short:'NS-melding: '+(d.title||''),long:'Er loopt een NS-melding op dit traject: '+(d.title||'')+'.',ds:d.id})}
   return out;
 }
-function diagHTML(j,now){const g=delayDiag(j,now);if(!g.length)return'';const tot=g.reduce((s,x)=>s+x.min,0);
-  return`<div class="card tdg"><div class="k">Hoe is de vertraging ontstaan</div>${g.map(x=>`<div class="dgr"${x.ds?` data-ds="${esc(x.ds)}"`:''}><b class="num">${x.min?'+'+x.min:'!'}</b><span>${esc(x.long)}</span></div>`).join('')}${tot?`<div class="k" style="margin-top:6px">Samen ±${tot} min opgelopen. Ingelopen tijd onderweg is hier niet afgetrokken.</div>`:''}</div>`}
+function diagHTML(j,now,nr){const g=delayDiag(j,now,0,nr);if(!g.length)return'';const tot=g.reduce((s,x)=>s+x.min,0);
+  return`<div class="card tdg"><div class="k">Hoe is de vertraging ontstaan</div>${g.map(x=>`<div class="dgr"${x.ds?` data-ds="${esc(x.ds)}"`:''}><b class="num">${x.min?'+'+x.min:'!'}</b><span>${esc(x.long).replace(/\u0001([^\u0002]*)\u0002/g,'<b class="dgx">$1</b>')}</span></div>`).join('')}${tot?`<div class="k" style="margin-top:6px">Samen ±${tot} min opgelopen. Ingelopen tijd onderweg is hier niet afgetrokken.</div>`:''}</div>`}
 
 /* ---------- pauze-assistent ---------- */
 const PZ={loop:+store.get('tl_pzloop','5'),warned:''};
@@ -2234,7 +2247,7 @@ function renderHome(now){
     <div class="hsum"><span class="hst ${stat[0]}"><i></i>${stat[1]}</span><span><b class="num">${rijdt.length}</b> rijden · <b class="num">${straks.length}</b> straks</span></div></div>${strip}${wx?`<div class="hwx">${wx}</div>`:''}<div class="demo">${S.demo?'Voorbeelddata · vul je NS-sleutel in via ⚙':S.err||''}</div>`);
   const card=({t,x})=>{const d=dl(t),j=t.j,f=x.k==='wait'?0:Math.min(1,Math.max(0,(x.pos??x.i)/(j.length-1)));
     const sub=x.k==='ride'?`${esc(j[Math.max(0,x.i-1)]?.name||'')} → ${esc(x.tgt.name)}`:x.k==='dwell'?`staat in ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`:`${hm(x.to)} uit ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`;
-    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${d>=2?(()=>{const g=[...delayDiag(t.j,now)].sort((a,b)=>b.min-a.min)[0];return g?`<small class="hdg">↗ ${esc(g.short)}</small>`:''})():''}${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
+    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${d>=2?(()=>{const g=[...delayDiag(t.j,now,0,t.nr)].sort((a,b)=>b.min-a.min)[0];return g?`<small class="hdg">↗ ${esc(g.short)}</small>`:''})():''}${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
       <span class="hr2 num">${x.k==='wait'?`<b>${Math.max(1,Math.round((x.to-now)/60000))}</b><small>min</small>`:d>0?`<b class="${d>=3?'l':'m'}">+${d}</b><small>min</small>`:`<b class="o">✓</b><small>op tijd</small>`}</span></button>`};
   let h='';
   if(DN){const ds=dnState(now);if(ds?.active)h+=dnNowHTML(now,ds)}
@@ -3450,7 +3463,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
@@ -3582,6 +3595,7 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .tdg .k+.dgr{border-top:0}.dgr b{font:700 20px "Barlow Condensed",sans-serif;color:var(--ck-am)}
 :root[data-theme=light] .dgr b{color:#9a6200}
 .dgr[data-ds]{cursor:pointer}
+.dgx{display:block;margin-top:4px;font-weight:600;color:var(--ck-am)}:root[data-theme=light] .dgx{color:#9a6200}
 </style>
 </body>
 </html>
