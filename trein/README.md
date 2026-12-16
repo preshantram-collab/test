@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.3.2-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.4.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.4.0 — 16 december 2026
+- **Snelknoppen** op Live: Rijmodus, Mijn rit, Sporenplan, OCC (met live info eronder)
+- **Hero:** tikken opent je rit met alle stations, lang vasthouden start de rijmodus
+- **OCC:** status sturen via WhatsApp of kopiëren ("Trein 7273 · +2 min · volgend …")
+- Sneller opstarten: lettertype laadt niet meer blokkerend
 
 ### v3.3.2 — 16 december 2026
 - **Dienst-widget voor je vergrendelscherm** via de gratis app Scriptable (`Dienst-widget.js`): huidige stap en wat daarna, leest `api.php?a=widget`
