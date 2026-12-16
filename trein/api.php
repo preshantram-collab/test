@@ -168,6 +168,63 @@ function feeders($uic, $dep, $back, $ovt = 3, $maxw = 15) {
 }
 
 /* ---------- verstoringsdetectie op de hele lijn (elke 2 minuten) ---------- */
+
+/* ---------- dagboek: vertragingen, uitval, NS-meldingen en brugopeningen per dag ---------- */
+function histFile($t) { return 'hist-' . date('Y-m-d', $t) . '.json'; }
+function histLoad($t) { $h = jload(histFile($t), []); return $h + ['trains' => [], 'disr' => [], 'bridges' => [], 'cx' => []]; }
+function histSave($t, $h) { jsave(histFile($t), $h);
+  foreach (glob(DATA . '/hist-*.json') ?: [] as $f) if (filemtime($f) < $t - 60 * 86400) @unlink($f); }   // 60 dagen bewaren
+function histTrains($ALL, $cx, $now) {
+  $h = histLoad($now);
+  foreach ($ALL as $nr => $st) {
+    $t = $h['trains'][$nr] ?? ['from' => $st[0]['name'], 'to' => end($st)['name'], 'dep' => $st[0]['pd'], 'max' => 0, 'maxAt' => '', 'maxT' => 0, 'end' => null];
+    foreach ($st as $q) {
+      foreach ([['aa', 'pa'], ['ad', 'pd']] as [$a, $p]) if ($q[$a] !== null && $q[$p] !== null && $q[$a] <= $now + 60) {
+        $d = (int)round(($q[$a] - $q[$p]) / 60); if ($d > $t['max']) { $t['max'] = $d; $t['maxAt'] = $q['name']; $t['maxT'] = $q[$a]; } }
+    }
+    $l = end($st); if ($l['aa'] !== null && $l['aa'] <= $now) $t['end'] = (int)round(($l['aa'] - $l['pa']) / 60);
+    $h['trains'][$nr] = $t;
+  }
+  foreach ($cx as $n0 => $c) if (empty($h['cx'][$n0])) $h['cx'][$n0] = ['t' => $now, 'txt' => $c[2]];
+  histSave($now, $h);
+}
+function histDisr($now) {
+  $d = nsj('/v3/disruptions?isActive=true', 300); if (!is_array($d)) return;
+  $names = ['Dordrecht Stadspolders','Sliedrecht','Hardinxveld','Gorinchem','Arkel','Leerdam','Beesd','Geldermalsen','Merwedelingelijn'];
+  $h = histLoad($now); $ch = false;
+  foreach ($d as $x) { $js = json_encode($x, JSON_UNESCAPED_UNICODE); $hit = false; foreach ($names as $n) if (strpos($js, $n) !== false) { $hit = true; break; } if (!$hit) continue;
+    $id = $x['id'] ?? md5($js); $ts = $x['timespans'][0] ?? [];
+    $e = $h['disr'][$id] ?? ['title' => $x['title'] ?? '', 'type' => $x['type'] ?? '', 'first' => $now, 'cause' => $ts['cause']['label'] ?? '', 'sit' => $ts['situation']['label'] ?? ''];
+    $e['last'] = $now; $h['disr'][$id] = $e; $ch = true; }
+  if ($ch) histSave($now, $h);
+}
+/* beweegbare spoorbruggen op de lijn (NDW open data, DATEX II brugopeningen) */
+const BRUGGEN = [['Wantijbrug (Dordrecht)', 51.8060, 4.6900, 1200], ['Baanhoekbrug (Merwede)', 51.8150, 4.7300, 1800], ['Merwedekanaal (Gorinchem–Arkel)', 51.8520, 4.9800, 2200]];
+function ndwBridges($ttl = 60) {
+  $f = DATA . '/ndw_brug.xml';
+  if (!is_file($f) || time() - filemtime($f) > $ttl) { [$s, $b] = http('GET', 'https://opendata.ndw.nu/brugopeningen.xml.gz'); if ($s == 200 && $b) { $x = @gzdecode($b); file_put_contents($f, $x !== false ? $x : $b); } }
+  $xml = @file_get_contents($f); if (!$xml) return [];
+  $out = [];
+  if (preg_match_all('#<(?:\w+:)?situationRecord\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</(?:\w+:)?situationRecord>#s', $xml, $m, PREG_SET_ORDER))
+    foreach ($m as [, $id, $r]) {
+      if (!preg_match('#<(?:\w+:)?latitude>\s*([\d.]+)#', $r, $la) || !preg_match('#<(?:\w+:)?longitude>\s*([\d.]+)#', $r, $lo)) continue;
+      $lat = (float)$la[1]; $lon = (float)$lo[1]; $best = null;
+      foreach (BRUGGEN as [$n, $bl, $bo, $rad]) { $dx = ($lon - $bo) * 111320 * cos(deg2rad($bl)); $dy = ($lat - $bl) * 110540; $dist = sqrt($dx * $dx + $dy * $dy); if ($dist <= $rad && (!$best || $dist < $best[1])) $best = [$n, (int)$dist]; }
+      if (!$best) continue;
+      preg_match('#<(?:\w+:)?overallStartTime>([^<]+)<#', $r, $a); preg_match('#<(?:\w+:)?overallEndTime>([^<]+)<#', $r, $e);
+      preg_match('#<(?:\w+:)?(?:value|name)\b[^>]*>([^<]{3,80})<#', $r, $nm);
+      $out[$id] = ['brug' => $best[0], 'afstand' => $best[1], 'lat' => $lat, 'lon' => $lon, 'start' => isset($a[1]) ? strtotime($a[1]) : null, 'end' => isset($e[1]) ? strtotime($e[1]) : null, 'naam' => $nm[1] ?? ''];
+    }
+  return $out;
+}
+function histBridges($now) {
+  $b = ndwBridges(); if (!$b) return; $h = histLoad($now); $ch = false;
+  foreach ($b as $id => $o) { if (!$o['start'] || $o['start'] > $now) continue;
+    $prev = $h['bridges'][$id] ?? null; $end = $o['end'] && $o['end'] <= $now ? $o['end'] : null;
+    if (!$prev || $prev['end'] !== $end) { $h['bridges'][$id] = ['brug' => $o['brug'], 'start' => $o['start'], 'end' => $end, 'naam' => $o['naam']]; $ch = true; } }
+  foreach ($h['bridges'] as $id => &$o) if ($o['end'] === null && !isset($b[$id])) { $o['end'] = $now; $ch = true; } unset($o);   // niet meer in de feed = weer dicht
+  if ($ch) histSave($now, $h);
+}
 function lineAnomalies() {
   $names = ['Dordrecht','Dordrecht Stadspolders','Sliedrecht Baanhoek','Sliedrecht','Hardinxveld Blauwe Zoom','Hardinxveld-Giessendam','Boven-Hardinxveld','Gorinchem','Arkel','Leerdam','Beesd','Geldermalsen'];
   $stn = nsj('/v2/stations', 86400); $uic = [];
@@ -190,7 +247,8 @@ function lineAnomalies() {
   }
   unset($nrs['']);
   $hist = jload('line.json', []); $base = $hist['_base'] ?? []; unset($hist['_base']); $out = [];
-  $ALL = []; foreach (array_slice(array_keys($nrs), 0, 10) as $nr) { $x = stops(journey($nr, 60)); if ($x) $x = array_values(array_filter($x, fn($q) => empty($q['cx']))); if ($x && count($x) >= 2) $ALL[$nr] = $x; }   // vervallen stations/ritten niet meetellen
+  $ALL = []; foreach (array_slice(array_keys($nrs), 0, 14) as $nr) { $x = stops(journey($nr, 60)); if ($x) $x = array_values(array_filter($x, fn($q) => empty($q['cx']))); if ($x && count($x) >= 2) $ALL[$nr] = $x; }   // vervallen stations/ritten niet meetellen
+  try { histTrains($ALL, $cx, $now); } catch (Throwable $e) {}
   // wachten op een tegenligger (kruisen op enkelspoor) = verklaard, geen verstoring
   $xw = function ($nr, $st, $si) use ($ALL, $now) {
     $q0 = $st[$si] ?? null; if (!$q0 || $q0['pd'] === null) return false; $dirT = end($st)['name'];
@@ -284,8 +342,11 @@ function dienstReminders($d, $now) {
 /* ---------- controle per minuut ---------- */
 function cron() {
   jsave('cron_last.json', ['t' => time()]);
-  $subs = jload('subs.json', []); if (!$subs) return ['subs' => 0];
   $now = time(); $dis = null; $byTrain = []; $changes = []; $sent = 0; $lineEv = null;
+  // dagboek: altijd bijhouden, ook als niemand een trein volgt
+  try { histBridges($now); } catch (Throwable $e) {}
+  if ((int)date('i') % 2 === 0) { $lineEv = lineAnomalies(); if ((int)date('i') % 6 === 0) try { histDisr($now); } catch (Throwable $e) {} }
+  $subs = jload('subs.json', []); if (!$subs) return ['subs' => 0];
   foreach ($subs as $ep => $s) if (!empty($s['train'])) $byTrain[$s['train']][] = $ep;
 
   foreach ($byTrain as $train => $eps) {
@@ -300,7 +361,7 @@ function cron() {
     $ev = []; $xinfo = '';
 
     // collega's die ongewoon lang stilstaan (elke 2 minuten)
-    if ($lineEv === null) $lineEv = ((int)date('i') % 2 === 0) ? lineAnomalies() : [];
+    if ($lineEv === null) $lineEv = [];
     foreach ($lineEv as [$k, $t, $b, $nr]) if ($nr !== (string)$train || strpos($k, 'cx-') === 0) $ev[] = [$k, ($nr === (string)$train ? 'Jouw rit · ' : '') . $t, $b];
     // route aangepast: vervallen stations (eerder keren, later beginnen of overslaan)
     $cxs = array_values(array_filter($st, fn($q) => !empty($q['cx'])));
@@ -521,6 +582,12 @@ switch ($a) {
     $ep = $_GET['ep'] ?? ''; $subs = jload('subs.json', []);
     if (!isset($subs[$ep])) out(['msgs' => []]);
     $f = mfile($ep); $m = jload($f, []); jsave($f, []); out(['msgs' => $m]);
+  case 'history':   // dagboek van één dag: api.php?a=history&d=2026-12-16
+    auth(); $d = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['d'] ?? '') ? $_GET['d'] : date('Y-m-d'); $t = strtotime("$d 12:00");
+    $days = array_map(fn($f) => substr(basename($f), 5, 10), glob(DATA . '/hist-*.json') ?: []); sort($days);
+    out(['dag' => $d, 'dagen' => $days] + histLoad($t));
+  case 'bruggen':   // controle: welke brugmeldingen rond de lijn staat er nu in de NDW-feed
+    auth(); out(['bruggen' => BRUGGEN, 'gevonden' => array_values(ndwBridges(300))]);
   case 'testpush':   // testmelding vanaf je computer: api.php?a=testpush&k=CRON_KEY&t=Titel&b=Tekst
     if (CRON_KEY === '' || !hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
     $t = substr(trim($_GET['t'] ?? '') ?: 'Testmelding Trein live', 0, 80); $b = substr(trim($_GET['b'] ?? '') ?: 'Verstuurd vanaf je computer om ' . date('H:i:s'), 0, 200);

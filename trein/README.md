@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.8.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.9.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.9.0 — 16 december 2026
+- **Dagboek van de lijn** (tab Log): per dag het aantal ritten, % op tijd, grootste vertraging (welke trein, waar, hoe laat), uitgevallen ritten, NS-meldingen met oorzaak, **brugopeningen** (Wantijbrug, Baanhoekbrug, Merwedekanaal) en alle vertraagde ritten. Terugbladeren per dag, 60 dagen bewaard
+- De server houdt dit elke 2 minuten bij via de cron, ook als je geen trein volgt
+- Brugopeningen uit de open data van NDW; stond een brug open tijdens extra rijtijd, dan noemt de oorzaak-analyse dat
+- `api.php?a=bruggen` laat zien welke brugmeldingen rond de lijn in de NDW-feed staan
 
 ### v3.8.1 — 16 december 2026
 - **Slimmere oorzaak**: zoekt door naar de echte bron. Wachten op een kruising → waarom de tegentrein te laat was (en waarom díe te laat was, 2 stappen diep). Te laat vertrokken → hoe laat de aankomende trein binnenkwam en of de keertijd te krap is
