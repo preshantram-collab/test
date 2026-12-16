@@ -918,7 +918,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.7.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.8.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1311,11 +1311,14 @@ async function openTrain(nr){
 }
 function tripHTML(){
   const t=SV.tr,now=Date.now();
-  const back=`<button class="stb" id="trBack" style="margin:0 0 8px">← ${SV.name?'Terug naar '+esc(SV.name):'Sluiten'}</button>`;
+  const back=SV.name?`<button class="stb" id="trBack" style="margin:0 0 8px">← Terug naar ${esc(SV.name)}</button>`:'';
   if(t.err)return back+`<p class="k">${esc(t.err)}</p>`;
   if(!t.j)return back+SKEL(4);
   const j=t.j,gone=j.every(q=>q.cancelled),ok=j.filter(q=>!q.cancelled),x=gone?null:status(now,ok.length>1?ok:j);
-  return back+(gone?`<div class="card" style="margin:0 0 10px;border-color:var(--late)!important"><b style="color:var(--late)">Deze rit rijdt niet</b><div class="k">Alle stations vervallen. Hieronder de geplande tijden.</div></div>`:'')+j.map((s,i)=>{
+  const lt=j.find(q=>!q.cancelled&&(q.aa||q.ad||0)>now)||j.at(-1),cd=Math.round((((lt.aa??lt.ad)-(lt.pa??lt.pd))||0)/60000),
+    head=gone?'':`<div class="card tdh"><div class="tdh1"><span>Vertraging nu<small>verwacht in ${esc(lt.name)}</small></span><em class="${cd>=3?'l':cd>=1?'m':'o'} num">${cd>0?'+'+cd+' min':'op tijd'}</em></div>
+      ${String(t.nr)===String(S.train)?'<div class="k">Dit is de trein die je volgt</div>':`<button class="tfol" data-fol="${esc(t.nr)}">Deze trein volgen</button>`}</div>${diagHTML(j,now)}`;
+  return back+head+(gone?`<div class="card" style="margin:0 0 10px;border-color:var(--late)!important"><b style="color:var(--late)">Deze rit rijdt niet</b><div class="k">Alle stations vervallen. Hieronder de geplande tijden.</div></div>`:'')+j.map((s,i)=>{
     if(s.cancelled){const pl=(lab,p)=>p==null?'':`<div><span class="k">${lab} gepland</span> <s class="k num">${hm(p)}</s></div>`;
       return`<div class="tsr" style="opacity:.6"><span class="tdot"></span><div><button class="tsn" data-st="${esc(s.name)}">${esc(s.name)}</button>${s.track?` <span class="k">sp ${esc(s.track)}</span>`:''} <span class="badge b-late">vervalt</span><div class="tst">${i>0?pl('aankomst',s.pa):''}${i<j.length-1?pl('vertrek',s.pd):''}</div></div></div>`}
     const passed=(s.ad??s.aa)<=now,here=x&&x.k==='dwell'&&x.i===i,next=x&&x.k==='ride'&&x.i===i,me=SV.name===s.name;
@@ -1388,6 +1391,7 @@ function renderStation(){
 }
 $('stList').addEventListener('change',e=>{if(e.target.id==='nsHub'){store.set('tl_nshub',e.target.checked?'1':'');renderStation()}});
 $('stList').addEventListener('click',e=>{
+  {const f=e.target.closest('[data-fol]');if(f){haptic?.();$('stSheet').classList.remove('on');SV.name=null;SV.tr=null;setTrain(f.dataset.fol,true);location.hash='';return}const d=e.target.closest('.dgr[data-ds]');if(d){openDisr(d.dataset.ds);return}}
   if(e.target.closest('#trBack')){SV.tr=null;if(!SV.name){$('stSheet').classList.remove('on')}else renderStation();return}
   const sn=e.target.closest('.tsn');if(sn){openStation(sn.dataset.st);return}
   const r=e.target.closest('.dr[data-nr]');if(r&&r.dataset.nr)openTrain(r.dataset.nr)});
@@ -2141,6 +2145,35 @@ $('tn').addEventListener('click',openPicker);
 $('trForm').addEventListener('submit',e=>{e.preventDefault();if($('trIn').value.trim())setTrain($('trIn').value,true)});
 $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goHome();return}const r=e.target.closest('[data-nr]');if(r)setTrain(r.dataset.nr,true)});
 /*home*/
+/* innerHTML alleen vervangen als de inhoud echt anders is: geen knipperen/inspringen */
+function setHTML(id,h){const el=$(id);if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
+/* ---------- vertragingsdiagnose: waar en waardoor is de vertraging ontstaan ---------- */
+function delayDiag(j,now){
+  if(!j?.length)return[];const out=[],M=60000,dd=(a,p)=>a!=null&&p!=null?(a-p)/M:null,opp=j.at(-1)&&LIDX(j.at(-1).name)>LIDX(j[0].name)?-1:1;
+  const others=LN.trains.filter(t=>t.j!==j&&t.j.length>1);
+  const dirOf=t=>Math.sign(LIDX(t.j.at(-1).name)-LIDX(t.j[0].name));
+  const add=(min,short,long,i)=>{if(min>=1)out.push({min:Math.round(min),short,long,i})};
+  const o=j[0],d0=dd(o.ad,o.pd);
+  if(o.ad!=null&&o.ad<=now+30000&&d0>=1){
+    const inb=others.filter(t=>nmEq(t.j.at(-1).name,o.name)&&t.j.at(-1).pa<=o.pd&&t.j.at(-1).pa>=o.pd-45*M).sort((a,b)=>b.j.at(-1).pa-a.j.at(-1).pa)[0],ia=inb&&dd(inb.j.at(-1).aa,inb.j.at(-1).pa);
+    if(inb&&ia>=1)add(d0,`+${Math.round(d0)} bij vertrek ${o.name}: ${inb.nr} kwam +${Math.round(ia)} binnen`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}. De aankomende ${inb.nr} (keert hier) kwam ${Math.round(ia)} min te laat binnen om ${hm(inb.j.at(-1).aa)}.`,0);
+    else add(d0,`+${Math.round(d0)} bij vertrek ${o.name}`,`Vertrok ${Math.round(d0)} min te laat uit ${o.name}${inb?` (de aankomende ${inb.nr} was op tijd)`:''}.`,0)}
+  for(let i=1;i<j.length;i++){const a=j[i-1],b=j[i];if(b.cancelled||a.cancelled)continue;
+    const da=dd(a.ad,a.pd),ba=dd(b.aa,b.pa);if(b.aa!=null&&b.aa<=now+30000&&da!=null&&ba!=null&&ba-da>=1){
+      const L=segGet?.(a.name,b.name),pl=(b.pa-a.pd)/1000,re=(b.aa-a.ad)/1000;
+      add(ba-da,`+${Math.round(ba-da)} rijtijd ${a.name} → ${b.name}`,`Reed ${Math.round(ba-da)} min langer over ${a.name} → ${b.name} (${mmss(re*1000)} i.p.v. ${mmss(pl*1000)}${L?`, normaal ±${mmss(L.m*1000)}`:''}). Mogelijk langzaam rijden, sein of TSB.`,i)}
+    if(i<j.length-1&&b.ad!=null&&b.aa!=null&&b.aa<=now){const still=b.ad>now,bd=still?((now-b.aa)-(b.pd-b.pa))/M+ba:dd(b.ad,b.pd);if(ba!=null&&bd!=null&&bd-ba>=1){
+      const x=others.filter(t=>dirOf(t)===opp).map(t=>({t,q:t.j.find(z=>nmEq(z.name,b.name))})).filter(o=>o.q?.aa!=null&&o.q.aa>=b.pd-2*M&&o.q.aa<=b.ad+M).sort((p,q)=>q.q.aa-p.q.aa)[0];
+      const xd=x&&dd(x.q.aa,x.q.pa);
+      if(x)add(bd-ba,`+${Math.round(bd-ba)} wachten in ${b.name} op ${x.t.nr}${xd>=1?' (+'+Math.round(xd)+')':''}`,`Stond ${Math.round(bd-ba)} min langer in ${b.name}: wachten op de kruising met ${x.t.nr}${xd>=1?`, die zelf ${Math.round(xd)} min te laat was`:''} (binnen om ${hm(x.q.aa)}).`,i);
+      else add(bd-ba,`+${Math.round(bd-ba)} stilstand ${b.name}`,`${still?'Staat al':'Stond'} ${Math.round(bd-ba)} min langer in ${b.name} dan gepland. Geen kruising gevonden: mogelijk reizigers, deuren of een sein.`,i)}}}
+  const ds=(S.disr||[]).filter(d=>j.some(q=>JSON.stringify(d.raw||{}).includes(q.name)));
+  for(const d of ds)out.push({min:0,short:'NS-melding: '+(d.title||''),long:'Er loopt een NS-melding op dit traject: '+(d.title||'')+'.',ds:d.id});
+  return out;
+}
+function diagHTML(j,now){const g=delayDiag(j,now);if(!g.length)return'';const tot=g.reduce((s,x)=>s+x.min,0);
+  return`<div class="card tdg"><div class="k">Hoe is de vertraging ontstaan</div>${g.map(x=>`<div class="dgr"${x.ds?` data-ds="${esc(x.ds)}"`:''}><b class="num">${x.min?'+'+x.min:'!'}</b><span>${esc(x.long)}</span></div>`).join('')}${tot?`<div class="k" style="margin-top:6px">Samen ±${tot} min opgelopen. Ingelopen tijd onderweg is hier niet afgetrokken.</div>`:''}</div>`}
+
 /* ---------- pauze-assistent ---------- */
 const PZ={loop:+store.get('tl_pzloop','5'),warned:''};
 $('fPzLoop').value=PZ.loop;$('fPzLoop').addEventListener('change',e=>{PZ.loop=Math.max(0,Math.min(30,+e.target.value||0));store.set('tl_pzloop',String(PZ.loop));e.target.value=PZ.loop;pzRender(Date.now())});
@@ -2197,11 +2230,11 @@ function renderHome(now){
     return`<g class="ht ${c}" data-nr="${esc(t.nr)}" transform="translate(${X(f).toFixed(1)} ${up?20:54})"><circle r="4.5" cy="${up?17:-17}"/><rect x="-17" y="-8" width="34" height="16" rx="8"/><text y="4">${esc(String(t.nr).slice(-4))}</text><path d="${up?'M19 -3l4 3-4 3':'M-19 -3l-4 3 4 3'}"/></g>`}).join('');
   const strip=`<svg class="hstrip" viewBox="0 0 ${W} 82"><line x1="14" y1="37" x2="${W-14}" y2="37" class="hl"/>${dot}${tr}</svg>`;
   const wx=['Dordrecht','Gorinchem','Geldermalsen'].map(n=>{const w=WX.st?.[n];return w?`<span class="hw">${wxIcon(w.code)}<b class="num">${Math.round(w.t)}°</b>${n==='Geldermalsen'?'Gdm':n==='Dordrecht'?'Ddr':'Gr'}</span>`:''}).join('');
-  $('homeHero').innerHTML=`<div class="hh"><div><div class="lab">${gr}</div><div class="hclk num">${new Date(now).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div></div>
-    <div class="hsum"><span class="hst ${stat[0]}"><i></i>${stat[1]}</span><span><b class="num">${rijdt.length}</b> rijden · <b class="num">${straks.length}</b> straks</span></div></div>${strip}${wx?`<div class="hwx">${wx}</div>`:''}<div class="demo">${S.demo?'Voorbeelddata · vul je NS-sleutel in via ⚙':S.err||''}</div>`;
+  setHTML('homeHero',`<div class="hh"><div><div class="lab">${gr}</div><div class="hclk num">${new Date(now).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div></div>
+    <div class="hsum"><span class="hst ${stat[0]}"><i></i>${stat[1]}</span><span><b class="num">${rijdt.length}</b> rijden · <b class="num">${straks.length}</b> straks</span></div></div>${strip}${wx?`<div class="hwx">${wx}</div>`:''}<div class="demo">${S.demo?'Voorbeelddata · vul je NS-sleutel in via ⚙':S.err||''}</div>`);
   const card=({t,x})=>{const d=dl(t),j=t.j,f=x.k==='wait'?0:Math.min(1,Math.max(0,(x.pos??x.i)/(j.length-1)));
     const sub=x.k==='ride'?`${esc(j[Math.max(0,x.i-1)]?.name||'')} → ${esc(x.tgt.name)}`:x.k==='dwell'?`staat in ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`:`${hm(x.to)} uit ${esc(x.tgt.name)}${x.tgt.track?' · sp '+esc(x.tgt.track):''}`;
-    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
+    return`<button class="htc" data-nr="${esc(t.nr)}"><span class="hn2 num">${esc(t.nr)}</span><span class="hm"><b>→ ${esc(j.at(-1).name)}</b><small>${sub}</small>${d>=2?(()=>{const g=[...delayDiag(t.j,now)].sort((a,b)=>b.min-a.min)[0];return g?`<small class="hdg">↗ ${esc(g.short)}</small>`:''})():''}${x.k==='wait'?'':`<i class="hp"><i style="width:${(f*100).toFixed(0)}%"></i></i>`}</span>
       <span class="hr2 num">${x.k==='wait'?`<b>${Math.max(1,Math.round((x.to-now)/60000))}</b><small>min</small>`:d>0?`<b class="${d>=3?'l':'m'}">+${d}</b><small>min</small>`:`<b class="o">✓</b><small>op tijd</small>`}</span></button>`};
   let h='';
   if(DN){const ds=dnState(now);if(ds?.active)h+=dnNowHTML(now,ds)}
@@ -2209,10 +2242,10 @@ function renderHome(now){
   h+=`<div class="card hcard"><div class="k">Rijdt nu</div>${rijdt.length?rijdt.sort((a,b)=>linePos(a.t,a.x)-linePos(b.t,b.x)).map(card).join(''):'<p class="k" style="margin:6px 0 0">Er rijdt nu geen trein op de lijn.</p>'}</div>`;
   if(straks.length)h+=`<div class="card hcard"><div class="k">Vertrekt binnen 30 min</div>${straks.map(card).join('')}</div>`;
   h+=`<button class="card hpick" id="hPick"><span>Treinnummer invoeren</span><span class="chev">›</span></button>`;
-  $('home').innerHTML=h;
+  setHTML('home',h);
 }
-$('home').addEventListener('click',e=>{const d=e.target.closest('[data-ds]');if(d){openDisr(d.dataset.ds);return}if(e.target.closest('#hPick')){openPicker();return}const r=e.target.closest('[data-nr]');if(r){haptic?.();setTrain(r.dataset.nr,true)}});
-$('homeHero').addEventListener('click',e=>{const r=e.target.closest('[data-nr]');if(r){haptic?.();setTrain(r.dataset.nr,true)}});
+$('home').addEventListener('click',e=>{const d=e.target.closest('[data-ds]');if(d){openDisr(d.dataset.ds);return}if(e.target.closest('#hPick')){openPicker();return}const r=e.target.closest('[data-nr]');if(r){haptic?.();openTrain(r.dataset.nr)}});
+$('homeHero').addEventListener('click',e=>{const r=e.target.closest('[data-nr]');if(r){haptic?.();openTrain(r.dataset.nr)}});
 setInterval(()=>{if(!S.train&&!document.hidden)renderHome(Date.now())},5000);
 setInterval(()=>{if(!S.train&&!document.hidden)loadLine().then(()=>renderHome(Date.now())).catch(()=>{})},60000);
 
@@ -2913,7 +2946,7 @@ const VW={last:''};
 function view(){const v=location.hash==='#stats'?'stats':location.hash==='#lijn'?'lijn':location.hash==='#dienst'?'dienst':'live';
   $('live').hidden=v!=='live';$('stats').hidden=v!=='stats';$('lijn').hidden=v!=='lijn';$('dienst').hidden=v!=='dienst';$('heroBox').hidden=v!=='live';
   for(const a of document.querySelectorAll('#tabbar a'))a.classList.toggle('on',a.dataset.v===v);
-  {const ord=['live','lijn','dienst','stats'],a=ord.indexOf(VW.last),b=ord.indexOf(v),m=$(v);if(VW.last&&a!==b&&m){m.style.setProperty('--vx',(b>a?28:-28)+'px');m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin');if(v==='live')$('heroBox').classList.remove('vin')}VW.last=v}
+  {const ord=['live','lijn','dienst','stats'],a=ord.indexOf(VW.last),b=ord.indexOf(v),m=$(v);if(VW.last&&a!==b&&m){m.style.setProperty('--vx',(b>a?28:-28)+'px');m.classList.remove('vin');void m.offsetWidth;m.classList.add('vin');clearTimeout(VW.vt);VW.vt=setTimeout(()=>m.classList.remove('vin'),900);if(v==='live')$('heroBox').classList.remove('vin')}VW.last=v}
   haptic();if(v!=='live')$('mini').classList.remove('on');
   if(v==='stats')renderStats();if(v==='dienst'){DN_HTML='';renderDienst()}if(v==='lijn')loadLine().then(renderLine);window.scrollTo(0,0)}
 addEventListener('hashchange',view);
@@ -3533,6 +3566,22 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .pzc.o{background:color-mix(in srgb,var(--ck-ok) 18%,transparent);color:light-dark(#13804f,var(--ck-ok))}
 .pzc.m{background:color-mix(in srgb,var(--ck-am) 20%,transparent);color:light-dark(#9a6200,var(--ck-am))}
 .pzc.l{background:color-mix(in srgb,var(--ck-rd) 18%,transparent);color:light-dark(#c0182b,var(--ck-rd))}
+</style>
+<style>
+.hdg{display:block;color:var(--ck-am)!important;font-size:12px!important;margin-top:2px}
+:root[data-theme=light] .hdg{color:#9a6200!important}
+.tdh{margin:0 0 10px;padding:14px}
+.tdh1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.tdh1>b{font:700 34px/1 "Barlow Condensed",sans-serif}
+.tdh1 span{font-weight:600;font-size:17px;min-width:0}.tdh1 small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.tdh1 em{font:700 26px "Barlow Condensed",sans-serif;font-style:normal}.tdh1 em.o{color:var(--ck-ok)}.tdh1 em.m{color:var(--ck-am)}.tdh1 em.l{color:var(--ck-rd)}
+.tfol{width:100%;margin-top:12px;min-height:44px;border:0;border-radius:12px;background:#2f6fd6;color:#fff;font:600 16px Barlow,sans-serif;cursor:pointer;box-shadow:0 0 18px #2f6fd655}
+.tfol:active{transform:scale(.98)}
+.tdg{margin:0 0 10px;padding:14px;border-left:3px solid var(--ck-am)!important}
+.dgr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.tdg .k+.dgr{border-top:0}.dgr b{font:700 20px "Barlow Condensed",sans-serif;color:var(--ck-am)}
+:root[data-theme=light] .dgr b{color:#9a6200}
+.dgr[data-ds]{cursor:pointer}
 </style>
 </body>
 </html>
