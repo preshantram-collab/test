@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.10.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.10.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -3628,6 +3628,8 @@ html.night .top::before,html.night .top::after{display:none}
 /* iOS: vaste tabbalk op een eigen laag, zodat hij niet meeschuift bij verversen/scrollen */
 .tabbar{transform:translateZ(0);-webkit-transform:translateZ(0);will-change:transform}
 body{background-attachment:scroll!important}
+/* statusbalk (klok, bereik) krijgt een eigen achtergrond: geen tekst er doorheen bij scrollen */
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:30;background:color-mix(in srgb,var(--slate,#1c2228) 92%,transparent);pointer-events:none}
 .dbar{height:6px!important;box-shadow:inset 0 1px 2px #0006}.dbar b{background:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ck-glow) 45%,transparent),0 0 14px var(--ck-glow)!important;border-radius:4px}
 .ah .ico{box-shadow:0 0 12px #0004,inset 0 1px 0 #ffffff30}
 @media (prefers-reduced-motion:reduce){.top::before,.prog i::after{animation:none}}
