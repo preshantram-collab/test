@@ -914,7 +914,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.4.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.5.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1783,6 +1783,11 @@ const ICON={tel:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.
   wa:'<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1.2-1.6-2-1-.9.9c-1.2-.4-2.3-1.5-2.7-2.7l.9-.9-1-2z" fill="currentColor" stroke="none"/>',
   pin:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};
 const oi=(k,bg)=>`<span class="oi" style="background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg></span>`;
+/* cockpit-meter: boog 180°, f 0..1, c = beginpunt (0 of .5 voor afwijking) */
+function gauge(o){const f=Math.max(0,Math.min(1,o.f||0)),c=o.c??0,P=t=>{const a=Math.PI*(1-t);return[(50+40*Math.cos(a)).toFixed(1),(52-40*Math.sin(a)).toFixed(1)]};
+  const arc=(a,b)=>{const[x0,y0]=P(a),[x1,y1]=P(b);return`M${x0} ${y0}A40 40 0 0 ${b>a?1:0} ${x1} ${y1}`};const[nx,ny]=P(f);
+  const tk=[0,.25,.5,.75,1].map(t=>{const a=Math.PI*(1-t),r1=46,r2=t===c?40:43;return`<line x1="${(50+r1*Math.cos(a)).toFixed(1)}" y1="${(52-r1*Math.sin(a)).toFixed(1)}" x2="${(50+r2*Math.cos(a)).toFixed(1)}" y2="${(52-r2*Math.sin(a)).toFixed(1)}"/>`}).join('');
+  return`<svg class="gz" viewBox="0 0 100 56" aria-hidden="true"><g class="gtk">${tk}</g><path class="gt" d="${arc(0,1)}"/>${Math.abs(f-c)>.004?`<path class="gv" d="${arc(c,f)}"/>`:''}<circle class="gn" cx="${nx}" cy="${ny}" r="4.2"/></svg>`}
 function statusTxt(){const now=Date.now(),st=S.stops||[],n=st.find(x=>(x.aa||x.ad||x.pa||x.pd||0)>now)||st.at(-1),l=st.at(-1);if(!n)return'Trein '+S.train;
   const a=n.aa||n.ad,p=n.pa||n.pd,dm=a&&p?Math.round((a-p)/60000):0,tr=n.track||n.at||n.pt||'';
   return `Trein ${S.train} · ${dm>0?'+'+dm+' min':dm<0?dm+' min':'op tijd'} · volgend ${n.name} ${hm(a||p)}${tr?' sp '+tr:''}${l&&l!==n?' · → '+l.name+' '+hm(l.aa||l.pa):''}`}
@@ -2701,10 +2706,10 @@ function render(){
   $('clock').textContent=x.k==='end'?'✓':lateDep?'+'+mmss(now-x.to):mmss(x.to-now);$('clock').style.color=lateDep?'#ff5a6a':'';
   $('miniTn').textContent=S.train;$('miniN').textContent=(x.k==='ride'?'→ ':'')+t.name;$('miniC').textContent=$('clock').textContent;$('miniD').innerHTML=dm?badge(dm):'';
   $('clockLab').textContent=x.k==='ride'?(g&&!sim?'aankomst · GPS':'tot aankomst'):x.k==='end'?'':lateDep?'na vertrektijd':'tot vertrek';
-  const cl=v=>v>60?'late':v<-20?'early':'ok',tile=(k,v,c='')=>`<div class="tile"><div class="tk">${k}</div><div class="tv num ${c}">${v}</div></div>`;
+  const cl=v=>v>60?'late':v<-20?'early':'ok',tile=(k,v,c='',gz)=>`<div class="tile${gz?' gzT':''}">${gz?gauge(gz):''}<div class="tk">${k}</div><div class="tv num ${c}">${v}</div></div>`;
   S.knRaw=kn;const kmT=kn!=null?tile('Positie km',kmD(kn).toFixed(2).replace('.',',')).replace('<div class="tile">','<div class="tile" data-kmcal role="button" title="Tik om te ijken op het hectometerbord">'):tile('Spoor',t.track||'—');
-  const spT=g?tile('km/u',Math.round(g.v*3.6)):tile('km/u','—');
-  $('tiles').innerHTML=x.k==='ride'?tile('Afwijking',fmtS(DRV.dev??0),cl(DRV.dev??0))+tile('Vertr. min',dm?fmtD(dm):'0',cl(dm*60))+kmT+spT
+  const spT=g?tile('km/u',Math.round(g.v*3.6),'',{f:g.v*3.6/140}):tile('km/u','—','',{f:0});
+  $('tiles').innerHTML=x.k==='ride'?tile('Afwijking',fmtS(DRV.dev??0),cl(DRV.dev??0),{f:.5+(DRV.dev??0)/360,c:.5})+tile('Vertr. min',dm?fmtD(dm):'0',cl(dm*60))+kmT+spT
     :x.k==='end'?tile('Aankomst',fmtS(DRV.endDev??0),cl(DRV.endDev??0))+tile('Vertr. min',dMin(t.aa,t.pa)?fmtD(dMin(t.aa,t.pa)):'0',cl(dMin(t.aa,t.pa)*60))+kmT+spT
     :tile('Stilstand',DRV.dw!=null?fmtS(DRV.dw).replace('+',''):'—')+tile('Aankomst',DRV.aDev!=null?fmtS(DRV.aDev):'—',DRV.aDev!=null?cl(DRV.aDev):'')+kmT+tile('Vertrek',hm(t.pd),DRV.late?'late':'');
   {const dv=x.k==='ride'?(DRV.dev??dm*60):x.k==='end'?(DRV.endDev??0):(DRV.aDev??dm*60),c=cl(dv||0);if(document.documentElement.dataset.dev!==c)document.documentElement.dataset.dev=c;
@@ -3333,5 +3338,56 @@ const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===1
     if(off||n%180===10)autoDetect().catch(()=>{}).then(render)}},1000);
 }
 </script>
+<style>
+/* ===== v3.5 cockpit · glass ===== */
+:root{--ck-cy:#38d4ff;--ck-ok:#2ee6a0;--ck-am:#ffc15e;--ck-rd:#ff4d5e}
+.top{isolation:isolate}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(1px 1px at 1px 1px,#ffffff10 1px,transparent 1.5px) 0 0/14px 14px,
+  linear-gradient(115deg,transparent 30%,#ffffff0d 45%,transparent 60%) 0 0/300% 100%;animation:ckSheen 9s ease-in-out infinite}
+@keyframes ckSheen{0%,100%{background-position:0 0,120% 0}50%{background-position:0 0,-20% 0}}
+.top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--ck-glow,#ff4d5e),transparent);opacity:.9;box-shadow:0 0 18px 2px var(--ck-glow,#ff4d5e)}
+:root[data-dev=ok]{--ck-glow:#2ee6a0}:root[data-dev=early]{--ck-glow:#ffc15e}:root[data-dev=late]{--ck-glow:#ff4d5e}
+.clock{font-variant-numeric:tabular-nums;text-shadow:0 0 22px color-mix(in srgb,var(--ck-glow,#fff) 45%,transparent),0 0 2px #fff4;letter-spacing:0}
+#next{text-shadow:0 2px 14px #0007}
+.hero .lab{letter-spacing:.08em;text-transform:uppercase;font-size:12px!important;opacity:.7}
+/* meters */
+.tiles{gap:8px!important}
+.tile{position:relative;background:linear-gradient(180deg,#0a0e14cc,#151b23cc)!important;border:1px solid #ffffff14;box-shadow:inset 0 1px 0 #ffffff14,inset 0 -10px 24px #0006,0 6px 16px #0005!important;border-radius:16px!important;overflow:hidden}
+.tile::before{content:'';position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 0,#ffffff12,transparent 70%);pointer-events:none}
+.tile .tk{font-size:10px!important;letter-spacing:.09em;text-transform:uppercase;opacity:.6!important}
+.tile .tv{font-variant-numeric:tabular-nums;text-shadow:0 0 12px currentColor}
+.tile .tv:not(.late):not(.ok):not(.early){color:#e9f6ff;text-shadow:0 0 12px #38d4ff66}
+.tile .tv.ok{color:var(--ck-ok)!important}.tile .tv.late{color:var(--ck-rd)!important}.tile .tv.early{color:var(--ck-am)!important}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:76px;padding:6px 4px 8px!important;text-align:center}
+.tile .tk{order:2;margin-top:2px;letter-spacing:.04em!important;font-size:10px!important;max-width:100%}
+.tile .tv{order:1;font-size:22px!important;line-height:1.1!important;overflow:visible!important;padding:0 2px}
+.gzT .gz{order:0;display:block;width:84%;max-width:82px;margin:0 auto -18px;overflow:visible}
+.gz .gt{fill:none;stroke:#ffffff1c;stroke-width:6;stroke-linecap:round}
+.gz .gv{fill:none;stroke:var(--ck-cy);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--ck-cy))}
+.gz .gn{fill:#fff;filter:drop-shadow(0 0 5px var(--ck-cy))}
+.gz .gtk line{stroke:#ffffff40;stroke-width:1.4;stroke-linecap:round}
+.gzT:has(.tv.late) .gz{--ck-cy:var(--ck-rd)}.gzT:has(.tv.ok) .gz{--ck-cy:var(--ck-ok)}.gzT:has(.tv.early) .gz{--ck-cy:var(--ck-am)}
+.gzT .tk,.gzT .tv{position:relative;z-index:1}
+/* voortgang als spoorstaaf */
+.prog{height:10px!important;background:repeating-linear-gradient(90deg,#ffffff26 0 2px,transparent 2px 9px),linear-gradient(#0000 3.5px,#ffffff2a 3.5px 6.5px,#0000 6.5px)!important;border-radius:2px!important;margin-top:14px!important}
+.prog i{height:3px!important;margin-top:3.5px;background:linear-gradient(90deg,transparent,var(--ck-glow,#ff4d5e))!important;box-shadow:0 0 10px var(--ck-glow,#ff4d5e)!important}
+.prog i::after{width:16px!important;height:16px!important;margin-top:-8px!important;background:radial-gradient(circle,#fff 0 35%,var(--ck-glow,#ff4d5e) 36% 60%,transparent 62%)!important;box-shadow:0 0 16px 3px var(--ck-glow,#ff4d5e)!important;animation:ckPulse 1.8s ease-in-out infinite}
+@keyframes ckPulse{50%{box-shadow:0 0 26px 6px var(--ck-glow,#ff4d5e)}}
+/* glazen kaarten met diepte (donker) */
+:root[data-theme=dark] body,:root:not([data-theme=light]) body{background:radial-gradient(90% 50% at 80% 0,#16324a55,transparent 60%),radial-gradient(80% 50% at 0% 40%,#3a0f1a40,transparent 60%),#090b0f fixed!important}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) body{background:radial-gradient(90% 50% at 80% 0,#d6ecff,transparent 60%),#eef1f5 fixed!important}}
+:root[data-theme=light] body{background:radial-gradient(90% 50% at 80% 0,#d6ecff,transparent 60%),#eef1f5 fixed!important}
+main .card{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,#fff 8%),var(--card))!important;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent)!important;
+  box-shadow:inset 0 1px 0 #ffffff10,0 10px 30px #0000002e,0 2px 6px #0000001f!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) main .card{background:linear-gradient(180deg,#1a1f27e6,#12161ce6)!important}}
+:root[data-theme=dark] main .card{background:linear-gradient(180deg,#1a1f27e6,#12161ce6)!important}
+main .card>.k:first-child,main .card .h3,main .card h3{letter-spacing:.08em}
+main .card::before{content:'';position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,#ffffff30,transparent);pointer-events:none}
+html.night .top::before,html.night .top::after{display:none}
+.dbar{height:6px!important;box-shadow:inset 0 1px 2px #0006}.dbar b{background:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ck-glow) 45%,transparent),0 0 14px var(--ck-glow)!important;border-radius:4px}
+.ah .ico{box-shadow:0 0 12px #0004,inset 0 1px 0 #ffffff30}
+@media (prefers-reduced-motion:reduce){.top::before,.prog i::after{animation:none}}
+</style>
 </body>
 </html>
