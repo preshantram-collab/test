@@ -218,12 +218,16 @@ function ndwBridges($ttl = 60) {
   return $out;
 }
 function histBridges($now) {
-  $b = ndwBridges(); if (!$b) return; $h = histLoad($now); $ch = false;
+  $b = ndwBridges(); if (!$b) return []; $h = histLoad($now); $ch = false; $ev = [];
   foreach ($b as $id => $o) { if (!$o['start'] || $o['start'] > $now) continue;
     $prev = $h['bridges'][$id] ?? null; $end = $o['end'] && $o['end'] <= $now ? $o['end'] : null;
-    if (!$prev || $prev['end'] !== $end) { $h['bridges'][$id] = ['brug' => $o['brug'], 'start' => $o['start'], 'end' => $end, 'naam' => $o['naam']]; $ch = true; } }
-  foreach ($h['bridges'] as $id => &$o) if ($o['end'] === null && !isset($b[$id])) { $o['end'] = $now; $ch = true; } unset($o);   // niet meer in de feed = weer dicht
+    if (!$prev || $prev['end'] !== $end) {
+      if (!$prev && !$end && $now - $o['start'] < 900) $ev[] = ['title' => $o['brug'] . ' open', 'body' => 'Sinds ' . date('H:i', $o['start']) . ($o['end'] ? ', verwacht dicht ' . date('H:i', $o['end']) : '') . ' · treinen kunnen hier wachten'];
+      if ($prev && $prev['end'] === null && $end) $ev[] = ['title' => $o['brug'] . ' weer dicht', 'body' => 'Was open ' . date('H:i', $o['start']) . '–' . date('H:i', $end) . ' (' . max(1, round(($end - $o['start']) / 60)) . ' min)'];
+      $h['bridges'][$id] = ['brug' => $o['brug'], 'start' => $o['start'], 'end' => $end, 'naam' => $o['naam']]; $ch = true; } }
+  foreach ($h['bridges'] as $id => &$o) if ($o['end'] === null && !isset($b[$id])) { $o['end'] = $now; $ch = true; $ev[] = ['title' => $o['brug'] . ' weer dicht', 'body' => 'Was open ' . date('H:i', $o['start']) . '–' . date('H:i', $now) . ' (' . max(1, round(($now - $o['start']) / 60)) . ' min)']; } unset($o);   // niet meer in de feed = weer dicht
   if ($ch) histSave($now, $h);
+  return $ev;
 }
 function lineAnomalies() {
   $names = ['Dordrecht','Dordrecht Stadspolders','Sliedrecht Baanhoek','Sliedrecht','Hardinxveld Blauwe Zoom','Hardinxveld-Giessendam','Boven-Hardinxveld','Gorinchem','Arkel','Leerdam','Beesd','Geldermalsen'];
@@ -344,9 +348,10 @@ function cron() {
   jsave('cron_last.json', ['t' => time()]);
   $now = time(); $dis = null; $byTrain = []; $changes = []; $sent = 0; $lineEv = null;
   // dagboek: altijd bijhouden, ook als niemand een trein volgt
-  try { histBridges($now); } catch (Throwable $e) {}
+  $brEv = []; try { $brEv = histBridges($now); } catch (Throwable $e) {}
   if ((int)date('i') % 2 === 0) { $lineEv = lineAnomalies(); if ((int)date('i') % 6 === 0) try { histDisr($now); } catch (Throwable $e) {} }
   $subs = jload('subs.json', []); if (!$subs) return ['subs' => 0];
+  if ($brEv) foreach ($subs as $ep => $x) if (($x['brug'] ?? true) !== false) { push($ep, array_map(fn($m) => $m + ['tag' => 'brug'], $brEv)); $sent++; }
   foreach ($subs as $ep => $s) if (!empty($s['train'])) $byTrain[$s['train']][] = $ep;
 
   foreach ($byTrain as $train => $eps) {

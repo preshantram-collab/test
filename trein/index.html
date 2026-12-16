@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.9.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.9.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2150,8 +2150,18 @@ $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goH
 const BRUGSEG={'Wantijbrug (Dordrecht)':['Dordrecht','Dordrecht Stadspolders'],'Baanhoekbrug (Merwede)':['Dordrecht Stadspolders','Sliedrecht Baanhoek'],'Merwedekanaal (Gorinchem–Arkel)':['Gorinchem','Arkel']};
 function brugOpen(a,b,t0,t1){const br=Object.values(DB.cache[ymd(Date.now())]?.bridges||{});for(const o of br){const sg=BRUGSEG[o.brug];if(!sg||!((sg[0]===a&&sg[1]===b)||(sg[0]===b&&sg[1]===a)))continue;
   const s0=o.start*1000,s1=(o.end||Date.now()/1000)*1000;if(s0<t1&&s1>t0)return o}return null}
-setInterval(()=>{if(S.srv&&!document.hidden)srvPost('history&d='+ymd(Date.now()),{}).then(r=>{if(r&&!r.error)DB.cache[ymd(Date.now())]=r}).catch(()=>{})},120000);
-setTimeout(()=>{if(S.srv)srvPost('history&d='+ymd(Date.now()),{}).then(r=>{if(r&&!r.error)DB.cache[ymd(Date.now())]=r}).catch(()=>{})},4000);
+const BRG={seen:null};
+function brN(t,b,tag){if(N.on&&!S.demo)notify(t,b,tag);else toast(t,b);try{haptic?.(2)}catch(e){}}
+function brugCheck(r){const now=Date.now()/1000,list=Object.entries(r.bridges||{});
+  if(BRG.seen===null){BRG.seen=new Set(list.map(([id,o])=>id+(o.end?'|d':'')));return}
+  for(const[id,o]of list){const k=id+(o.end?'|d':'');if(BRG.seen.has(k))continue;BRG.seen.add(k);
+    if(!o.end&&now-o.start<900){brN(o.brug+' open','Sinds '+hm(o.start*1000)+' · treinen kunnen hier wachten','brug-'+id);try{snd('def')}catch(e){}}
+    else if(o.end&&BRG.seen.has(id)&&now-o.end<900)brN(o.brug+' weer dicht','Was open '+hm(o.start*1000)+'–'+hm(o.end*1000)+' ('+Math.max(1,Math.round((o.end-o.start)/60))+' min)','brug-'+id+'-d');
+    BRG.seen.add(id)}
+  if(!S.train)renderHome(Date.now())}
+const dbToday=()=>{if(S.srv)srvPost('history&d='+ymd(Date.now()),{}).then(r=>{if(r&&!r.error){DB.cache[ymd(Date.now())]=r;brugCheck(r)}}).catch(()=>{})};
+setInterval(()=>{if(!document.hidden)dbToday()},60000);setTimeout(dbToday,4000);
+function brugNu(){const now=Date.now()/1000;return Object.values(DB.cache[ymd(Date.now())]?.bridges||{}).filter(o=>!o.end||now-o.end<0)}
 /* ---------- dagboek van de lijn (server houdt per dag bij) ---------- */
 const DB={d:null,cache:{}};
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -2304,6 +2314,7 @@ function renderHome(now){
       <span class="hr2 num">${x.k==='wait'?`<b>${Math.max(1,Math.round((x.to-now)/60000))}</b><small>min</small>`:d>0?`<b class="${d>=3?'l':'m'}">+${d}</b><small>min</small>`:`<b class="o">✓</b><small>op tijd</small>`}</span></button>`};
   let h='';
   if(DN){const ds=dnState(now);if(ds?.active)h+=dnNowHTML(now,ds)}
+  h+=brugNu().map(o=>`<div class="card hds hbr"><span class="hdi">⇅</span><span><b>${esc(o.brug)} staat open</b><small>sinds ${hm(o.start*1000)} · treinen kunnen hier wachten</small></span><span></span></div>`).join('');
   h+=S.disr.map(d=>`<button class="card hds" data-ds="${esc(d.id)}"><span class="hdi">!</span><span><b>${esc(d.title||'Melding')}</b><small>${esc(d.raw?.timespans?.[0]?.situation?.label||d.raw?.topic||'tik voor details')}</small></span><span class="chev">›</span></button>`).join('');
   h+=`<div class="card hcard"><div class="k">Rijdt nu</div>${rijdt.length?rijdt.sort((a,b)=>linePos(a.t,a.x)-linePos(b.t,b.x)).map(card).join(''):'<p class="k" style="margin:6px 0 0">Er rijdt nu geen trein op de lijn.</p>'}</div>`;
   if(straks.length)h+=`<div class="card hcard"><div class="k">Vertrekt binnen 30 min</div>${straks.map(card).join('')}</div>`;
@@ -3516,7 +3527,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
@@ -3607,6 +3618,7 @@ html.home #heroBox{display:none}html.home #mini{display:none!important}html.home
 :root[data-theme=light] .hr2 .o{color:#13804f}:root[data-theme=light] .hr2 .m{color:#a86a00}
 .hds{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer;border-left:3px solid var(--ck-am)!important}
 .hds small{display:block;color:var(--mute);font-size:13px}.hdi{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#ffc15e;color:#1a1300;font:800 18px Barlow,sans-serif;box-shadow:0 0 14px #ffc15e66}
+.hbr{border-left-color:#38d4ff!important}.hbr .hdi{background:#38d4ff;color:#00222e;box-shadow:0 0 14px #38d4ff88}
 .hpick{display:flex;justify-content:space-between;align-items:center;width:100%;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,transparent);box-shadow:0 0 18px 2px #38d4ff}
 </style>
