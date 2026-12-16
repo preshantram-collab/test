@@ -914,7 +914,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.5.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.5.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2123,8 +2123,12 @@ function renderPicker(){
   let html='';
   const rits=ds?ds.it.filter(i=>i.type==='rit'&&i.e>now-30*60000):[];
   if(rits.length)html+=`<div class="pkh">Uit je dienst ${esc(DN.id||'')}</div>`+rits.map(i=>row(i.nr,`${stCode(i.from).n} → ${stCode(i.to).n}`,`${hm(i.s)}–${hm(i.e)} · sp ${esc(stCode(i.from).sp||'–')}`,ds.rit&&ds.rit.i===i.i?'volgende':'')).join('');
-  const live=LN.trains.map(t=>({t,x:status(now,t.j)})).filter(o=>o.x&&o.x.k!=='end');
-  if(live.length)html+=`<div class="pkh">Nu op de lijn</div>`+live.map(({t,x})=>row(t.nr,`→ ${t.j.at(-1).name}`,x.k==='ride'?`rijdt naar ${esc(x.tgt.name)}`:x.k==='dwell'?`in ${esc(x.tgt.name)}`:`vertrekt ${hm(x.to)} uit ${esc(x.tgt.name)}`,'')).join('');
+  const all=LN.trains.map(t=>({t,x:status(now,t.j)})).filter(o=>o.x&&o.x.k!=='end');
+  const dl=t=>{const q=t.j.find(z=>(z.aa||z.ad||0)>now)||t.j.at(-1),v=Math.round(((q.aa||q.ad)-(q.pa||q.pd))/60000)||0;return v>0?`<span style="color:var(--late)">+${v}</span>`:''};
+  const rijdt=all.filter(o=>o.x.k!=='wait').sort((a,b)=>a.t.j.at(-1).name.localeCompare(b.t.j.at(-1).name)),
+        straks=all.filter(o=>o.x.k==='wait'&&o.x.to-now<=15*60000).sort((a,b)=>a.x.to-b.x.to);
+  if(rijdt.length)html+=`<div class="pkh">Rijdt nu · ${rijdt.length}</div>`+rijdt.map(({t,x})=>row(t.nr,`→ ${t.j.at(-1).name}`,x.k==='ride'?`tussen ${esc(t.j[Math.max(0,x.i-1)]?.name||'')} en ${esc(x.tgt.name)}`:`staat in ${esc(x.tgt.name)}`,dl(t))).join('');
+  if(straks.length)html+=`<div class="pkh">Vertrekt binnen 15 min</div>`+straks.map(({t,x})=>row(t.nr,`→ ${t.j.at(-1).name}`,`${hm(x.to)} uit ${esc(x.tgt.name)}`,'over '+Math.max(1,Math.round((x.to-now)/60000))+' min')).join('');
   const rc=recentTr();if(rc.length)html+=`<div class="pkh">Laatst gebruikt</div><div class="rc">${rc.map(n=>`<button data-nr="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
   $('trBody').innerHTML=html||'<p class="k">Typ een treinnummer.</p>';
 }
