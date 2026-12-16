@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.1.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.2.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,12 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.2.0 — 16 december 2026
+- **Dienstkaartje lezen veel beter**: 5- en 6-cijferige ritnummers (34275, RS41), rangeerritten (R 904105) met van/naar, opstelplaatsen zoals DdrLU en Ddr32A
+- Nieuwe handelingen: Technische controle, Reserve, Ontkoppelen voor/achter, Dagstart+KMstand; eigen code (TC, OV, OA, L, A) blijft zichtbaar
+- Opmerkingen zonder tijd (*Rit rijdt met 3 stellen*, *Opbouwen treinstellen sp16*) worden aan de juiste regel gekoppeld
+- Eén tijd gelezen bij een handeling: einde wordt het begin van de volgende regel
 
 ### v3.1.0 — 16 december 2026
 - **Geleerde rijtijden per baanvak, in beide richtingen**: uit je eigen GPS (wegrijden → stilstaan) en uit de gerealiseerde NS-tijden van alle treinen; uitschieters tellen niet mee

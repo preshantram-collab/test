@@ -865,7 +865,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.1.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.2.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1346,11 +1346,11 @@ $('route').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.c
 
 // ---- dienst ----
 const STC={ddr:'Dordrecht',ddrs:'Dordrecht Stadspolders',sdtb:'Sliedrecht Baanhoek',sdt:'Sliedrecht',hdgbz:'Hardinxveld Blauwe Zoom',hdb:'Hardinxveld Blauwe Zoom',hdg:'Hardinxveld-Giessendam',bhdv:'Boven-Hardinxveld',gr:'Gorinchem',akl:'Arkel',ldm:'Leerdam',gdm:'Geldermalsen',bsd:'Beesd'};
-const stCode=c=>{const m=/^([A-Za-z]+)(\d*)$/.exec((c||'').trim());if(!m)return{n:c||'',sp:''};return{n:STC[m[1].toLowerCase()]||m[1],sp:m[2]}};
-const DTYPES={rit:'Rit',pauze:'Pauze',opstap:'Opstap',afstap:'Afstap',combineren:'Combineren',splitsen:'Splitsen',rangeren:'Rangeren',leeglopen:'Leeglopen',afsluiten:'Afsluiten',overig:'Overig'};
+const stCode=c=>{c=(c||'').trim();let m=/^([A-Z]?[a-z]+)([A-Z0-9]*)$/.exec(c)||/^([A-Za-z]+?)(\d[A-Z0-9]*)$/.exec(c);if(!m)return{n:c,sp:''};return{n:STC[m[1].toLowerCase()]||m[1],sp:m[2]}};
+const DTYPES={rit:'Rit',pauze:'Pauze',opstap:'Opstap',afstap:'Afstap',combineren:'Combineren',splitsen:'Splitsen',rangeren:'Rangeren',leeglopen:'Leeglopen',afsluiten:'Afsluiten',controle:'Technische controle',reserve:'Reserve',overig:'Overig'};
 const DIC={rit:'<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M9 7h6M9 21l2-4M15 21l-2-4"/>',pauze:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M11 3v3"/>',
   opstap:'<path d="M10 4h8v16h-8M4 12h10M11 9l3 3-3 3"/>',afstap:'<path d="M14 4H6v16h8M10 12h10M17 9l3 3-3 3"/>',combineren:'<path d="M3 12h7M14 12h7M10 9v6M14 9v6"/>',splitsen:'<path d="M3 12h6M15 12h6M9 9v6M15 9v6"/>',
-  rangeren:'<path d="M4 18h16M7 18l5-12 5 12"/>',leeglopen:'<circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11h8"/>',afsluiten:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',overig:'<circle cx="12" cy="12" r="3"/>',keren:'<path d="M7 7h9a4 4 0 0 1 0 8H8M11 11l-4 4 4 4"/>'};
+  rangeren:'<path d="M4 18h16M7 18l5-12 5 12"/>',controle:'<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',reserve:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',leeglopen:'<circle cx="12" cy="5" r="2"/><path d="M12 8v6l-3 6M12 14l3 6M8 11h8"/>',afsluiten:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',overig:'<circle cx="12" cy="12" r="3"/>',keren:'<path d="M7 7h9a4 4 0 0 1 0 8H8M11 11l-4 4 4 4"/>'};
 const dIcon=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DIC[t]||DIC.overig}</svg>`;
 const SAMPLE_DN={id:'Voorbeeld',date:'2026-12-10',plaats:'Dordrecht',start:'17:31',end:'26:00',items:[
  {type:'opstap',dep:'17:31',arr:'17:41'},
@@ -1492,7 +1492,7 @@ function renderDienst(){
   const list=(ds?.it||[]).map(i=>{const past=i.e<=now,cur=ds.cur&&!ds.cur.virtual&&ds.cur.i===i.i,f=stCode(i.from),t=stCode(i.to);
     const k=i.type==='rit'?'rit':i.type==='pauze'?'pauze':['combineren','splitsen','rangeren','leeglopen','afsluiten'].includes(i.type)?'rang':'';
     return`<li class="${k}${past?' ps':''}${cur?' cur':''}"${i.type==='rit'?` data-nr="${esc(i.nr)}" style="cursor:pointer"`:''}><span class="tm num">${hm(i.s)}<small>${hm(i.e)}</small></span><span class="ic2">${dIcon(i.type)}</span>
-      <span class="ds2">${i.type==='rit'?`<b>${esc(i.nr)}</b> ${esc(f.n)} → ${esc(t.n)}<small>sp ${esc(f.sp||'–')} → sp ${esc(t.sp||'–')}${i.code?' · '+esc(i.code):''}</small>`:`<b>${esc(i.label||DTYPES[i.type]||i.type)}</b>${i.note||i.code?`<small>${esc([i.code,i.note].filter(Boolean).join(' · '))}</small>`:''}`}</span>
+      <span class="ds2">${i.type==='rit'?`<b>${esc(i.nr)}</b> ${esc(f.n)} → ${esc(t.n)}<small>sp ${esc(f.sp||'–')} → sp ${esc(t.sp||'–')}${i.code?' · '+esc(i.code):''}${i.note?' · '+esc(i.note):''}</small>`:`<b>${esc(i.label||DTYPES[i.type]||i.type)}</b>${i.from||i.note||i.code?`<small>${esc([i.from?`${f.n} ${f.sp} → ${t.n===f.n?'':t.n+' '}${t.sp}`.replace(/\s+/g,' ').trim():'',i.code,i.note].filter(Boolean).join(' · '))}</small>`:''}`}</span>
       <span class="go">${i.type==='rit'?'›':''}</span></li>`}).join('');
   if(list!==DN_HTML){DN_HTML=list;$('dnList').innerHTML=list||'<li>Nog geen regels. Maak een foto van je dienstkaartje of plak de tekst.</li>'}
   if(!DN_ARCH_T||Date.now()-DN_ARCH_T>60000){DN_ARCH_T=Date.now();renderArch()}
@@ -1519,7 +1519,7 @@ $('dnList').addEventListener('click',e=>{const r=e.target.closest('li[data-nr]')
 $('dnFollow').addEventListener('change',e=>{DN.follow=e.target.checked;saveDN()});
 // --- tekst uit kaartje halen ---
 // ---- dienstkaartje lezen: tolerant voor OCR-fouten ----
-const DKEYS=[['opstap','opstap'],['afstap','afstap'],['pauze','pauze'],['combineren','combineren'],['splitsen','splitsen'],['rangeren','rangeren'],['leeglopen','leeglopen'],['afsluiten','afsluiten'],['wachten','overig'],['reserve','overig'],['overstap','overig']];
+const DKEYS=[['opstap','opstap'],['afstap','afstap'],['pauze','pauze'],['ontkoppelen','splitsen'],['combineren','combineren'],['koppelen','combineren'],['splitsen','splitsen'],['rangeren','rangeren'],['leeglopen','leeglopen'],['afsluiten','afsluiten'],['technische','controle'],['controle','controle'],['reserve','reserve'],['wachten','overig'],['dagstart','overig'],['overstap','overig']];
 const STCODES={ddr:'Ddr',gdm:'Gdm',gr:'Gr',ldm:'Ldm',akl:'Akl',bhdv:'Bhdv',hdg:'Hdg',hdgbz:'Hdgbz',sdt:'Sdt',sdtb:'Sdtb',ddrs:'Ddrs'};
 function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
@@ -1527,11 +1527,11 @@ function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[
 function ocrTime(w){const s=w.replace(/[AaÁ]/g,'4').replace(/[TlI|!ïí]/g,'1').replace(/[Oo°]/g,'0').replace(/[Ss]/g,'5').replace(/[Bb]/g,'8').replace(/[Zz]/g,'2').replace(/[;,]/g,':');
   let m=/^(\d{1,2})[:.](\d{2})$/.exec(s),col=!!m;if(!m)m=/^(\d{1,2})(\d{2})$/.exec(s);if(!m)return null;const h=+m[1],mi=+m[2];if(mi>59||(!col&&h>29))return null;return{h,m:mi,raw:w}}
 const tStr=t=>t.h+':'+String(t.m).padStart(2,'0');
-function ocrSt(w){const m=/^([A-Za-z]{2,5})(\d{1,2})?$/.exec(w.replace(/[^A-Za-z0-9]/g,''));if(!m)return null;const l=m[1].toLowerCase();let best=null,bd=9;
+function ocrSt(w){w=w.replace(/[^A-Za-z0-9]/g,'');const m=/^([A-Z]?[a-z]{1,4})([A-Z0-9]{0,4})$/.exec(w)||/^([A-Za-z]{2,5})(\d{1,2}[A-Z]?)?$/.exec(w);if(!m)return null;const l=m[1].toLowerCase();let best=null,bd=9;
   for(const k in STCODES){const d=lev(l,k);if(d<bd){bd=d;best=k}}return bd<=(l.length>3?2:1)?STCODES[best]+(m[2]||''):null}
-function ritNr(l){const c=[];for(const run of l.replace(/[Oo]/g,'0').match(/\d{4,}/g)||[])for(let i=0;i+4<=run.length;i++){const v=+run.slice(i,i+4);if(v>=7100&&v<=7299)c.push(String(v))}return c.at(-1)||null}
+function ritNr(l){const t=l.split(' ').find(w=>/^\d{4,6}$/.test(w)&&!(w.length===4&&+w.slice(0,2)<30&&+w.slice(2)<60));if(t)return t;const c=[];for(const run of l.replace(/[Oo]/g,'0').match(/\d{4,}/g)||[])for(let i=0;i+4<=run.length;i++){const v=+run.slice(i,i+4);if(v>=7100&&v<=7299)c.push(String(v))}return c.at(-1)||null}
 function parseDienst(text){
-  const pad=v=>String(v).padStart(2,'0'),d={id:'',date:'',start:'',end:'',plaats:'',items:[]};
+  const pad=v=>String(v).padStart(2,'0'),d={id:'',date:'',start:'',end:'',plaats:'',items:[]};let pend='';
   const lines=text.split(/\n/).map(l=>l.replace(/[|_“”"'`‘’()\[\]{}]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   for(const l of lines){let m;
     if(m=/Dienst:?\s*([A-Z]-?\s?\d{3,5})/i.exec(l))d.id=m[1].replace(/\s/g,'').toUpperCase();
@@ -1539,24 +1539,28 @@ function parseDienst(text){
     if(m=/Start:?\s*(\S+)/i.exec(l)){const t=ocrTime(m[1]);if(t)d.start=tStr(t)}
     if(m=/Einde:?\s*(\S+)/i.exec(l)){const t=ocrTime(m[1]);if(t)d.end=tStr(t)}
     if(/Remise|Standplaats/i.test(l))d.plaats=l.replace(/^.*?(?=[A-Z][a-z]+,)/,'');
-    if(/Start|Einde|Lengte|Ritnr|Vertr[ae]k|Aankomst|\b20\d\d\b|\d\/\d/i.test(l))continue;
+    if(/\b(Start|Einde|Lengte)\s*:|Ritnr|\bVertr[ae]k\b.*\bVan\b|\bAankomst\s*$|\b20\d\d\b|\d\/\d/i.test(l))continue;
     if(/vo[o0]r\s*[tf]r/i.test(l)){const nr=ritNr(l);if(d.items.length)d.items.at(-1).note='voor tr '+(nr||'?');continue}
     const words=l.split(' '),times=[],rest=[];
-    for(const w of words){const t=/\d/.test(w)&&w.length<=6?ocrTime(w.replace(/[^\dA-Za-z:.;,]/g,'')):null;if(t)times.push(t);else rest.push(w)}
-    if(!times.length)continue;
-    const nr=ritNr(rest.join(' ')),codes=rest.map(ocrSt).filter(Boolean);
-    if(nr){const code=(/^(\d{2})\b/.exec(l)||[])[1]||'72';const odd=+nr%2===1;
-      // maar één tijd gelezen? dan is vertrek = einde van de vorige regel
+    for(const w of words){const t=/\d/.test(w)&&w.length<=6&&!/^\d{5,6}$/.test(w)?ocrTime(w.replace(/[^\dA-Za-z:.;,]/g,'')):null;if(t)times.push(t);else rest.push(w)}
+    // regel zonder tijden: opmerking ("Rit rijdt met 3 stellen." hoort bij de volgende rit, de rest bij de vorige regel)
+    if(!times.length){const tx=l.replace(/\.$/,'').trim();if(tx.length<4||!/[a-z]{3,}/i.test(tx))continue;
+      if(/^rit\b|stellen|stel\b/i.test(tx))pend=(pend?pend+' · ':'')+tx;else if(d.items.length)d.items.at(-1).note=[d.items.at(-1).note,tx].filter(Boolean).join(' · ');continue}
+    const lead=(/^([A-Z]{1,3}\d{0,2})\s/.exec(l)||[])[1]||'',nr=ritNr(rest.join(' ')),codes=rest.map(ocrSt).filter(Boolean),note=pend;pend='';
+    if(nr){const shunt=/^R$/i.test(lead)||/^9\d{5}$/.test(nr),odd=+nr%2===1,code=lead||((/^(\d{2})\b/.exec(l)||[])[1]||'72');
       if(times.length===1&&d.items.length){const pe=d.items.at(-1)._t[1];times.unshift({h:pe.h,m:pe.m,fixed:1})}
-      d.items.push({type:'rit',code:code==='12'?'72':code,nr,dep:tStr(times[0]),from:codes[0]||(odd?'Ddr':'Gdm'),to:codes[1]||(odd?'Gdm':'Ddr'),arr:tStr(times.at(-1)),_t:[times[0],times.at(-1)]});continue}
-    const txt=rest.filter(w=>/[A-Za-z]{3,}/.test(w)).join(' ');let ty='overig',lab=txt;
-    for(const w of txt.toLowerCase().split(' '))for(const [k,t] of DKEYS)if(w.length>=4&&lev(w.slice(0,k.length),k)<=Math.max(1,Math.floor(k.length/4))){ty=t;break}
-    if(ty!=='overig')lab=ty==='combineren'||ty==='splitsen'?((rest.join(' ').match(/(Comb|Spl)\S*(\s+\d)?(\s+stel\S*)?/i)||[DTYPES[ty]])[0]):DTYPES[ty];
-    const code=(/^([A-Z]\d?)\s/.exec(l)||[])[1]||'';
-    d.items.push({type:ty,code,dep:tStr(times[0]),arr:tStr(times.at(-1)),label:lab||DTYPES[ty],_t:[times[0],times.at(-1)]});
+      const it={type:shunt?'rangeren':'rit',code:code==='12'?'72':code,nr,dep:tStr(times[0]),from:codes[0]||(shunt?'':odd?'Ddr':'Gdm'),to:codes[1]||(shunt?'':odd?'Gdm':'Ddr'),arr:tStr(times.at(-1)),_t:[times[0],times.at(-1)]};
+      if(shunt)it.label='Rangeerrit '+nr;if(note)it.note=note;d.items.push(it);continue}
+    const txt=rest.filter(w=>/[A-Za-z]{3,}/.test(w)).join(' ');let ty='overig';
+    for(const w of txt.toLowerCase().split(/[\s+]+/)){for(const [k,t] of DKEYS)if(w.length>=4&&lev(w.slice(0,k.length),k)<=Math.max(1,Math.floor(k.length/4))){ty=t;break}if(ty!=='overig')break}
+    const cm=(ty==='combineren'||ty==='splitsen')&&/^(Comb|Spl)/i.test(txt)?(rest.join(' ').match(/(Comb|Spl)\S*(\s+\d)?(\s+stel\S*)?/i)||[])[0]:null;
+    const lab=['opstap','afstap','pauze','leeglopen','afsluiten'].includes(ty)?DTYPES[ty]:(cm||txt||DTYPES[ty]);
+    const it={type:ty,code:lead,dep:tStr(times[0]),arr:tStr(times.at(-1)),label:lab,_t:[times[0],times.at(-1)],_one:times.length===1};if(note)it.note=note;d.items.push(it);
   }
+  // één tijd gelezen bij een handeling: einde = begin van de volgende regel
+  for(let i=0;i<d.items.length-1;i++){const it=d.items[i];if(it._one){const n=d.items[i+1]._t[0];it._t[1]={h:n.h,m:n.m}}}
   dnRepairTimes(d);
-  for(const it of d.items)delete it._t;
+  for(const it of d.items){delete it._t;delete it._one}
   return d;
 }
 // tijden die niet in volgorde passen herstellen met cijfers die OCR vaak verwisselt (4:04 → 1:04, 90:41 → 20:41)
@@ -1640,7 +1644,7 @@ function openDnEdit(paste){
 }
 function readDnEdit(){
   const items=[...document.querySelectorAll('#dnRows .er')].map(r=>{const o={};for(const el of r.querySelectorAll('[data-k]'))if(el.value.trim())o[el.dataset.k]=el.value.trim();
-    if(o.type!=='rit'&&o.note){o.label=o.note;delete o.note}return o}).filter(o=>o.dep);
+    if(o.type!=='rit'&&o.note){const tn=(DTYPES[o.type]||'').toLowerCase();o.label=tn&&o.type!=='overig'&&!o.note.toLowerCase().includes(tn.slice(0,5))?DTYPES[o.type]+' · '+o.note:o.note;delete o.note}return o}).filter(o=>o.dep);
   return{...DN,id:$('dnId').value.trim(),date:$('dnDate').value,start:$('dnStart').value.trim(),end:$('dnEnd').value.trim(),items,sample:false};
 }
 $('dnEditBody').addEventListener('click',e=>{
@@ -3206,7 +3210,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
