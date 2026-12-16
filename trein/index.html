@@ -918,7 +918,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.7.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.7.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2513,6 +2513,9 @@ function driverHTML(now,x,g){
     const s=x.tgt;if(s.pd==null)return'';
     const arr=EV.arr[s.name]??s.aa??now,dw=(now-arr)/1000,plDw=s.pa!=null?(s.pd-s.pa)/1000:null,late=now>s.pd;
     DRV={dw,plDw,aDev:s.pa!=null?(arr-s.pa)/1000:null,late};
+    const xo=(S.cross?.[s.name]||[]).filter(c=>!c.cx&&(c.a??0)>now-30000).sort((a,b)=>a.a-b.a)[0];
+    if(late)return`<div class="dh"><span>Wachten na vertrektijd</span><span class="num" style="color:var(--late)">${fmtS((now-s.pd)/1000).replace('+','')}</span></div>
+    <div class="k num">vertrektijd ${hms(s.pd)} · totale stilstand ${fmtS(dw).replace('+','')}${xo?` · wacht op <b>${esc(xo.nr)}</b>, verwacht ${hm(xo.a)}`:''}${s.ad>s.pd+30000?` · verwacht vertrek ${hm(s.ad)}`:''}</div>`;
     return`<div class="dh"><span>Stilstand ${esc(s.name)}</span><span class="num">${fmtS(dw).replace('+','')}${plDw?' / '+fmtS(plDw).replace('+',''):''}</span></div>
     ${plDw?`<div class="dbar"><b style="left:${Math.min(100,dw/Math.max(1,plDw)*100)}%"></b></div>`:''}
     <div class="k num">${late?`<b style="color:var(--late)">${fmtS((now-s.pd)/1000)} na vertrektijd ${hms(s.pd)}</b>`:`Vertrek gepland ${hms(s.pd)}`}${s.ad>s.pd+30000?` · verwacht ${hm(s.ad)}`:''}</div>`;
@@ -2718,7 +2721,7 @@ function rmRender(now,x,g,t,ah,kn){
   $('rmTn').textContent=S.train;$('rmDst').textContent='→ '+short(S.dest||'');
   // hoofdcijfer: afwijking tijdens rijden, aftellen/te laat op station
   const isDep=x.k==='dwell'||x.k==='wait';let lab='afwijking';
-  if(isDep){$('rmDev').textContent=(now>x.to?'+':'')+mmss(Math.abs(x.to-now));lab=now>x.to?'na vertrektijd · vertrek zodra klaar':x.k==='wait'?'tot vertrek':'tot vertrek';$('rm').className=now>x.to?'late':'ok'}
+  if(isDep){const pd=x.tgt?.pd??x.to;$('rmDev').textContent=(now>pd?'+':'')+mmss(Math.abs(pd-now));lab=now>pd?'na vertrektijd'+(x.to>now+30000?' · verwacht vertrek '+hm(x.to):' · vertrek zodra klaar'):'tot vertrek';$('rm').className=now>pd?'late':'ok'}
   else{const dev=x.k==='end'?DRV.endDev:(DRV.dev??(t.aa!=null&&t.pa!=null?(t.aa-t.pa)/1000:null));$('rmDev').textContent=dev==null?'—':fmtS(dev);$('rm').className=dev==null?'':dev>60?'late':dev<-20?'early':'ok';if(x.k==='end')lab='aankomst eindpunt'}
   $('rmDevK').textContent=lab;
   // prognose eindpunt
@@ -2791,8 +2794,8 @@ function render(){
   $('phase').textContent=x.k==='ride'?'Volgend station':x.k==='end'?'Eindstation':x.k==='wait'?'Vertrekstation':'Op station';$('next').textContent=t.name;
   const p=isDep?t.pd:t.pa,a=isDep?t.ad:t.aa,dm=dMin(a,p);
   $('times').innerHTML=x.k==='end'?`<span class="num">aangekomen ${hm(t.aa)}</span>`:(dm?`<s class="num">${hm(p)}</s>`:'')+`<span class="num">${hm(a)}</span>${t.track?`<span>spoor ${trkHTML(t)}</span>`:''}${dm?badge(dm):''}`;
-  const lateDep=(x.k==='dwell'||x.k==='wait')&&now>x.to;
-  $('clock').textContent=x.k==='end'?'✓':lateDep?'+'+mmss(now-x.to):mmss(x.to-now);$('clock').style.color=lateDep?'#ff5a6a':'';
+  const isD=x.k==='dwell'||x.k==='wait',pdT=isD?(x.tgt?.pd??x.to):x.to,lateDep=isD&&now>pdT;   /* wachten telt vanaf de geplande vertrektijd */
+  $('clock').textContent=x.k==='end'?'✓':lateDep?'+'+mmss(now-pdT):mmss((isD?pdT:x.to)-now);$('clock').style.color=lateDep?'#ff5a6a':'';
   $('miniTn').textContent=S.train;$('miniN').textContent=(x.k==='ride'?'→ ':'')+t.name;$('miniC').textContent=$('clock').textContent;$('miniD').innerHTML=dm?badge(dm):'';
   $('clockLab').textContent=x.k==='ride'?(g&&!sim?'aankomst · GPS':'tot aankomst'):x.k==='end'?'':lateDep?'na vertrektijd':'tot vertrek';
   const cl=v=>v>60?'late':v<-20?'early':'ok',tile=(k,v,c='',gz)=>`<div class="tile${gz?' gzT':''}">${gz?gauge(gz):''}<div class="tk">${k}</div><div class="tv num ${c}">${v}</div></div>`;
@@ -2800,7 +2803,7 @@ function render(){
   const spT=g?tile('km/u',Math.round(g.v*3.6),'',{f:g.v*3.6/140}):tile('km/u','—','',{f:0});
   $('tiles').innerHTML=x.k==='ride'?tile('Afwijking',fmtS(DRV.dev??0),cl(DRV.dev??0),{f:.5+(DRV.dev??0)/360,c:.5})+tile('Vertr. min',dm?fmtD(dm):'0',cl(dm*60))+kmT+spT
     :x.k==='end'?tile('Aankomst',fmtS(DRV.endDev??0),cl(DRV.endDev??0))+tile('Vertr. min',dMin(t.aa,t.pa)?fmtD(dMin(t.aa,t.pa)):'0',cl(dMin(t.aa,t.pa)*60))+kmT+spT
-    :tile('Stilstand',DRV.dw!=null?fmtS(DRV.dw).replace('+',''):'—')+tile('Aankomst',DRV.aDev!=null?fmtS(DRV.aDev):'—',DRV.aDev!=null?cl(DRV.aDev):'')+kmT+tile('Vertrek',hm(t.pd),DRV.late?'late':'');
+    :(DRV.late?tile('Na vertrektijd',fmtS((now-t.pd)/1000),'late'):tile('Stilstand',DRV.dw!=null?fmtS(DRV.dw).replace('+',''):'—'))+tile('Aankomst',DRV.aDev!=null?fmtS(DRV.aDev):'—',DRV.aDev!=null?cl(DRV.aDev):'')+kmT+tile('Vertrek',hm(t.pd),DRV.late?'late':'');
   {const dv=x.k==='ride'?(DRV.dev??dm*60):x.k==='end'?(DRV.endDev??0):(DRV.aDev??dm*60),c=cl(dv||0);if(document.documentElement.dataset.dev!==c)document.documentElement.dataset.dev=c;
    const tv=[...$('tiles').querySelectorAll('.tv')];const prev=$('tiles')._v||[];tv.forEach((e,i)=>{if(prev[i]!=null&&prev[i]!==e.textContent)e.classList.add('chg')});$('tiles')._v=tv.map(e=>e.textContent)}
   $('prog').style.width=(x.k==='end'?100:Math.min(100,Math.max(0,(now-x.from)/Math.max(1,x.to-x.from)*100)))+'%';
