@@ -862,7 +862,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.0.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.0.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1688,26 +1688,34 @@ function openOcc(){
   $('occSheet').classList.add('on');
 }
 $('occBtn').addEventListener('click',openOcc);
-// NS-melding met alle details (storing, werkzaamheden, calamiteit)
-function openDisr(id){const d=(S.disr||[]).find(x=>String(x.id)===String(id));if(!d)return;const r=d.raw||{},ts=(r.timespans||[])[0]||{},dt=v=>{const t=T(v);return t?new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''};
+// NS-melding met alle details (storing, werkzaamheden, calamiteit) — zoals 'Rijden de Treinen': niets weglaten
+function openDisr(id){const d=(S.disr||[]).find(x=>String(x.id)===String(id));if(!d)return;const r=d.raw||{},TS=r.timespans||[],ts=TS[0]||{},dt=v=>{const t=T(v);return t?new Date(t).toLocaleString('nl-NL',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):''};
   const typ=r.type==='CALAMITY'?['Calamiteit','cal']:r.type==='MAINTENANCE'?['Werkzaamheden','mt']:['Storing',''];
-  const sec=(k,v)=>v?`<div class="sec"><span class="k">${k}</span>${v}</div>`:'',P=v=>v?`<p>${esc(v)}</p>`:'';
-  const st=[...new Set((r.publicationSections||[]).flatMap(p=>(p.section?.stations||[]).map(x=>x.name).filter(Boolean)))];
-  const cons=(r.publicationSections||[]).map(p=>p.consequence?.description).filter(Boolean);
-  const adv=[...(ts.advices||[]),...(r.advices||[])].map(a=>typeof a==='string'?a:a?.text||a?.label).filter(Boolean);
+  const shown=new Set(),txt=v=>{if(v==null)return'';const t=String(typeof v==='object'?(v.label||v.text||v.description||v.message||''):v).trim();if(t)shown.add(t);return t};
+  const sec=(k,v)=>v?`<div class="sec"><span class="k">${k}</span>${v}</div>`:'',P=v=>{const t=txt(v);return t?`<p>${esc(t)}</p>`:''},UL=a=>{a=[...new Set(a.map(txt).filter(Boolean))];return a.length?(a.length===1?`<p>${esc(a[0])}</p>`:`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`):''};
+  const many=f=>TS.flatMap(t=>[].concat(f(t)||[]));
+  const tp=txt(r.topic),cz=txt(ts.cause)||txt(r.cause),sub=tp||cz||'';
+  const traj=[...new Set((r.publicationSections||[]).map(p=>{const st=(p.section?.stations||[]).map(x=>x.name).filter(Boolean);return st.length>1?st[0]+' — '+st.at(-1):st[0]||''}).filter(Boolean))];
+  const allSt=[...new Set((r.publicationSections||[]).flatMap(p=>(p.section?.stations||[]).map(x=>x.name).filter(Boolean)))];allSt.forEach(n=>shown.add(n));
   const per=ts.period||r.period||[dt(ts.start||r.start),dt(ts.end||r.end)].filter(Boolean).join(' – ');
-  $('dsSh').textContent=typ[0];
-  $('dsBody').innerHTML=`<div><span class="bd ${typ[1]}">${typ[0]}</span>${r.impact?.value?`<span class="bd">impact ${esc(r.impact.value)}/5</span>`:''}</div><h3>${esc(d.title)}</h3>`
-    +sec('Wat is er aan de hand',P(ts.situation?.label||r.description||d.desc))
-    +sec('Oorzaak',P(ts.cause?.label||r.cause?.label))
-    +sec('Gevolgen',cons.length?`<ul>${cons.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:P(ts.consequence?.description))
-    +sec('Extra reistijd',P(ts.additionalTravelTime?.label||r.summaryAdditionalTravelTime?.label))
-    +sec('Verwachting',P(r.expectedDuration?.description||per))
-    +sec('Advies',adv.length?`<ul>${adv.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:'')
-    +sec('Alternatief vervoer',P(ts.alternativeTransport?.label||r.alternativeTransport?.label))
-    +sec('Stations',st.length?`<div class="sts">${st.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'')
-    +`<div class="k">${per&&r.expectedDuration?.description?'Periode: '+esc(per)+' · ':''}${r.lastUpdated||r.registrationTime?'bijgewerkt '+esc(dt(r.lastUpdated||r.registrationTime)):''} · bron NS</div>`;
-  $('dsSheet').classList.add('on')}
+  let h=`<div><span class="bd ${typ[1]}">${typ[0]}</span>${r.impact?.value?`<span class="bd">impact ${esc(r.impact.value)}/5</span>`:''}${r.phase?.label?`<span class="bd">${esc(r.phase.label)}</span>`:''}</div><h3>${esc(txt(r.title)||d.title)}</h3>${sub?`<div class="k" style="font-size:15px">${esc(sub)}</div>`:''}`;
+  if(tp&&cz)h+=sec('Oorzaak',`<p>${esc(cz)}</p>`);
+  h+=sec('Advies',UL([...many(t=>t.situation),r.description,...many(t=>t.advices),...(r.advices||[])]));
+  h+=sec('Gevolgen',UL([...(r.publicationSections||[]).map(p=>p.consequence?.description),...many(t=>t.consequence?.description)]));
+  h+=sec('Treinmaatregelen',UL([...(r.trainMeasures||[]),...(r.measures||[]),...many(t=>t.measures),...many(t=>t.trainMeasures)]));
+  h+=sec('Extra reistijd',UL([...many(t=>t.additionalTravelTime),r.summaryAdditionalTravelTime]));
+  h+=sec('Alternatief vervoer',UL([...many(t=>t.alternativeTransport),r.alternativeTransport]));
+  h+=sec('Verwachting',UL([r.expectedDuration,TS.length>1?null:null]));
+  if(TS.length>1)h+=sec('Periodes',`<ul>${TS.map(t=>`<li>${esc(t.period||[dt(t.start),dt(t.end)].filter(Boolean).join(' – '))}${t.situation?.label?' · '+esc(txt(t.situation)):''}</li>`).join('')}</ul>`);
+  h+=sec('Trajecten',traj.length?`<ul>${traj.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'');
+  if(allSt.length&&allSt.length<=14)h+=sec('Stations',`<div class="sts">${allSt.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`);
+  // alle overige tekst uit de melding, zodat er niets ontbreekt
+  const extra=[];(function walk(o,k){if(o==null)return;if(typeof o==='string'){const t=o.trim();if(t.length>12&&/\s/.test(t)&&!/^https?:|^\d{4}-\d\d-\d\d/.test(t)&&!/^(id|type|code|uic|.*Time|.*Date|start|end)$/i.test(k||'')&&!shown.has(t)&&!extra.includes(t))extra.push(t);return}
+    if(Array.isArray(o))o.forEach(x=>walk(x,k));else if(typeof o==='object')for(const [kk,v] of Object.entries(o))walk(v,kk)})(r,'');
+  h+=sec('Meer informatie',UL(extra));
+  const bij=[r.lastUpdated||r.publicationTime?'Laatst bijgewerkt: '+dt(r.lastUpdated||r.publicationTime):'',(r.registrationTime||ts.start||r.start)?`Deze ${typ[0].toLowerCase()} startte ${dt(r.registrationTime||ts.start||r.start)}.`:'',per&&!/^\s*$/.test(per)?'Periode: '+per:''].filter(Boolean);
+  h+=sec('Bijgewerkt',bij.map(b=>`<p>${esc(b)}</p>`).join(''))+`<div class="k">Bron: NS Reisinformatie</div>`;
+  $('dsSh').textContent=typ[0];$('dsBody').innerHTML=h;$('dsSheet').classList.add('on')}
 $('dsClose').addEventListener('click',()=>$('dsSheet').classList.remove('on'));
 $('dsSheet').addEventListener('click',e=>{if(e.target.id==='dsSheet')$('dsSheet').classList.remove('on')});
 $('occClose').addEventListener('click',()=>$('occSheet').classList.remove('on'));
