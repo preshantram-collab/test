@@ -893,7 +893,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
     <div class="chk"><input type="checkbox" id="fSnd"><label for="fSnd" style="margin:0;color:var(--ink)">Meldingsgeluid (eigen klank per soort: storing, uitval, route, spoorwijziging, verstoring)</label></div>
     <div class="chk"><input type="checkbox" id="fNotif"><label for="fNotif" style="margin:0;color:var(--ink)">Meldingen: storingen op dit traject, vertraging +2 min of meer, kruising met wachttijd, keren</label></div>
     <div class="chk"><input type="checkbox" id="fDemo"><label for="fDemo" style="margin:0;color:var(--ink)">Voorbeelddata gebruiken (zonder API)</label></div>
-    <div class="chk"><input type="checkbox" id="fStatus"><label for="fStatus" style="margin:0;color:var(--ink)">Statusmelding op vergrendelscherm, bij elk station vernieuwd</label></div>
+    <div class="chk"><input type="checkbox" id="fStatus"><label for="fStatus" style="margin:0;color:var(--ink)">Statusmelding op vergrendelscherm: je trein bij elk station, en je huidige dienststap met wat daarna komt</label></div>
     <button class="pri" id="pushBtn" style="width:100%;min-height:46px;border-radius:12px;border:0;font-weight:600;margin-top:14px;cursor:pointer">Pushmeldingen op vergrendelscherm aanzetten</button>
     <div class="note" id="pushSt"></div>
     <div class="btns"><button class="sec" id="cancel">Sluiten</button><button class="pri" id="save">Opslaan</button></div>
@@ -903,7 +903,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.2.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.3.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);

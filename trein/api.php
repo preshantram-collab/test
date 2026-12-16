@@ -244,6 +244,21 @@ function stName($c) {
   if (!preg_match('/^([A-Za-z]+)(\d*)$/', trim((string)$c), $x)) return [$c, ''];
   return [$m[strtolower($x[1])] ?? $x[1], $x[2]];
 }
+// huidige stap en wat daarna komt, als stille melding op het vergrendelscherm (vervangt de vorige)
+function dienstStap($d, $now) {
+  $it = dienstItems($d); if (!$it) return null; $lbl = ['pauze' => 'Pauze', 'opstap' => 'Opstap', 'afstap' => 'Afstap', 'combineren' => 'Combineren', 'splitsen' => 'Ontkoppelen', 'rangeren' => 'Rangeren', 'leeglopen' => 'Leeglopen', 'afsluiten' => 'Afsluiten', 'controle' => 'Technische controle', 'reserve' => 'Reserve'];
+  $nm = function ($x) use ($lbl) { $t = $x['type'] ?? 'overig';
+    if ($t === 'rit' || ($t === 'rangeren' && !empty($x['from']))) { $a = $x['from'] ?? ''; $b = $x['to'] ?? ''; return ($t === 'rit' ? 'Rit ' : 'Rangeren ') . ($x['nr'] ?? '') . ($a ? " $a → $b" : ''); }
+    $l = $x['label'] ?? ($lbl[$t] ?? ucfirst($t)); return $l; };
+  $cur = null; $nx = null;
+  foreach ($it as $k => $x) { if ($x['s'] <= $now && $now < $x['e']) { $cur = $x; $nx = $it[$k + 1] ?? null; break; } if ($x['s'] > $now) { $nx = $x; break; } }
+  if (!$cur && !$nx) return null;
+  if (!$cur && $nx['s'] - $now > 3 * 3600) return null;   // dienst nog niet in zicht
+  $last = max(array_column($it, 'e'));
+  $title = $cur ? 'Nu: ' . $nm($cur) . ' tot ' . date('H:i', $cur['e']) : 'Straks: ' . $nm($nx) . ' om ' . date('H:i', $nx['s']);
+  $body = ($cur && $nx ? 'Daarna ' . date('H:i', $nx['s']) . ' ' . $nm($nx) : ($cur ? 'Laatste stap van je dienst' : '')) . (!empty($cur['note']) ? ' · ' . $cur['note'] : '') . ' · dienst tot ' . date('H:i', $last);
+  return ['k' => 'ds-' . $d['date'] . '-' . ($cur ? 'c' . $cur['i'] : 'n' . $nx['i']), 'title' => $title, 'body' => ltrim($body, ' ·')];
+}
 function dienstReminders($d, $now) {
   $it = dienstItems($d); $ev = []; $lbl = ['pauze' => 'Pauze', 'opstap' => 'Opstap', 'afstap' => 'Afstap', 'combineren' => 'Combineren', 'splitsen' => 'Splitsen', 'rangeren' => 'Rangeren', 'leeglopen' => 'Leeglopen', 'afsluiten' => 'Afsluiten'];
   foreach ($it as $k => $x) {
@@ -408,6 +423,7 @@ function cron() {
     if (empty($sub['dienst'])) continue;
     $seen = $changes[$ep]['seen'] ?? ($sub['seen'] ?? []); $msgs = [];
     foreach (dienstReminders($sub['dienst'], $now) as [$k, $t, $b]) if (!in_array($k, $seen)) { $seen[] = $k; $msgs[] = ['title' => $t, 'body' => $b]; }
+    if (!empty($sub['status']) && ($ds = dienstStap($sub['dienst'], $now)) && !in_array($ds['k'], $seen)) { $seen[] = $ds['k']; $msgs[] = ['tag' => 'dienst', 'title' => $ds['title'], 'body' => $ds['body']]; }
     if (!$msgs) continue;
     $s = push($ep, $msgs); $sent++;
     $changes[$ep] = ['seen' => array_slice($seen, -200), 'lastDelay' => $changes[$ep]['lastDelay'] ?? ($sub['lastDelay'] ?? null), 'train' => $changes[$ep]['train'] ?? null, 'gone' => in_array($s, [404, 410])];
