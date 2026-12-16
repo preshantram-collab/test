@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.10.3',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.11.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2161,6 +2161,15 @@ $('tn').addEventListener('click',openPicker);
 $('trForm').addEventListener('submit',e=>{e.preventDefault();if($('trIn').value.trim())setTrain($('trIn').value,true)});
 $('trBody').addEventListener('click',e=>{if(e.target.closest('[data-home]')){goHome();return}const r=e.target.closest('[data-nr]');if(r)setTrain(r.dataset.nr,true)});
 /*home*/
+/* ---------- ritnummers overal herkenbaar: witte rand om elk ritnummer ---------- */
+(()=>{const RX=/(?<![\d,.:+\-\/])((?:3\d{4})|(?:7[0-9]\d{2})|(?:9\d{5}))(?![\d,.:])/g,SKIP='SCRIPT,STYLE,TEXTAREA,INPUT,SELECT,OPTION,svg,SVG,TITLE';
+  const wrap=n=>{if(n.nodeType!==3){if(n.nodeType===1&&!n.closest?.('.rn,svg,input,textarea,[contenteditable]')&&!SKIP.includes(n.nodeName))n.childNodes.forEach(wrap);return}
+    const t=n.nodeValue;if(!t||!/\d{4}/.test(t))return;const p=n.parentNode;if(!p||p.closest?.('.rn,svg,input,textarea,option,title'))return;RX.lastIndex=0;if(!RX.test(t))return;RX.lastIndex=0;
+    const f=document.createDocumentFragment();let i=0,m;while((m=RX.exec(t))){if(m.index>i)f.append(t.slice(i,m.index));const e=document.createElement('span');e.className='rn';e.textContent=m[1];f.append(e);i=m.index+m[1].length}
+    if(i<t.length)f.append(t.slice(i));p.replaceChild(f,n)};
+  const mo=new MutationObserver(ms=>{mo.disconnect();for(const m of ms){if(m.type==='characterData')wrap(m.target);else m.addedNodes.forEach(wrap)}go()});
+  const go=()=>mo.observe(document.body,{childList:true,subtree:true,characterData:true});wrap(document.body);go()})();
+
 /* ---------- werkzaamheden komende 7 dagen op de lijn ---------- */
 const WK7={list:[],t:0};
 /* hoort dit werk bij jouw lijn? Merwedelingelijn (elk station behalve Dordrecht), of station Dordrecht zelf. Werk op Rotterdam–Dordrecht e.d. niet */
@@ -2549,7 +2558,7 @@ function renderLine(o={}){
   const me=live.find(t=>t.nr===String(S.train));
   if(o.R)return{myY:me?me.ty:null,H,live};
   const where=t=>t.x.k==='wait'?`staat in ${t.x.tgt.name}`:t.x.k==='dwell'?`in ${t.x.tgt.name}`:t.x.k==='ride'?`→ ${t.x.tgt.name}`:'aangekomen';
-  $('lt').innerHTML=live.sort((p,q)=>p.dir-q.dir||p.idx*p.dir-q.idx*q.dir).map(t=>`<tr><td><b>${esc(t.nr)}</b>${t.nr===String(S.train)?' (jij)':''}</td><td>${esc(t.j.at(-1).name)}</td><td>${esc(where(t))}</td><td class="r">${badge(t.dl)}</td></tr>`).join('')||'<tr><td colspan="4">Geen treinen gevonden</td></tr>';
+  $('lt').innerHTML=live.sort((p,q)=>p.dir-q.dir||p.idx*p.dir-q.idx*q.dir).map(t=>`<tr data-nr="${esc(t.nr)}" style="cursor:pointer"><td><b>${esc(t.nr)}</b>${t.nr===String(S.train)?' (jij)':''}</td><td>${esc(t.j.at(-1).name)}</td><td>${esc(where(t))}</td><td class="r">${badge(t.dl)}</td></tr>`).join('')||'<tr><td colspan="4">Geen treinen gevonden</td></tr>';
   const sl=live.find(t=>t.nr===LN.sel);
   $('lsel').innerHTML=sl?`<b style="color:var(--ink)">${esc(sl.nr)} → ${esc(sl.j.at(-1).name)}</b> · ${esc(where(sl))} · ${sl.x.k==='ride'?'aankomst ':'vertrek '}<span class="num">${hm(sl.x.k==='ride'?sl.x.tgt.aa:sl.x.tgt.ad??sl.x.tgt.aa)}</span> ${badge(sl.dl)} <button class="stb" id="lnTrip" data-nr="${esc(sl.nr)}" style="width:auto;padding:0 12px;min-height:34px;margin:6px 0 0">Rit bekijken ›</button>`:'';
 }
@@ -2558,7 +2567,8 @@ $('lsel').addEventListener('click',e=>{const b=e.target.closest('#lnTrip');if(b)
 $('ld').addEventListener('click',e=>{const s=e.target.closest('[data-st]');if(s)openStation(s.dataset.st)});
 {const sp=$('spL');for(const ev of['pointerdown','touchmove','wheel'])sp.addEventListener(ev,()=>{sp._u=Date.now()},{passive:true});
  sp.addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){openTrain(t.dataset.nr);return}const st=e.target.closest('[data-st]');if(st)openStation(st.dataset.st)})}
-$('ld').addEventListener('pointerdown',e=>{const t=e.target.closest('.tg');if(!t)return;LN.sel=LN.sel===t.dataset.nr?null:t.dataset.nr;renderLine()});
+$('ld').addEventListener('click',e=>{const t=e.target.closest('.tg');if(!t)return;e.stopPropagation();haptic?.();SV.name=null;openTrain(t.dataset.nr)});
+$('lt').addEventListener('click',e=>{const r=e.target.closest('tr[data-nr]');if(r){haptic?.();SV.name=null;openTrain(r.dataset.nr)}});
 
 // ---- geleerd rijprofiel per baanvak (uit eigen GPS-ritten) ----
 let PROF={};
@@ -3651,7 +3661,7 @@ html.home #heroBox{display:none}html.home #mini{display:none!important}html.home
 .ht text{fill:#fff;font:700 11px "Barlow Condensed",sans-serif;text-anchor:middle}.ht circle{fill:#fff;opacity:.9}.ht path{fill:#ffffffcc}
 .hwx{display:flex;gap:14px;font-size:13px;opacity:.85;margin-top:6px}.hw{display:inline-flex;align-items:center;gap:4px}.hw svg{width:17px;height:17px}.hw b{font:600 16px "Barlow Condensed",sans-serif}
 .hcard{padding:14px 14px 6px}
-.htc{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:12px;transition:background .15s,transform .12s}
+.htc{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:12px;transition:background .15s,transform .12s}
 .hcard .k+.htc{border-top:0}.htc:active{transform:scale(.98);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .hn2{font:700 24px "Barlow Condensed",sans-serif;letter-spacing:.01em}
 .hm{min-width:0}.hm b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3757,6 +3767,11 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .wkr span>b{display:block;font-size:14px;font-weight:600}.wkr span>small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .wks{display:inline-block;font-style:normal;font-size:11px;font-weight:600;margin:2px 0;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--mute)}
 .wkr em{display:inline-block;margin-top:4px;font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ck-rd) 18%,transparent);color:var(--ck-rd)}
+</style>
+<style>
+.rn{display:inline-block;border:1.5px solid light-dark(#1a1d22,#ffffff);border-radius:.32em;padding:0 .24em;line-height:1.15;margin:0 .04em;font-variant-numeric:tabular-nums}
+.top .rn,#rm .rn,.tn .rn{border-color:#fff}
+.hn2 .rn,.tdh1 b .rn{padding:0 .18em;border-width:2px}
 </style>
 </body>
 </html>
