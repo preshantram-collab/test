@@ -69,6 +69,10 @@ Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie k
 
 ## Versies
 
+### Server: config.php — 16 december 2026
+- Sleutels en codes staan nu in **config.php**; api.php kun je voortaan vervangen zonder iets opnieuw in te vullen
+- `api.php?a=testpush&k=CRON_KEY` stuurt een testmelding naar je telefoon
+
 ### v3.7.1 — 16 december 2026
 - Wachten op een station (kruising) telt nu vanaf de **geplande vertrektijd**: *Wachten na vertrektijd +1:11*, met totale stilstand en op welke trein je wacht als bijzaak. Ook in de klok, de tegel en de rijmodus
 

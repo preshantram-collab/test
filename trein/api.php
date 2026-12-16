@@ -7,12 +7,11 @@
  * Geen extra pakketten nodig: alleen PHP 7.4+ met openssl (en bij voorkeur curl).
  */
 
-// ===== INSTELLINGEN =====
-const NS_KEY   = 'PLAK_HIER_JE_NS_API_SLEUTEL';   // apiportal.ns.nl → Ns-App → primary key
-const APP_CODE = 'kies-een-geheime-code';          // zelfde code in de app: ⚙ → Servercode
-const CRON_KEY = 'kies-nog-een-geheime-code';      // alleen nodig als je de cron via een URL aanroept
-const CONTACT  = 'mailto:jij@example.com';         // verplicht voor Apple push (mag elk adres van jou zijn)
-// =========================
+// ===== INSTELLINGEN staan in config.php (naast dit bestand) =====
+// Zo kun je api.php altijd vervangen door een nieuwe versie zonder je sleutels opnieuw in te vullen.
+if (is_file(__DIR__ . '/config.php')) require __DIR__ . '/config.php';
+foreach (['NS_KEY' => '', 'APP_CODE' => '', 'CRON_KEY' => '', 'CONTACT' => 'mailto:jij@example.com'] as $k => $v) if (!defined($k)) define($k, $v);
+if (NS_KEY === '' && PHP_SAPI !== 'cli') { http_response_code(500); header('Content-Type: application/json'); echo '{"error":"config.php ontbreekt of NS_KEY is leeg"}'; exit; }
 
 const NS_BASE = 'https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const DATA = __DIR__ . '/data';
@@ -450,7 +449,7 @@ if (PHP_SAPI !== 'cli') {
   header('Access-Control-Allow-Headers: X-Token, Content-Type');
   if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 }
-function auth() { if (!hash_equals(APP_CODE, $_SERVER['HTTP_X_TOKEN'] ?? '')) out(['error' => 'Verkeerde servercode'], 403); }
+function auth() { if (APP_CODE === '' || !hash_equals(APP_CODE, $_SERVER['HTTP_X_TOKEN'] ?? '')) out(['error' => 'Verkeerde servercode'], 403); }
 function body() { return json_decode(file_get_contents('php://input'), true) ?: []; }
 
 switch ($a) {
@@ -523,12 +522,12 @@ switch ($a) {
     if (!isset($subs[$ep])) out(['msgs' => []]);
     $f = mfile($ep); $m = jload($f, []); jsave($f, []); out(['msgs' => $m]);
   case 'testpush':   // testmelding vanaf je computer: api.php?a=testpush&k=CRON_KEY&t=Titel&b=Tekst
-    if (!hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
+    if (CRON_KEY === '' || !hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
     $t = substr(trim($_GET['t'] ?? '') ?: 'Testmelding Trein live', 0, 80); $b = substr(trim($_GET['b'] ?? '') ?: 'Verstuurd vanaf je computer om ' . date('H:i:s'), 0, 200);
     $res = []; foreach (jload('subs.json', []) as $ep => $x) $res[] = ['trein' => $x['train'] ?? '', 'status' => push($ep, [['title' => $t, 'body' => $b]])];
     out(['verstuurd' => count($res), 'resultaat' => $res, 'ok' => 'status 201 = aangekomen bij Apple']);
   case 'cron':
-    if (PHP_SAPI !== 'cli' && !hash_equals(CRON_KEY, $_GET['k'] ?? '')) out(['error' => 'cron-sleutel'], 403);
+    if (PHP_SAPI !== 'cli' && (CRON_KEY === '' || !hash_equals(CRON_KEY, $_GET['k'] ?? ''))) out(['error' => 'cron-sleutel'], 403);
     out(cron());
   default:
     out(['ok' => true, 'app' => 'Trein live server']);
