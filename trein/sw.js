@@ -1,6 +1,6 @@
 // Trein live service worker: offline openen + pushmeldingen (ook bij vergrendeld scherm)
-const CACHE = 'treinlive-3.11.2';   // gelijk houden met APP_VER in index.html
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'treinlive-3.12.0';   // gelijk houden met APP_VER in index.html
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'brug-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -31,7 +31,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   } catch (_) {}
   if (!msgs.length) msgs = [{ title: 'Trein live', body: 'Nieuwe update voor je trein' }];
   for (const m of msgs) {
-    await self.registration.showNotification(m.title, { body: m.body, tag: m.tag || (m.title + m.body), renotify: m.tag !== 'status' && m.tag !== 'dienst', silent: m.tag === 'status' || m.tag === 'dienst', icon: 'icon-192.png', badge: 'icon-192.png' });
+    await self.registration.showNotification(m.title, { body: m.body, tag: m.tag || (m.title + m.body), renotify: m.tag !== 'status' && m.tag !== 'dienst', silent: m.tag === 'status' || m.tag === 'dienst', icon: m.icon || 'icon-192.png', badge: 'icon-192.png' });
   }
 })()));
 
