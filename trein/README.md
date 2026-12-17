@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.12.1-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.13.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,10 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.13.0 — 17 december 2026
+- **Perrons aan de echte kant** in het sporenplan en de rijmodus: berekend uit de perrons in OpenStreetMap tegenover de ProRail-spoorligging (eilandperron tussen de sporen waar dat zo is). In de rijmodus *perron links/rechts* bij het volgende station als er maar aan één kant een perron ligt
+- **Overwegen in het sporenplan**: weg dwars over het spoor met soort (AHOB, AKI, …) en naam
 
 ### v3.12.1 — 17 december 2026
 - Nieuw brugicoon: ophaalbrug-pictogram (klep omhoog boven het water als hij open is, plat met trein erop als hij dicht is)

@@ -920,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.12.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.13.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2839,11 +2839,18 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
   for(const [a0,b0,c] of prof)for(let n=1;n<Math.min(2,c);n++){const a=Math.max(a0,kBot),b=Math.min(b0,kTop);if(b-a<0.02)continue;const ya=Y(b),yb=Y(a),w=Math.min(dg,(yb-ya)/3),tE=b>=kTop-0.01,bE=a<=kBot+0.01;
     g+=ln(lv(n),ya+(tE?0:w),lv(n),yb-(bE?0:w));if(!tE)g+=ln(lv(n-1),ya,lv(n),ya+w);if(!bE)g+=ln(lv(n),yb-w,lv(n-1),yb)}
   if(!top?.big)g+=ln(x0-6,Y(K0),x0+6,Y(K0));if(!bot?.big)g+=ln(x0-6,Y(K1),x0+6,Y(K1));
+  // ---- overwegen: weg dwars over het spoor, met soort ----
+  for(const ow of INF.ow||[]){if(ow.type==='Geen'||ow.km==null||ow.km>kTop||ow.km<kBot)continue;const y=Y(ow.km);if(LINE.some(([n])=>Math.abs(Y(STKM[n])-y)<18))continue;
+    const xa=x0-20,xb=lv(1)+20;g+=`<g class="spow"><rect x="${xa}" y="${y-5}" width="${xb-xa}" height="10" rx="2" fill="var(--sm)" opacity=".28"/><line x1="${xa}" y1="${y-5}" x2="${xb}" y2="${y-5}" stroke="var(--sm)" stroke-width="1.2"/><line x1="${xa}" y1="${y+5}" x2="${xb}" y2="${y+5}" stroke="var(--sm)" stroke-width="1.2"/>
+      <text x="${xb+5}" y="${y+4}" ${T} font-size="10" font-weight="600" fill="var(--sm)">${esc(/AHOB|AHOBL|ADOB|AOB|AKI|ABOL/i.test(ow.type||'')?ow.type:ow.type&&ow.type!=='Onbeveiligd'?ow.type:'overweg')}${ow.loc?' · '+esc(String(ow.loc).slice(0,22)):''}</text></g>`}
   // ---- stations ----
   for(const [n] of LINE){const s=ST[n],y=Y(s.k),pl=Math.max(46,z*0.13);
     const nm=n.replace('Hardinxveld Blauwe Zoom','Blauwe Zoom').replace('Dordrecht Stadspolders','Stadspolders').replace('Sliedrecht Baanhoek','Baanhoek').replace('Hardinxveld-Giessendam','Hardinxveld-G.').replace('Boven-Hardinxveld','Boven-Hardinxv.');
     if(!s.big){const xs=[...new Set(Object.values(s.xs))].sort((a,b)=>a-b);
-      g+=`<rect x="${xs[0]-15}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;if(xs.length>1)g+=`<rect x="${xs.at(-1)+8}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
+      /* perrons op de echte kant (OSM). Scherm: Dordrecht boven → rijrichting Geldermalsen is omlaag, dus 'links in rijrichting' = rechts op het scherm */
+      const pk=PLS[n],pR=`<rect x="${xs.at(-1)+8}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`,pLf=`<rect x="${xs[0]-15}" y="${y-pl/2}" width="7" height="${pl}" ${L} stroke-width="1.6"/>`;
+      if(pk&&(pk.L||pk.R||pk.M)){if(pk.R)g+=pLf;if(pk.L)g+=pR;if(pk.M&&xs.length>1)g+=`<rect x="${xs[0]+4}" y="${y-pl/2}" width="${Math.max(4,xs.at(-1)-xs[0]-8)}" height="${pl}" ${L} stroke-width="1.6"/>`;else if(pk.M)g+=pLf}
+      else{g+=pLf;if(xs.length>1)g+=pR}
       s.tr.forEach(v=>g+=`<text x="${s.xs[v]+(s.xs[v]===xs[0]&&xs.length>1?-4:4)}" y="${y-pl/2-5}" ${T} font-size="10" font-weight="700" fill="var(--sm)" text-anchor="${s.xs[v]===xs[0]&&xs.length>1?'end':'start'}">${esc(v)}</text>`)}
     else{const up=n==='Dordrecht',yL=up?Y(s.k-extK):Y(s.k+extK),yF=up?0:H,X=s.tr.map(v=>s.xs[v]),dir=up?-1:1;   // yL = kant van de lijn, yF = verder naar ander net
       const mx=s.m.map(v=>s.xs[v]);
@@ -2912,7 +2919,7 @@ function rmRender(now,x,g,t,ah,kn){
   $('rmSt').textContent=short(t.name);
   $('rmDist').textContent=x.k==='ride'&&g&&!g.atStn&&g.r!=null?fmtDist(g.r):'';
   const a=isDep?t.ad:t.aa,p=isDep?t.pd:t.pa;
-  $('rmT').innerHTML=x.k==='end'?'':`${isDep?'vertrek':'aankomst'} <b class="num">${hm(p)}</b>${dMin(a,p)?' <span class="num">('+fmtD(dMin(a,p))+')</span>':''}${t.track?` · ${t.tch?`<span class="tch">sp ${esc(t.tch.a)} (was ${esc(t.tch.p)})</span>`:'sp '+esc(t.track)}`:''}${!isDep&&x.i>0&&segTxt(S.stops[x.i-1].name,t.name)?` · rit ±${segTxt(S.stops[x.i-1].name,t.name)}`:''}`;
+  $('rmT').innerHTML=x.k==='end'?'':`${isDep?'vertrek':'aankomst'} <b class="num">${hm(p)}</b>${dMin(a,p)?' <span class="num">('+fmtD(dMin(a,p))+')</span>':''}${t.track?` · ${t.tch?`<span class="tch">sp ${esc(t.tch.a)} (was ${esc(t.tch.p)})</span>`:'sp '+esc(t.track)}`:''}${(()=>{if(isDep)return'';const pk=perronKant(t.name,LIDX(S.stops.at(-1).name)>LIDX(S.stops[0].name));return pk?` · <b class="pkant">perron ${pk}</b>`:''})()}${!isDep&&x.i>0&&segTxt(S.stops[x.i-1].name,t.name)?` · rit ±${segTxt(S.stops[x.i-1].name,t.name)}`:''}`;
   $('rmClk').textContent=x.k==='end'?'✓':x.k==='ride'?mmss(x.to-now):'';
   // slimme regels: alleen wat nu telt, belangrijkste eerst, max. 3
   const ch=[];
@@ -3197,6 +3204,25 @@ async function geoEnv(){try{return await geoCache('/geo/env-v2',async()=>{
     if(t.railway==='rail')o.br.push(c);else if(t.railway==='platform'||t.public_transport==='platform')o.pl.push([cl?1:0,c]);
     else if(t.highway)o.rd.push([/motorway|trunk/.test(t.highway)?2:/primary/.test(t.highway)?1:0,c]);else if(t.waterway)o.rv.push([t.waterway==='river'?1:0,c]);else if(cl)o.wa.push(c)}
   return o})}catch(e){return null}}
+/* ---------- perronzijde per station (OpenStreetMap-perrons t.o.v. de ProRail-spoorligging) ----------
+   PLS[station] = {L:bool,R:bool,M:bool}: L/R = links/rechts gezien in de richting Dordrecht → Geldermalsen, M = eilandperron tussen de sporen */
+const PLS=(()=>{try{return JSON.parse(store.get('tl_pls','{}'))||{}}catch(e){return{}}})();
+async function loadPLS(force){
+  if(!TRK.pts)return;const age=+store.get('tl_pls_t','0');if(!force&&Object.keys(PLS).length&&Date.now()-age<30*864e5)return;
+  try{const bb=`${GEO_BB[1]},${GEO_BB[0]},${GEO_BB[3]},${GEO_BB[2]}`;
+    const q=`[out:json][timeout:60];(way["railway"="platform"](${bb});way["public_transport"="platform"]["train"="yes"](${bb}););out geom;`;
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+    const up=sAtKm(50)>sAtKm(90)?1:-1,res={};   // up: s neemt toe richting Geldermalsen
+    for(const e of j.elements||[]){const g=e.geometry;if(!(g?.length>1))continue;const cy=g.reduce((a,p)=>a+p.lat,0)/g.length,cx=g.reduce((a,p)=>a+p.lon,0)/g.length;
+      let st=null,bd=260;for(const [n,la,lo] of LINE){const d=hav(la,lo,cy,cx);if(d<bd){bd=d;st=n}}if(!st)continue;
+      const pr=proj(cy,cx);if(!pr||pr.off>40)continue;const a=ptAtS(pr.s-15*up),b=ptAtS(pr.s+15*up),kx=Math.cos(cy*Math.PI/180);
+      const tx=(b[1]-a[1])*kx,ty=b[0]-a[0],px=(cx-a[1])*kx,py=cy-a[0],cr=tx*py-ty*px,side=pr.off<3.5?'M':cr>0?'L':'R';
+      (res[st]||={L:false,R:false,M:false})[side]=true}
+    if(Object.keys(res).length>=5){for(const k in PLS)delete PLS[k];Object.assign(PLS,res);store.set('tl_pls',JSON.stringify(PLS));store.set('tl_pls_t',String(Date.now()))}
+  }catch(e){}}
+/* perronkant voor jouw rijrichting: 'links' / 'rechts' / '' (onbekend of aan beide kanten) */
+function perronKant(name,towardGdm){const p=PLS[name];if(!p||p.M||p.L===p.R)return'';   // alleen als er maar aan één kant een perron ligt (zeker weten)
+  return(p.L===!!towardGdm)?'links':'rechts'}
 async function rkEnsure(){if(RK.ok||RK.loading)return;RK.loading=true;RK.err='';rkUi();
   try{const raw=await geoRails();
     RK.rails=raw.map(([naam,ok,c],i)=>{const nx=new Float64Array(c.length),ny=new Float64Array(c.length);let x0=1,y0=1,x1=0,y1=0;
@@ -3598,7 +3624,7 @@ function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,1900-(Date.no
 spStep('Rit '+S.train+' ophalen…',25);
 setTimeout(spEnd,4500);
 let n=0;
-const trackP=loadTrack().then(()=>{buildProfiles();render()});
+const trackP=loadTrack().then(()=>{buildProfiles();render();setTimeout(()=>loadPLS().then(()=>render()),3000)});
 const wxP=loadWx().then(()=>{WX.key='';render()});
 view();
 setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').innerHTML=recogHTML(true)}},4000);
@@ -3810,6 +3836,7 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .brsv.big.open .bl{animation:brLeaf 3.4s ease-in-out infinite;transform-box:view-box;transform-origin:14.5px 27.4px}
 @keyframes brLeaf{0%,100%{transform:rotate(-45deg)}50%{transform:rotate(-40deg)}}
 .brsv.big.open .bw{animation:brW 2.4s ease-in-out infinite}.brsv.big.open .bw+.bw{animation-delay:-1.2s}@keyframes brW{50%{transform:translateX(-1.5px)}}
+.pkant{color:#ffd84d}
 .brc{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;align-items:center;padding:14px!important;color:#fff;border:0!important;overflow:hidden}
 :root main .card.brc.open,:root #live .card.brc.open{background:linear-gradient(135deg,#0f4c7d,#1b6fb0 55%,#2f9ad6)!important;box-shadow:0 10px 30px #1b6fb055,0 0 0 1px #38d4ff40!important}
 :root main .card.brc.dicht,:root #live .card.brc.dicht{background:linear-gradient(135deg,#0d5a37,#13804f 60%,#23a467)!important}
