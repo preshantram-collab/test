@@ -920,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.10',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.11',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2244,7 +2244,7 @@ async function dbLoad(d){
 }
 function dbRender(r){
   const nowS=Date.now()/1000,tr=Object.entries(r.trains||{}).map(([nr,t])=>({nr,...t})).filter(t=>!t.dep||t.dep<=nowS),T=x=>x?hm(x*1000):'–',dur=(a,b)=>b?Math.max(1,Math.round((b-a)/60))+' min':'nog open';
-  const late=tr.filter(t=>t.max>=2),top=[...tr].sort((a,b)=>b.max-a.max)[0],cx=Object.entries(r.cx||{}),br=Object.values(r.bridges||{}).sort((a,b)=>a.start-b.start),ds=Object.values(r.disr||{});
+  const late=tr.filter(t=>t.max>=3),top=[...tr].sort((a,b)=>b.max-a.max)[0],cx=Object.entries(r.cx||{}),br=Object.values(r.bridges||{}).sort((a,b)=>a.start-b.start),ds=Object.values(r.disr||{});
   const pct=tr.length?Math.round((tr.length-late.length)/tr.length*100):null;
   const tile=(v,k,c='')=>`<div class="dbt"><b class="num ${c}">${v}</b><span>${k}</span></div>`;
   let h;
@@ -2253,22 +2253,22 @@ function dbRender(r){
     const R=38,C=2*Math.PI*R,f=(pct??0)/100,col=pct==null?'#888':pct>=90?'var(--ck-ok)':pct>=75?'var(--ck-am)':'var(--ck-rd)';
     const ring=`<svg viewBox="0 0 100 100" class="dbring"><circle cx="50" cy="50" r="${R}" class="t"/><circle cx="50" cy="50" r="${R}" class="v" style="stroke:${col};filter:drop-shadow(0 0 5px ${col})" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="45" class="p">${pct==null?'–':pct+'%'}</text><text x="50" y="66" class="s">op tijd</text></svg>`;
     const st=(v,k,c='')=>`<div class="dbs"><b class="num ${c}">${v}</b><span>${k}</span></div>`;
-    h=`<div class="dbhero">${ring}<div class="dbsg">${st(tr.length,'ritten')}${st(top&&top.max>0?'+'+top.max:'0','max vertraging',top?.max>=5?'l':top?.max>=2?'m':'o')}${st(cx.length,'uitgevallen',cx.length?'l':'')}${st(br.length,'brugopeningen',br.length?'b':'')}</div></div>`;
+    h=`<div class="dbhero">${ring}<div class="dbsg">${st(tr.length,'ritten')}${st(top&&top.max>0?'+'+top.max:'0','max vertraging',top?.max>=5?'l':top?.max>=3?'m':'o')}${st(cx.length,'uitgevallen',cx.length?'l':'')}${st(br.length,'brugopeningen',br.length?'b':'')}</div></div>`;
     /* tijdlijn van de dag: staaf per rit (hoogte = max vertraging), banden voor brug open en NS-meldingen, kruisjes voor uitval */
     const d0=new Date(r.dag+'T00:00').getTime()/1000,H0=5,H1=24,W=340,X=t=>12+((t-d0)/3600-H0)/(H1-H0)*(W-24),mx=Math.max(5,...tr.map(t=>t.max||0)),Y=v=>70-Math.min(1,v/mx)*56;
     let g='';for(let hh=H0;hh<=H1;hh+=3)g+=`<line x1="${X(d0+hh*3600)}" y1="10" x2="${X(d0+hh*3600)}" y2="72" class="gl"/><text x="${X(d0+hh*3600)}" y="86" class="gt">${hh}</text>`;
     for(const d of ds)g+=`<rect x="${X(d.first)}" y="8" width="${Math.max(3,X(d.last)-X(d.first))}" height="64" class="bd"/>`;
     for(const b of br)g+=`<rect x="${X(b.start)}" y="8" width="${Math.max(3,X(b.end||Date.now()/1000)-X(b.start))}" height="64" class="bb"/>`;
-    for(const t of tr){if(!t.dep)continue;const v=Math.max(0,t.max||0),x=X(t.dep);g+=`<line x1="${x}" y1="70" x2="${x}" y2="${Y(Math.max(.4,v))}" class="tb ${v>=5?'l':v>=2?'m':'o'}"/>`}
+    for(const t of tr){if(!t.dep)continue;const v=Math.max(0,t.max||0),x=X(t.dep);g+=`<line x1="${x}" y1="70" x2="${x}" y2="${Y(Math.max(.4,v))}" class="tb ${v>=5?'l':v>=3?'m':'o'}"/>`}
     for(const[,c]of cx)g+=`<text x="${X(c.t)}" y="80" class="cxm">×</text>`;
     h+=`<div class="dbtl"><svg viewBox="0 0 ${W} 90" preserveAspectRatio="none">${g}<line x1="12" y1="70" x2="${W-12}" y2="70" class="ax"/></svg>
-      <div class="dblg"><span><i class="o"></i>op tijd</span><span><i class="m"></i>+2</span><span><i class="l"></i>+5</span>${br.length?'<span><i class="b"></i>brug open</span>':''}${ds.length?'<span><i class="w"></i>NS-melding</span>':''}${cx.length?'<span><i class="x">×</i>uitval</span>':''}</div></div>`;
+      <div class="dblg"><span><i class="o"></i>op tijd</span><span><i class="m"></i>+3</span><span><i class="l"></i>+5</span>${br.length?'<span><i class="b"></i>brug open</span>':''}${ds.length?'<span><i class="w"></i>NS-melding</span>':''}${cx.length?'<span><i class="x">×</i>uitval</span>':''}</div></div>`;
   }
   if(top&&top.max>0)h+=`<div class="dbx">Grootste vertraging: <b>${esc(top.nr)}</b> ${esc(top.from)} → ${esc(top.to)} (${T(top.dep)}), <b class="num">+${top.max} min</b> bij ${esc(top.maxAt)} om ${T(top.maxT)}${top.end!=null?`, eindigde met +${top.end}`:''}.</div>`;
   if(br.length)h+=`<div class="k dbk">Brugopeningen</div>`+br.map(b=>`<div class="dbr"><b class="num">${T(b.start)}–${b.end?T(b.end):'…'}</b><span>${esc(b.brug)}${b.naam?' · '+esc(b.naam):''}</span><em>${dur(b.start,b.end)}</em></div>`).join('');
   if(ds.length)h+=`<div class="k dbk">NS-meldingen</div>`+ds.map(d=>`<div class="dbr"><b class="num">${T(d.first)}–${T(d.last)}</b><span>${esc(d.title)}${d.cause?' · '+esc(d.cause):''}</span><em>${esc(d.type==='MAINTENANCE'?'werk':d.type==='CALAMITY'?'calamiteit':'storing')}</em></div>`).join('');
   if(cx.length)h+=`<div class="k dbk">Uitgevallen ritten</div>`+cx.map(([nr,c])=>`<div class="dbr"><b class="num">${esc(nr)}</b><span>${esc(c.txt)}</span></div>`).join('');
-  if(late.length)h+=`<div class="k dbk">Vertraagde ritten (2 min of meer)</div>`+late.sort((a,b)=>b.max-a.max).map(t=>`<div class="dbr"><b class="num">${esc(t.nr)}</b><span>${esc(t.from)} → ${esc(t.to)} ${T(t.dep)}<small>max bij ${esc(t.maxAt)} om ${T(t.maxT)}${t.end!=null?' · eind +'+t.end:''}</small></span><em class="num ${t.max>=5?'l':'m'}">+${t.max}</em></div>`).join('');
+  if(late.length)h+=`<div class="k dbk">Vertraagde ritten (3 min of meer)</div>`+late.sort((a,b)=>b.max-a.max).map(t=>`<div class="dbr"><b class="num">${esc(t.nr)}</b><span>${esc(t.from)} → ${esc(t.to)} ${T(t.dep)}<small>max bij ${esc(t.maxAt)} om ${T(t.maxT)}${t.end!=null?' · eind +'+t.end:''}</small></span><em class="num ${t.max>=5?'l':'m'}">+${t.max}</em></div>`).join('');
   $('dbBody').innerHTML=h;
 }
 $('dbDate').addEventListener('change',e=>e.target.value&&dbLoad(e.target.value));
@@ -2368,7 +2368,7 @@ function renderHome(now){
   const all=LN.trains.map(t=>({t,x:status(now,t.j)})).filter(o=>o.x&&o.x.k!=='end');
   const dl=t=>{const q=t.j.find(z=>(z.aa||z.ad||0)>now)||t.j.at(-1);return Math.round(((q.aa||q.ad)-(q.pa||q.pd))/60000)||0};
   const rijdt=all.filter(o=>o.x.k!=='wait'),straks=all.filter(o=>o.x.k==='wait'&&o.x.to-now<=30*60000).sort((a,b)=>a.x.to-b.x.to);
-  const late=rijdt.filter(o=>dl(o.t)>=2).length,hr=new Date(now).getHours();
+  const late=rijdt.filter(o=>dl(o.t)>=3).length,hr=new Date(now).getHours();
   const gr=hr<6?'Goedenacht':hr<12?'Goedemorgen':hr<18?'Goedemiddag':'Goedenavond';
   const stat=S.disr.length?['warn',S.disr.length===1?'1 melding':S.disr.length+' meldingen']:late?['late',late+' trein'+(late>1?'en':'')+' vertraagd']:['ok','alles rijdt'];
   // lijnstrook
