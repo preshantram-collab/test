@@ -98,103 +98,37 @@ button.card:active,.card[role=button]:active,.repBtn:active{transform:scale(.975
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:50;color:#fff;overflow:hidden;background:radial-gradient(90% 60% at 50% 38%,#12283d 0,#0a1220 55%,#05080d 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .55s ease .15s}
-#splash::before{content:'';position:absolute;inset:-20%;background:radial-gradient(1.2px 1.2px at 1px 1px,#ffffff14 1px,transparent 1.6px) 0 0/22px 22px;transform:perspective(600px) rotateX(58deg) translateY(18%);transform-origin:50% 100%;mask:linear-gradient(transparent 30%,#000 75%);-webkit-mask:linear-gradient(transparent 30%,#000 75%);animation:spGrid 6s linear infinite}
-@keyframes spGrid{to{background-position:0 22px}}
-#splash::after{content:'';position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,#38d4ff22,transparent 62%);animation:spPulse 3s ease-in-out infinite}
-@keyframes spPulse{50%{transform:scale(1.12);opacity:.6}}
-#splash.out{opacity:0;pointer-events:none}
-#splash.out .spWrap{transform:scale(1.18);filter:blur(6px);opacity:0;transition:all .6s cubic-bezier(.6,0,.4,1)}
-.spWrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%}
-.spLine{width:min(420px,88vw);height:auto;overflow:visible;margin-bottom:26px}
-.spLine .rail{stroke:#ffffff26;stroke-width:3;stroke-linecap:round}
-.spLine .draw{stroke:#38d4ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;filter:drop-shadow(0 0 6px #38d4ff);animation:spDraw 1.5s cubic-bezier(.5,0,.2,1) .15s forwards}
-@keyframes spDraw{to{stroke-dashoffset:0}}
-.spLine .stn{fill:#0a1220;stroke:#ffffff55;stroke-width:2;animation:spStn .35s ease forwards}
-@keyframes spStn{to{fill:#fff;stroke:#38d4ff;filter:drop-shadow(0 0 5px #38d4ff)}}
-.spLine .lbl{fill:#ffffff99;font:600 11px Barlow,sans-serif;text-anchor:middle;opacity:0;animation:fu .4s ease forwards}
-.spLine .trn{fill:#ff2d45;filter:drop-shadow(0 0 8px #ff2d45) drop-shadow(0 0 16px #ff2d4588);animation:spGlow 1.2s ease-in-out 1.7s infinite}
-@keyframes spRun{from{offset-distance:0%}to{offset-distance:100%}}
-@keyframes spGlow{50%{opacity:.55}}
-.spScene{width:min(400px,92vw);height:auto;margin:-40px 0 6px;overflow:visible}
-.spScene .trk line{stroke:#8a96a3;stroke-width:2.4;opacity:.75}
-.spScene .slp line{stroke:#5d6773;opacity:.55}
-.spScene .slp{animation:spSlp .45s linear infinite;transform-origin:200px 150px}
-@keyframes spSlp{from{transform:scale(1)}to{transform:scale(1.13)}}
-.spScene .cat{stroke:#8f9aa6;stroke-width:1.8;fill:none;opacity:.9}
-.spScene .cat .dr{stroke-width:1}
-.spScene .cat g{animation:spCat 1.6s linear infinite;transform-origin:200px 150px}
-.spScene .cat g:nth-of-type(2){animation-delay:-.4s}.spScene .cat g:nth-of-type(3){animation-delay:-.8s}.spScene .cat g:nth-of-type(4){animation-delay:-1.2s}
-@keyframes spCat{0%{transform:scale(.55);opacity:0}15%{opacity:1}100%{transform:scale(1.5);opacity:0}}
-.spTr{transform-origin:200px 150px;transform-box:view-box;animation:spApp 2.2s cubic-bezier(.55,0,.25,1) .1s both}
-@keyframes spApp{from{transform:translateY(-4px) scale(.06)}to{transform:translateY(160px) scale(1.05)}}
-.spTr .hl{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px #ffe9a8)}
-.spTr .hl2{fill:#fff3c4;opacity:.95;filter:drop-shadow(0 0 4px #fff3c4)}
-.spTr .glw{fill:#fff1b8;opacity:.0;filter:blur(18px);animation:spGlw 2.2s ease-in .1s forwards}
-@keyframes spGlw{to{opacity:.32}}
-.spScene .beam{opacity:0;animation:spBm 2.2s ease-in .1s forwards}
-@keyframes spBm{to{opacity:.9}}
-.spLogo{font:700 clamp(46px,13vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;display:flex;gap:.18em;align-items:baseline}
-.spLogo span{display:inline-block;opacity:0;transform:translateY(14px) scale(.96);animation:spIn .7s cubic-bezier(.2,.9,.2,1) forwards}
-.spLogo b{color:#ff2d45;text-shadow:0 0 24px #ff2d4588}
-@keyframes spIn{to{opacity:1;transform:none}}
-.spSub{margin-top:8px;font:600 11px Barlow,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#38d4ffcc;opacity:0;animation:fu .6s ease 1.05s forwards}
-.spChk{margin-top:30px;min-height:96px;width:min(280px,76vw);font:500 13px Barlow,sans-serif;color:#ffffffa8;display:flex;flex-direction:column;gap:6px}
-.spChk div{display:flex;align-items:center;gap:10px;animation:fu .35s ease both}
-.spChk i{width:16px;height:16px;border-radius:99px;display:grid;place-items:center;flex:none;font-style:normal;font-size:10px}
-.spChk .ok i{background:#2ee6a0;color:#04140c;box-shadow:0 0 10px #2ee6a066}
-.spChk .go i{border:2px solid #38d4ff;border-top-color:transparent;animation:spSpin .8s linear infinite}
-.spChk .go{color:#fff}
-@keyframes spSpin{to{transform:rotate(360deg)}}
-#splash .pb{width:min(280px,76vw);height:3px;border-radius:3px;background:#ffffff14;overflow:hidden;margin-top:12px}
-#splash .pb i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#38d4ff,#ff2d45);border-radius:3px;transition:width .5s ease;box-shadow:0 0 10px #38d4ff}
+#splash{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 70% 20%,#3a4148 0,#1c2024 60%,#121518 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s ease,transform .45s ease}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#splash .scene{width:min(760px,104vw);margin-left:-2vw;height:auto;overflow:visible}
+#splash .poles{animation:poles .55s linear infinite}
+#splash .near{animation:poles .32s linear infinite}
+#splash .tr{animation:trIn 1.1s cubic-bezier(.15,.85,.25,1) both,bob .5s ease-in-out 1.1s infinite alternate}
+#splash .speed line{animation:sl .5s linear infinite}
+#splash h1{font:700 40px/1 "Barlow Condensed",sans-serif;margin:6px 0 0;letter-spacing:.5px;animation:fu .6s .5s both}
+#splash h1 b{color:#ff2a40}
+#splash .st{font-size:14px;opacity:.75;min-height:20px;animation:fu .6s .7s both}
+#splash .pb{width:min(260px,70vw);height:4px;border-radius:4px;background:#ffffff1f;overflow:hidden;animation:fu .6s .7s both}
+#splash .pb i{display:block;height:100%;width:8%;background:#ff2a40;border-radius:4px;transition:width .4s ease}
+@keyframes poles{to{transform:translateX(-120px)}}
+@keyframes trIn{from{transform:translateX(-120%)}to{transform:translateX(0)}}
+@keyframes bob{to{transform:translateY(-1px)}}
+@keyframes sl{from{transform:translateX(40px);opacity:0}30%{opacity:.6}to{transform:translateX(-120px);opacity:0}}
 @keyframes fu{from{opacity:0;transform:translateY(8px)}}
-@media (prefers-reduced-motion:reduce){#splash *,#splash::before,#splash::after{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 </style>
-<div id="splash" aria-live="polite"><div class="spWrap">
-  <svg class="spScene" viewBox="0 0 400 440" aria-hidden="true">
-    <defs><radialGradient id="spBeam" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient></defs>
-    <path class="beam" d="M150 160 L20 440 H380 L250 160Z" fill="url(#spBeam)"/>
-    <g class="trk"><line x1="200" y1="150" x2="90" y2="440"/><line x1="200" y1="150" x2="310" y2="440"/><g class="slp"><line x1="193.4" y1="166.8" x2="206.6" y2="166.8" stroke-width="0.6"/><line x1="190.1" y1="175.2" x2="209.9" y2="175.2" stroke-width="0.6"/><line x1="185.7" y1="186.4" x2="214.3" y2="186.4" stroke-width="0.7"/><line x1="180.2" y1="200.4" x2="219.8" y2="200.4" stroke-width="0.9"/><line x1="172.5" y1="220.0" x2="227.5" y2="220.0" stroke-width="1.2"/><line x1="162.6" y1="245.2" x2="237.4" y2="245.2" stroke-width="1.7"/><line x1="149.4" y1="278.8" x2="250.6" y2="278.8" stroke-width="2.3"/><line x1="131.8" y1="323.6" x2="268.2" y2="323.6" stroke-width="3.1"/><line x1="108.7" y1="382.4" x2="291.3" y2="382.4" stroke-width="4.1"/><line x1="79.0" y1="458.0" x2="321.0" y2="458.0" stroke-width="5.5"/></g></g>
-    <g class="cat"><line x1="200" y1="132" x2="168" y2="-10"/><line x1="200" y1="132" x2="232" y2="-10" opacity=".5"/><g><line x1="188.0" y1="172.4" x2="188.0" y2="155.6"/><line x1="212.0" y1="172.4" x2="212.0" y2="155.6"/><line x1="188.0" y1="156.9" x2="212.0" y2="156.9"/><line class="dr" x1="197.0" y1="156.9" x2="198.8" y2="159.3"/></g><g><line x1="179.0" y1="189.2" x2="179.0" y2="159.8"/><line x1="221.0" y1="189.2" x2="221.0" y2="159.8"/><line x1="179.0" y1="162.2" x2="221.0" y2="162.2"/><line class="dr" x1="194.8" y1="162.2" x2="197.9" y2="166.3"/></g><g><line x1="164.0" y1="217.2" x2="164.0" y2="166.8"/><line x1="236.0" y1="217.2" x2="236.0" y2="166.8"/><line x1="164.0" y1="170.8" x2="236.0" y2="170.8"/><line class="dr" x1="191.0" y1="170.8" x2="196.4" y2="177.9"/></g><g><line x1="137.0" y1="267.6" x2="137.0" y2="179.4"/><line x1="263.0" y1="267.6" x2="263.0" y2="179.4"/><line x1="137.0" y1="186.5" x2="263.0" y2="186.5"/><line class="dr" x1="184.2" y1="186.5" x2="193.7" y2="198.8"/></g><g><line x1="87.5" y1="360.0" x2="87.5" y2="202.5"/><line x1="312.5" y1="360.0" x2="312.5" y2="202.5"/><line x1="87.5" y1="215.1" x2="312.5" y2="215.1"/><line class="dr" x1="171.9" y1="215.1" x2="188.8" y2="237.1"/></g></g>
-    <g class="spTr"><g transform="translate(200 150) scale(.9 1.2)">
- <defs>
-  <linearGradient id="tgRed" x1="0" x2="1"><stop offset="0" stop-color="#8f1018"/><stop offset=".18" stop-color="#d4222b"/><stop offset=".5" stop-color="#ee343c"/><stop offset=".82" stop-color="#d4222b"/><stop offset="1" stop-color="#8f1018"/></linearGradient>
-  <linearGradient id="tgWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f15"/><stop offset=".45" stop-color="#1a2530"/><stop offset=".62" stop-color="#55626f"/><stop offset="1" stop-color="#2a333d"/></linearGradient>
-  <linearGradient id="tgSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4048"/><stop offset="1" stop-color="#1c1f24"/></linearGradient>
-  <radialGradient id="tgLamp"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff6d6"/><stop offset="1" stop-color="#ffd98a"/></radialGradient>
- </defs>
- <ellipse class="glw" cx="-62" cy="-34" rx="72" ry="40"/><ellipse class="glw" cx="62" cy="-34" rx="72" ry="40"/>
- <rect x="-22" y="-196" width="44" height="10" rx="2" fill="#121417"/>
- <path d="M-26 -174 Q-24 -190 0 -191 Q24 -190 26 -174Z" fill="#1b1e23"/><ellipse cx="0" cy="-182" rx="7" ry="4.5" fill="url(#tgLamp)" class="hl"/>
- <path d="M-94 -8 L-96 -136 Q-95 -164 -74 -172 Q-60 -176 -40 -176 L40 -176 Q60 -176 74 -172 Q95 -164 96 -136 L94 -8Z" fill="url(#tgRed)"/>
- <path d="M-60 -170 Q-20 -176 30 -172 Q-10 -150 -70 -120 Q-74 -150 -60 -170Z" fill="#ffffff14"/>
- <linearGradient id="tgGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5059"/><stop offset="1" stop-color="#2b2f35"/></linearGradient>
- <path d="M-95.5 -118 Q-88 -80 -64 -62 Q-52 -52 -52 -30 L-50 -8 L-94 -8 L-95.5 -60Z" fill="url(#tgGr)"/>
- <path d="M95.5 -118 Q88 -80 64 -62 Q52 -52 52 -30 L50 -8 L94 -8 L95.5 -60Z" fill="url(#tgGr)"/>
- <path d="M-95.5 -118 Q-88 -80 -64 -62 Q-52 -52 -52 -30" fill="none" stroke="#ffffff22" stroke-width="1.2"/><path d="M95.5 -118 Q88 -80 64 -62 Q52 -52 52 -30" fill="none" stroke="#ffffff22" stroke-width="1.2"/>
- 
- <path d="M-67 -163 L67 -163 Q76 -163 75 -154 L70 -90 Q69 -82 61 -82 L-61 -82 Q-69 -82 -70 -90 L-75 -154 Q-76 -163 -67 -163Z" fill="url(#tgWin)" stroke="#20252b" stroke-width="3"/>
- <path d="M-62 -100 Q-10 -112 64 -104 L62 -88 L-62 -88Z" fill="#ffffff10"/>
- <rect x="-46" y="-159" width="92" height="15" rx="1.5" fill="#050705"/>
- <text x="0" y="-147.6" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="11" fill="#b9e24c" letter-spacing="1.1" style="filter:drop-shadow(0 0 2px #b9e24c)">GORINCHEM</text>
- <path d="M-44 -86 L-14 -128" stroke="#15191e" stroke-width="2.8" stroke-linecap="round"/><path d="M-44 -86 L-50 -84" stroke="#15191e" stroke-width="3" stroke-linecap="round"/>
- <rect x="-15" y="-76" width="30" height="13" rx="1.5" fill="none" stroke="#b81c24" stroke-width="1.4"/>
- <path d="M-92 -52 Q-92 -60 -84 -60 L-56 -60 Q-48 -60 -49 -52 L-50 -40 Q-51 -34 -58 -34 L-84 -34 Q-91 -34 -91 -42Z" fill="#15181c"/>
- <path d="M92 -52 Q92 -60 84 -60 L56 -60 Q48 -60 49 -52 L50 -40 Q51 -34 58 -34 L84 -34 Q91 -34 91 -42Z" fill="#15181c"/>
- <circle class="hl" cx="-62" cy="-47" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="-80" cy="-47" r="5"/><circle class="hl" cx="62" cy="-47" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="80" cy="-47" r="5"/>
- <path d="M-95 -8 L95 -8 L93 24 L-93 24Z" fill="url(#tgSk)"/>
- <g fill="#121418"><rect x="-90" y="-4" width="34" height="24" rx="3"/><rect x="56" y="-4" width="34" height="24" rx="3"/></g>
- <path d="M-86 2 H-60 M-86 7 H-60 M-86 12 H-60 M-86 17 H-60 M60 2 H86 M60 7 H86 M60 12 H86 M60 17 H86" stroke="#2f343b" stroke-width="1.5"/>
- <rect x="-16" y="-6" width="32" height="20" rx="3" fill="#2a2f36"/><circle cx="-6" cy="5" r="4.5" fill="#56606a"/><circle cx="7" cy="5" r="4.5" fill="#56606a"/>
- <path d="M-4 14 L-6 34 M4 14 L8 32" stroke="#2a2f36" stroke-width="2.2" stroke-linecap="round"/>
- <rect x="-92" y="24" width="184" height="6" rx="2" fill="#0d0f12"/>
-</g></g>
+<div id="splash" aria-live="polite">
+  <svg class="scene" viewBox="84 8 560 124" aria-hidden="true">
+    <g class="poles" opacity=".35"><path d="M-40 10V112M-40 22H30" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M80 10V112M80 22H150" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M200 10V112M200 22H270" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M320 10V112M320 22H390" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M440 10V112M440 22H510" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M560 10V112M560 22H630" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M680 10V112M680 22H750" stroke="#9aa3ab" stroke-width="3" fill="none"/></g>
+    <path d="M0 24H740" stroke="#9aa3ab" stroke-opacity=".35" stroke-width="1.5"/>
+    <g class="speed" stroke="#ffffff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><line x1="40" y1="70" x2="90" y2="70"/><line x1="10" y1="90" x2="70" y2="90" style="animation-delay:.2s"/><line x1="60" y1="104" x2="100" y2="104" style="animation-delay:.35s"/></g>
+    <g class="tr"><g transform="translate(96 38)"><g id="trainArt"><clipPath id="tc1"><path d="M180 12H44Q20 13 10 36L6 58Q5 68 15 68H180Z"/></clipPath><g clip-path="url(#tc1)"><rect x="0" y="0" width="190" height="80" fill="#2b3036"/><rect x="0" y="0" width="190" height="27" fill="#d9001b"/><path d="M50 27Q24 28 16 72H-10V0H50Z" fill="#d9001b"/><path d="M81.39999999999999 68L111.39999999999999 30M91.39999999999999 68L121.39999999999999 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="50" y="34" width="15" height="17" rx="3"/><rect x="70" y="34" width="15" height="17" rx="3"/><rect x="90" y="34" width="15" height="17" rx="3"/><rect x="130" y="34" width="15" height="17" rx="3"/><rect x="150" y="34" width="15" height="17" rx="3"/><path d="M48 32H28Q16 34 10 50H48Z"/></g><rect x="115" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><circle cx="11" cy="60" r="2.4" fill="#ff3348"/><clipPath id="tc2"><path d="M186 16Q186 12 190 12H352Q356 12 356 16V68H186Z"/></clipPath><g clip-path="url(#tc2)"><rect x="176" y="0" width="190" height="80" fill="#2b3036"/><rect x="176" y="0" width="190" height="27" fill="#d9001b"/><path d="M257.4 68L287.4 30M267.4 68L297.4 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="196" y="34" width="15" height="17" rx="3"/><rect x="216" y="34" width="15" height="17" rx="3"/><rect x="256" y="34" width="15" height="17" rx="3"/><rect x="276" y="34" width="15" height="17" rx="3"/><rect x="296" y="34" width="15" height="17" rx="3"/><rect x="316" y="34" width="15" height="17" rx="3"/></g><rect x="237" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><clipPath id="tc3"><path d="M362 12H498Q522 13 532 36L536 58Q537 68 527 68H362Z"/></clipPath><g clip-path="url(#tc3)"><rect x="352" y="0" width="190" height="80" fill="#2b3036"/><rect x="352" y="0" width="190" height="27" fill="#d9001b"/><path d="M492 27Q518 28 526 72H552V0H492Z" fill="#d9001b"/><path d="M433.4 68L463.4 30M443.4 68L473.4 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="372" y="34" width="15" height="17" rx="3"/><rect x="392" y="34" width="15" height="17" rx="3"/><rect x="432" y="34" width="15" height="17" rx="3"/><rect x="452" y="34" width="15" height="17" rx="3"/><rect x="472" y="34" width="15" height="17" rx="3"/><path d="M494 32H514Q526 34 532 50H494Z"/></g><rect x="413" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><circle cx="531" cy="60" r="2.6" fill="#fff8d6"/><circle cx="531" cy="60" r="7" fill="#fff8d6" opacity=".22"/><rect x="180" y="18" width="6" height="48" fill="#1b1f23"/><rect x="356" y="18" width="6" height="48" fill="#1b1f23"/><g fill="#14181c"><rect x="20" y="66" width="38" height="8" rx="3"/><rect x="170" y="66" width="38" height="8" rx="3"/><rect x="346" y="66" width="38" height="8" rx="3"/><rect x="500" y="66" width="38" height="8" rx="3"/></g><path d="M246 12L258 1H290M268 1L276 12" stroke="#1b1f23" stroke-width="2.2" fill="none" stroke-linejoin="round"/></g></g></g>
+    <path d="M0 113H740" stroke="#6b737b" stroke-width="3"/>
+    <g class="near" fill="#4a5259"><rect x="-20" y="116" width="26" height="5" rx="2"/><rect x="20" y="116" width="26" height="5" rx="2"/><rect x="60" y="116" width="26" height="5" rx="2"/><rect x="100" y="116" width="26" height="5" rx="2"/><rect x="140" y="116" width="26" height="5" rx="2"/><rect x="180" y="116" width="26" height="5" rx="2"/><rect x="220" y="116" width="26" height="5" rx="2"/><rect x="260" y="116" width="26" height="5" rx="2"/><rect x="300" y="116" width="26" height="5" rx="2"/><rect x="340" y="116" width="26" height="5" rx="2"/><rect x="380" y="116" width="26" height="5" rx="2"/><rect x="420" y="116" width="26" height="5" rx="2"/><rect x="460" y="116" width="26" height="5" rx="2"/><rect x="500" y="116" width="26" height="5" rx="2"/><rect x="540" y="116" width="26" height="5" rx="2"/><rect x="580" y="116" width="26" height="5" rx="2"/><rect x="620" y="116" width="26" height="5" rx="2"/><rect x="660" y="116" width="26" height="5" rx="2"/></g>
   </svg>
-  <div class="spLogo"><span style="animation-delay:.55s">Trein</span><span style="animation-delay:.72s"><b>live</b></span></div>
-  <div class="spSub">Merwedelingelijn</div>
-  <div class="spChk" id="spChk"><div class="go"><i></i><span id="spSt">Opstarten…</span></div></div>
-  <div class="pb"><i id="spBar"></i></div></div>
+  <h1>Trein <b>live</b></h1>
+  <div class="st" id="spSt">Opstarten…</div>
+  <div class="pb"><i id="spBar"></i></div>
   <div id="spVer" style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:0;right:0;text-align:center;font:600 12px Barlow,sans-serif;opacity:.45;letter-spacing:.5px"></div>
 </div>
 
@@ -986,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.6',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.7',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -3685,12 +3619,9 @@ $('save').addEventListener('click',()=>{FD.ovt=Math.max(1,Math.min(10,parseInt($
 new IntersectionObserver(es=>{for(const e of es)$('mini').classList.toggle('on',!e.isIntersecting&&!$('live').hidden)},{threshold:0}).observe($('heroBox'));
 // ---- laadscherm ----
 const SP={t0:Date.now(),done:false};
-const spStep=(t,p)=>{if(SP.done)return;const box=$('spChk'),cur=box.querySelector('.go');
-  if(cur){cur.className='ok';cur.querySelector('i').textContent='✓';const sp=cur.querySelector('span');if(sp){sp.removeAttribute('id');sp.textContent=sp.textContent.replace(/…$/,'').replace(/ ophalen$/,' opgehaald').replace(/ klaarzetten$/,' klaar')}}
-  const d=document.createElement('div');d.className='go';d.innerHTML='<i></i><span id="spSt"></span>';d.querySelector('span').textContent=t;box.append(d);while(box.children.length>4)box.firstElementChild.remove();$('spBar').style.width=p+'%'};
-function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,2300-(Date.now()-SP.t0));
-  setTimeout(()=>{$('spBar').style.width='100%';const g=$('spChk').querySelector('.go');if(g){g.className='ok';g.querySelector('i').textContent='✓'}
-    setTimeout(()=>{document.documentElement.classList.add('boot');$('splash').classList.add('out');setTimeout(()=>{$('splash').remove();setTimeout(()=>document.documentElement.classList.remove('boot'),1400)},700);try{obStart()}catch(e){}},350)},w)}
+const spStep=(t,p)=>{if(SP.done)return;$('spSt').textContent=t;$('spBar').style.width=p+'%'};
+function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,1900-(Date.now()-SP.t0));
+  setTimeout(()=>{$('spBar').style.width='100%';$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500);try{obStart()}catch(e){}},w)}
 spStep(S.train?'Rit '+S.train+' ophalen…':'Treinen op de lijn ophalen…',25);
 setTimeout(spEnd,4500);
 let n=0;
