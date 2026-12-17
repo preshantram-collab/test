@@ -920,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.12.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.12.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2200,11 +2200,11 @@ function brugOpen(a,b,t0,t1){const br=Object.values(DB.cache[ymd(Date.now())]?.b
 const BRG={seen:null};
 /* eigen icoon: beweegbare spoorbrug (hefbrug), dek omhoog als hij open is, water eronder */
 function brugSvg(open,cls=''){return`<svg class="brsv ${open?'open':'dicht'} ${cls}" viewBox="0 0 48 48" aria-hidden="true">
-  <path class="bw" d="M2 41 q4 -3 8 0 t8 0 t8 0 t8 0 t8 0 t8 0"/><path class="bw b2" d="M2 46 q4 -3 8 0 t8 0 t8 0 t8 0 t8 0 t8 0"/>
-  <rect class="bt" x="7" y="6" width="5" height="31" rx="1.2"/><rect class="bt" x="36" y="6" width="5" height="31" rx="1.2"/>
-  <rect class="bt" x="7" y="5" width="34" height="3.4" rx="1.2"/>
-  <g class="bd"><rect x="5" y="26" width="38" height="4.2" rx="1"/><path d="M8 30 v-4 M14 30 v-4 M20 30 v-4 M26 30 v-4 M32 30 v-4 M38 30 v-4" class="bs"/></g>
-  ${open?'<path class="ba" d="M24 21 l-3.4 3.6 h2.2 v4 h2.4 v-4 h2.2z"/>':''}</svg>`}
+  <path class="bh" d="M4 40 L11 29 H16 V40Z"/><path class="bh" d="M44 40 L37 29 H32 V40Z"/>
+  <path class="bw" d="M16 33 q2 -2.2 4 0 t4 0 t4 0 t4 0"/><path class="bw" d="M16 37.5 q2 -2.2 4 0 t4 0 t4 0 t4 0"/>
+  ${open?'<rect class="bl" x="13" y="25.6" width="25" height="3.6" rx=".6" transform="rotate(-45 14.5 27.4)"/>'
+        :'<rect class="bl" x="13" y="25.6" width="22" height="3.6" rx=".6"/><g class="btr"><rect x="17" y="18.4" width="14" height="6" rx="1.6"/><rect x="19" y="19.8" width="3" height="2" rx=".4" class="bwin"/><rect x="23.5" y="19.8" width="3" height="2" rx=".4" class="bwin"/></g>'}
+</svg>`}
 const BRSHORT=b=>b.replace(/ \(.*\)/,'');
 const BRTRAJ={'Wantijbrug (Dordrecht)':'tussen Dordrecht en Stadspolders','Baanhoekbrug (Merwede)':'tussen Stadspolders en Baanhoek','Merwedekanaal (Gorinchem–Arkel)':'tussen Gorinchem en Arkel'};
 function brN(t,b,tag,open){const el=bnEl('brug:'+tag,{title:t,body:b,svg:brugSvg(open),color:open?'linear-gradient(135deg,#1b6fb0,#38a8e0)':'linear-gradient(135deg,#13804f,#2ec27e)',tap:()=>{location.hash=''}});
@@ -3805,24 +3805,22 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 </style>
 <style>
 .ti.tisvg{padding:0;display:grid;place-items:center;overflow:hidden}.ti.tisvg svg{width:30px;height:30px}
-.brsv .bt{fill:#fff}.brsv .bd rect{fill:#fff}.brsv .bs{stroke:#1b6fb0;stroke-width:1.2}.brsv .bw{fill:none;stroke:#ffffffb0;stroke-width:1.8;stroke-linecap:round}.brsv .b2{stroke:#ffffff70}
-.brsv .ba{fill:#ffd84d}
-.brsv.open .bd{transform:translateY(-15px)}
-.brsv.open .bw{animation:brW 2.4s ease-in-out infinite}.brsv.open .b2{animation-delay:-1.2s}
-@keyframes brW{50%{transform:translateX(-4px)}}
-.brsv.big.open .bd{animation:brLift 3.2s ease-in-out infinite}
-@keyframes brLift{0%,100%{transform:translateY(-15px)}50%{transform:translateY(-12px)}}
-.brsv.big.open .ba{animation:brA 1.6s ease-in-out infinite}@keyframes brA{50%{transform:translateY(-2px);opacity:.6}}
+.brsv .bh,.brsv .bl,.brsv .btr rect{fill:#fff}.brsv .bwin{fill:#1b6fb0!important}.brsv.dicht .bwin{fill:#13804f!important}
+.brsv .bw{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.brsv.big.open .bl{animation:brLeaf 3.4s ease-in-out infinite;transform-box:view-box;transform-origin:14.5px 27.4px}
+@keyframes brLeaf{0%,100%{transform:rotate(-45deg)}50%{transform:rotate(-40deg)}}
+.brsv.big.open .bw{animation:brW 2.4s ease-in-out infinite}.brsv.big.open .bw+.bw{animation-delay:-1.2s}@keyframes brW{50%{transform:translateX(-1.5px)}}
 .brc{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;align-items:center;padding:14px!important;color:#fff;border:0!important;overflow:hidden}
 :root main .card.brc.open,:root #live .card.brc.open{background:linear-gradient(135deg,#0f4c7d,#1b6fb0 55%,#2f9ad6)!important;box-shadow:0 10px 30px #1b6fb055,0 0 0 1px #38d4ff40!important}
 :root main .card.brc.dicht,:root #live .card.brc.dicht{background:linear-gradient(135deg,#0d5a37,#13804f 60%,#23a467)!important}
 .bri{width:74px;height:74px;border-radius:20px;background:#ffffff1f;display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff30}
-.bri svg{width:58px;height:58px}
+.bri svg{width:60px;height:60px;overflow:visible}
 .brt{min-width:0;line-height:1.3}.brt>b{display:block;font:700 22px "Barlow Condensed",sans-serif;letter-spacing:.01em}
 .brt span{display:block;font-size:14px;opacity:.95}.brt span b{font:700 16px "Barlow Condensed",sans-serif}
 .brt small{display:block;font-size:12px;opacity:.8;margin-top:2px}
 .brk{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
 .brk i{width:8px;height:8px;border-radius:99px;background:#ffd84d;box-shadow:0 0 10px #ffd84d;animation:brP 1.4s ease-in-out infinite}@keyframes brP{50%{opacity:.35}}
+.ti.tisvg{padding:0;display:grid;place-items:center;overflow:hidden}.ti.tisvg svg{width:30px;height:30px}
 @media (prefers-reduced-motion:reduce){.brsv *{animation:none!important}}
 </style>
 </body>
