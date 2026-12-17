@@ -920,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.8',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.9',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2843,7 +2843,7 @@ function sporenplan(el,o={}){   // verticaal: Dordrecht boven, Geldermalsen onde
     g+=ln(lv(n),ya+(tE?0:w),lv(n),yb-(bE?0:w));if(!tE)g+=ln(lv(n-1),ya,lv(n),ya+w);if(!bE)g+=ln(lv(n),yb-w,lv(n-1),yb)}
   if(!top?.big)g+=ln(x0-6,Y(K0),x0+6,Y(K0));if(!bot?.big)g+=ln(x0-6,Y(K1),x0+6,Y(K1));
   // ---- overwegen: weg dwars over het spoor, met soort ----
-  for(const ow of INF.ow||[]){if(ow.type==='Geen'||ow.km==null||ow.km>kTop||ow.km<kBot)continue;const y=Y(ow.km);if(LINE.some(([n])=>Math.abs(Y(STKM[n])-y)<18))continue;
+  for(const ow of INF.ow||[]){if(ow.type==='Geen'||ow.km==null||ow.km>kTop||ow.km<kBot)continue;const y=Y(ow.km);if(LINE.some(([n])=>Math.abs(Y(STKM[n])-y)<6))continue;
     const xa=x0-20,xb=lv(1)+20;g+=`<g class="spow"><rect x="${xa}" y="${y-5}" width="${xb-xa}" height="10" rx="2" fill="var(--sm)" opacity=".28"/><line x1="${xa}" y1="${y-5}" x2="${xb}" y2="${y-5}" stroke="var(--sm)" stroke-width="1.2"/><line x1="${xa}" y1="${y+5}" x2="${xb}" y2="${y+5}" stroke="var(--sm)" stroke-width="1.2"/>
       <text x="${xb+5}" y="${y+4}" ${T} font-size="10" font-weight="600" fill="var(--sm)">${esc(/AHOB|AHOBL|ADOB|AOB|AKI|ABOL/i.test(ow.type||'')?ow.type:ow.type&&ow.type!=='Onbeveiligd'?ow.type:'overweg')}${ow.loc?' · '+esc(String(ow.loc).slice(0,22)):''}</text></g>`}
   // ---- stations ----
@@ -3223,6 +3223,24 @@ async function loadPLS(force){
       (res[st]||={L:false,R:false,M:false})[side]=true}
     if(Object.keys(res).length>=5){for(const k in PLS)delete PLS[k];Object.assign(PLS,res);store.set('tl_pls',JSON.stringify(PLS));store.set('tl_pls_t',String(Date.now()))}
   }catch(e){}}
+/* ---------- extra overwegen uit OpenStreetMap (ProRail mist o.a. Dordrecht–Sliedrecht) ---------- */
+function kmNear(lat,lng){
+  if(TRK.pts){const pr=proj(lat,lng);if(pr&&pr.off<60&&pr.km!=null&&pr.km<=(INF.spTop??99))return pr.km}
+  /* terugval: tussen de twee dichtstbijzijnde stations op de lijn, naar afstand verdeeld */
+  let b=null;for(let i=0;i<LINE.length-1;i++){const[n1,a1,o1]=LINE[i],[n2,a2,o2]=LINE[i+1],d1=hav(a1,o1,lat,lng),d2=hav(a2,o2,lat,lng),L=hav(a1,o1,a2,o2),x=d1+d2-L;
+    if(!b||x<b.x)b={x,k:STKM[n1]+(STKM[n2]-STKM[n1])*Math.max(0,Math.min(1,d1/(d1+d2)))}}
+  return b&&b.x<900?b.k:null}
+async function loadOsmOw(force){
+  let c=null;try{c=JSON.parse(store.get('tl_osmow','null'))}catch(e){}
+  if(!force&&c&&Date.now()-c.t<30*864e5){mergeOw(c.l);return}
+  try{const q=`[out:json][timeout:60];rel["route"="railway"]["name"~"Merwede|Dordrecht.*Geldermalsen|Geldermalsen.*Dordrecht",i];way(r);node(w)["railway"~"^(level_crossing|crossing)$"];out;`;
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+    const l=(j.elements||[]).map(e=>{const t=e.tags||{},bar=t['crossing:barrier']||'',lt=t['crossing:light']==='yes'||t['crossing:bell']==='yes';
+      const type=t.railway==='crossing'?'Overpad':/full/.test(bar)?'AHOB':/half|yes/.test(bar)?'AHOB':lt?'AKI':t['crossing:saltire']==='yes'||t.crossing==='uncontrolled'?'Onbeveiligd':'Overweg';
+      return[e.lat,e.lon,type,t.name||t['crossing:ref']||t.ref||'']});
+    if(l.length){store.set('tl_osmow',JSON.stringify({t:Date.now(),l}));mergeOw(l)}}catch(e){}}
+function mergeOw(l){let add=0;for(const[la,lo,type,nm]of l||[]){const km=kmNear(la,lo);if(km==null)continue;if(INF.ow.some(o=>Math.abs(o.km-km)<0.08))continue;
+  INF.ow.push({km,lat:la,lng:lo,type,kar:'OSM',loc:nm});add++}if(add){INF.ow.sort((a,b)=>a.km-b.km);try{render()}catch(e){}}}
 /* perronkant voor jouw rijrichting: 'links' / 'rechts' / '' (onbekend of aan beide kanten) */
 function perronKant(name,towardGdm){const p=PLS[name];if(!p||p.M||p.L===p.R)return'';   // alleen als er maar aan één kant een perron ligt (zeker weten)
   return(p.L===!!towardGdm)?'links':'rechts'}
@@ -3627,14 +3645,14 @@ function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,1900-(Date.no
 spStep(S.train?'Rit '+S.train+' ophalen…':'Treinen op de lijn ophalen…',25);
 setTimeout(spEnd,4500);
 let n=0;
-const trackP=loadTrack().then(()=>{buildProfiles();render();setTimeout(()=>loadPLS().then(()=>render()),3000)});
+const trackP=loadTrack().then(()=>{buildProfiles();render();setTimeout(()=>loadPLS().then(()=>render()),3000);if(!S.demo)setTimeout(()=>loadOsmOw(),4500)});
 const wxP=loadWx().then(()=>{WX.key='';render()});
 view();
 setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').innerHTML=recogHTML(true)}},4000);
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':S.train?'Rit '+S.train+' geladen':'Treinen geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging ProRail',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,AS,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,AS,loadOsmOw,get INF(){return INF},parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
