@@ -98,37 +98,47 @@ button.card:active,.card[role=button]:active,.repBtn:active{transform:scale(.975
 </head>
 <body>
 <style>
-#splash{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 70% 20%,#3a4148 0,#1c2024 60%,#121518 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s ease,transform .45s ease}
-#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
-#splash .scene{width:min(760px,104vw);margin-left:-2vw;height:auto;overflow:visible}
-#splash .poles{animation:poles .55s linear infinite}
-#splash .near{animation:poles .32s linear infinite}
-#splash .tr{animation:trIn 1.1s cubic-bezier(.15,.85,.25,1) both,bob .5s ease-in-out 1.1s infinite alternate}
-#splash .speed line{animation:sl .5s linear infinite}
-#splash h1{font:700 40px/1 "Barlow Condensed",sans-serif;margin:6px 0 0;letter-spacing:.5px;animation:fu .6s .5s both}
-#splash h1 b{color:#ff2a40}
-#splash .st{font-size:14px;opacity:.75;min-height:20px;animation:fu .6s .7s both}
-#splash .pb{width:min(260px,70vw);height:4px;border-radius:4px;background:#ffffff1f;overflow:hidden;animation:fu .6s .7s both}
-#splash .pb i{display:block;height:100%;width:8%;background:#ff2a40;border-radius:4px;transition:width .4s ease}
-@keyframes poles{to{transform:translateX(-120px)}}
-@keyframes trIn{from{transform:translateX(-120%)}to{transform:translateX(0)}}
-@keyframes bob{to{transform:translateY(-1px)}}
-@keyframes sl{from{transform:translateX(40px);opacity:0}30%{opacity:.6}to{transform:translateX(-120px);opacity:0}}
+#splash{position:fixed;inset:0;z-index:50;color:#fff;overflow:hidden;background:radial-gradient(90% 60% at 50% 38%,#12283d 0,#0a1220 55%,#05080d 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .55s ease .15s}
+#splash::before{content:'';position:absolute;inset:-20%;background:radial-gradient(1.2px 1.2px at 1px 1px,#ffffff14 1px,transparent 1.6px) 0 0/22px 22px;transform:perspective(600px) rotateX(58deg) translateY(18%);transform-origin:50% 100%;mask:linear-gradient(transparent 30%,#000 75%);-webkit-mask:linear-gradient(transparent 30%,#000 75%);animation:spGrid 6s linear infinite}
+@keyframes spGrid{to{background-position:0 22px}}
+#splash::after{content:'';position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,#38d4ff22,transparent 62%);animation:spPulse 3s ease-in-out infinite}
+@keyframes spPulse{50%{transform:scale(1.12);opacity:.6}}
+#splash.out{opacity:0;pointer-events:none}
+#splash.out .spWrap{transform:scale(1.18);filter:blur(6px);opacity:0;transition:all .6s cubic-bezier(.6,0,.4,1)}
+.spWrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%}
+.spLine{width:min(420px,88vw);height:auto;overflow:visible;margin-bottom:26px}
+.spLine .rail{stroke:#ffffff26;stroke-width:3;stroke-linecap:round}
+.spLine .draw{stroke:#38d4ff;stroke-width:3;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;filter:drop-shadow(0 0 6px #38d4ff);animation:spDraw 1.5s cubic-bezier(.5,0,.2,1) .15s forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+.spLine .stn{fill:#0a1220;stroke:#ffffff55;stroke-width:2;animation:spStn .35s ease forwards}
+@keyframes spStn{to{fill:#fff;stroke:#38d4ff;filter:drop-shadow(0 0 5px #38d4ff)}}
+.spLine .lbl{fill:#ffffff99;font:600 11px Barlow,sans-serif;text-anchor:middle;opacity:0;animation:fu .4s ease forwards}
+.spLine .trn{fill:#ff2d45;filter:drop-shadow(0 0 8px #ff2d45) drop-shadow(0 0 16px #ff2d4588);animation:spGlow 1.2s ease-in-out 1.7s infinite}
+@keyframes spRun{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes spGlow{50%{opacity:.55}}
+.spLogo{font:700 clamp(46px,13vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;display:flex;gap:.18em;align-items:baseline}
+.spLogo span{display:inline-block;opacity:0;transform:translateY(14px) scale(.96);animation:spIn .7s cubic-bezier(.2,.9,.2,1) forwards}
+.spLogo b{color:#ff2d45;text-shadow:0 0 24px #ff2d4588}
+@keyframes spIn{to{opacity:1;transform:none}}
+.spSub{margin-top:8px;font:600 11px Barlow,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#38d4ffcc;opacity:0;animation:fu .6s ease 1.05s forwards}
+.spChk{margin-top:30px;min-height:96px;width:min(280px,76vw);font:500 13px Barlow,sans-serif;color:#ffffffa8;display:flex;flex-direction:column;gap:6px}
+.spChk div{display:flex;align-items:center;gap:10px;animation:fu .35s ease both}
+.spChk i{width:16px;height:16px;border-radius:99px;display:grid;place-items:center;flex:none;font-style:normal;font-size:10px}
+.spChk .ok i{background:#2ee6a0;color:#04140c;box-shadow:0 0 10px #2ee6a066}
+.spChk .go i{border:2px solid #38d4ff;border-top-color:transparent;animation:spSpin .8s linear infinite}
+.spChk .go{color:#fff}
+@keyframes spSpin{to{transform:rotate(360deg)}}
+#splash .pb{width:min(280px,76vw);height:3px;border-radius:3px;background:#ffffff14;overflow:hidden;margin-top:12px}
+#splash .pb i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#38d4ff,#ff2d45);border-radius:3px;transition:width .5s ease;box-shadow:0 0 10px #38d4ff}
 @keyframes fu{from{opacity:0;transform:translateY(8px)}}
-@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#splash *,#splash::before,#splash::after{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}}
 </style>
-<div id="splash" aria-live="polite">
-  <svg class="scene" viewBox="84 8 560 124" aria-hidden="true">
-    <g class="poles" opacity=".35"><path d="M-40 10V112M-40 22H30" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M80 10V112M80 22H150" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M200 10V112M200 22H270" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M320 10V112M320 22H390" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M440 10V112M440 22H510" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M560 10V112M560 22H630" stroke="#9aa3ab" stroke-width="3" fill="none"/><path d="M680 10V112M680 22H750" stroke="#9aa3ab" stroke-width="3" fill="none"/></g>
-    <path d="M0 24H740" stroke="#9aa3ab" stroke-opacity=".35" stroke-width="1.5"/>
-    <g class="speed" stroke="#ffffff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><line x1="40" y1="70" x2="90" y2="70"/><line x1="10" y1="90" x2="70" y2="90" style="animation-delay:.2s"/><line x1="60" y1="104" x2="100" y2="104" style="animation-delay:.35s"/></g>
-    <g class="tr"><g transform="translate(96 38)"><g id="trainArt"><clipPath id="tc1"><path d="M180 12H44Q20 13 10 36L6 58Q5 68 15 68H180Z"/></clipPath><g clip-path="url(#tc1)"><rect x="0" y="0" width="190" height="80" fill="#2b3036"/><rect x="0" y="0" width="190" height="27" fill="#d9001b"/><path d="M50 27Q24 28 16 72H-10V0H50Z" fill="#d9001b"/><path d="M81.39999999999999 68L111.39999999999999 30M91.39999999999999 68L121.39999999999999 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="50" y="34" width="15" height="17" rx="3"/><rect x="70" y="34" width="15" height="17" rx="3"/><rect x="90" y="34" width="15" height="17" rx="3"/><rect x="130" y="34" width="15" height="17" rx="3"/><rect x="150" y="34" width="15" height="17" rx="3"/><path d="M48 32H28Q16 34 10 50H48Z"/></g><rect x="115" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><circle cx="11" cy="60" r="2.4" fill="#ff3348"/><clipPath id="tc2"><path d="M186 16Q186 12 190 12H352Q356 12 356 16V68H186Z"/></clipPath><g clip-path="url(#tc2)"><rect x="176" y="0" width="190" height="80" fill="#2b3036"/><rect x="176" y="0" width="190" height="27" fill="#d9001b"/><path d="M257.4 68L287.4 30M267.4 68L297.4 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="196" y="34" width="15" height="17" rx="3"/><rect x="216" y="34" width="15" height="17" rx="3"/><rect x="256" y="34" width="15" height="17" rx="3"/><rect x="276" y="34" width="15" height="17" rx="3"/><rect x="296" y="34" width="15" height="17" rx="3"/><rect x="316" y="34" width="15" height="17" rx="3"/></g><rect x="237" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><clipPath id="tc3"><path d="M362 12H498Q522 13 532 36L536 58Q537 68 527 68H362Z"/></clipPath><g clip-path="url(#tc3)"><rect x="352" y="0" width="190" height="80" fill="#2b3036"/><rect x="352" y="0" width="190" height="27" fill="#d9001b"/><path d="M492 27Q518 28 526 72H552V0H492Z" fill="#d9001b"/><path d="M433.4 68L463.4 30M443.4 68L473.4 30" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/></g><g fill="#0f1418" stroke="#4b5560" stroke-width="1"><rect x="372" y="34" width="15" height="17" rx="3"/><rect x="392" y="34" width="15" height="17" rx="3"/><rect x="432" y="34" width="15" height="17" rx="3"/><rect x="452" y="34" width="15" height="17" rx="3"/><rect x="472" y="34" width="15" height="17" rx="3"/><path d="M494 32H514Q526 34 532 50H494Z"/></g><rect x="413" y="32" width="12" height="34" rx="2" fill="#d9001b" stroke="#a80014"/><circle cx="531" cy="60" r="2.6" fill="#fff8d6"/><circle cx="531" cy="60" r="7" fill="#fff8d6" opacity=".22"/><rect x="180" y="18" width="6" height="48" fill="#1b1f23"/><rect x="356" y="18" width="6" height="48" fill="#1b1f23"/><g fill="#14181c"><rect x="20" y="66" width="38" height="8" rx="3"/><rect x="170" y="66" width="38" height="8" rx="3"/><rect x="346" y="66" width="38" height="8" rx="3"/><rect x="500" y="66" width="38" height="8" rx="3"/></g><path d="M246 12L258 1H290M268 1L276 12" stroke="#1b1f23" stroke-width="2.2" fill="none" stroke-linejoin="round"/></g></g></g>
-    <path d="M0 113H740" stroke="#6b737b" stroke-width="3"/>
-    <g class="near" fill="#4a5259"><rect x="-20" y="116" width="26" height="5" rx="2"/><rect x="20" y="116" width="26" height="5" rx="2"/><rect x="60" y="116" width="26" height="5" rx="2"/><rect x="100" y="116" width="26" height="5" rx="2"/><rect x="140" y="116" width="26" height="5" rx="2"/><rect x="180" y="116" width="26" height="5" rx="2"/><rect x="220" y="116" width="26" height="5" rx="2"/><rect x="260" y="116" width="26" height="5" rx="2"/><rect x="300" y="116" width="26" height="5" rx="2"/><rect x="340" y="116" width="26" height="5" rx="2"/><rect x="380" y="116" width="26" height="5" rx="2"/><rect x="420" y="116" width="26" height="5" rx="2"/><rect x="460" y="116" width="26" height="5" rx="2"/><rect x="500" y="116" width="26" height="5" rx="2"/><rect x="540" y="116" width="26" height="5" rx="2"/><rect x="580" y="116" width="26" height="5" rx="2"/><rect x="620" y="116" width="26" height="5" rx="2"/><rect x="660" y="116" width="26" height="5" rx="2"/></g>
-  </svg>
-  <h1>Trein <b>live</b></h1>
-  <div class="st" id="spSt">Opstarten…</div>
-  <div class="pb"><i id="spBar"></i></div>
+<div id="splash" aria-live="polite"><div class="spWrap">
+  <svg class="spLine" viewBox="0 0 420 64" aria-hidden="true"><line class="rail" x1="10" y1="30" x2="410" y2="30"/><line class="draw" x1="10" y1="30" x2="410" y2="30"/><circle class="stn" cx="10" cy="30" r="6" style="animation-delay:0.15s"/><circle class="stn" cx="45" cy="30" r="4" style="animation-delay:0.36s"/><circle class="stn" cx="100" cy="30" r="4" style="animation-delay:0.60s"/><circle class="stn" cx="150" cy="30" r="4" style="animation-delay:0.80s"/><circle class="stn" cx="225" cy="30" r="6" style="animation-delay:1.06s"/><circle class="stn" cx="300" cy="30" r="6" style="animation-delay:1.31s"/><circle class="stn" cx="355" cy="30" r="4" style="animation-delay:1.48s"/><circle class="stn" cx="410" cy="30" r="6" style="animation-delay:1.65s"/><text class="lbl" x="10" y="56" style="animation-delay:0.30s">Ddr</text><text class="lbl" x="225" y="56" style="animation-delay:1.21s">Gr</text><text class="lbl" x="300" y="56" style="animation-delay:1.46s">Ldm</text><text class="lbl" x="410" y="56" style="animation-delay:1.80s">Gdm</text><circle class="trn" r="6"><animateMotion dur="1.5s" begin="0.15s" fill="freeze" path="M10 30 H410" calcMode="spline" keyTimes="0;1" keySplines=".5 0 .2 1"/></circle></svg>
+  <div class="spLogo"><span style="animation-delay:.55s">Trein</span><span style="animation-delay:.72s"><b>live</b></span></div>
+  <div class="spSub">Merwedelingelijn</div>
+  <div class="spChk" id="spChk"><div class="go"><i></i><span id="spSt">Opstarten…</span></div></div>
+  <div class="pb"><i id="spBar"></i></div></div>
   <div id="spVer" style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:0;right:0;text-align:center;font:600 12px Barlow,sans-serif;opacity:.45;letter-spacing:.5px"></div>
 </div>
 
@@ -920,7 +930,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.13.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -3618,18 +3628,21 @@ $('save').addEventListener('click',()=>{FD.ovt=Math.max(1,Math.min(10,parseInt($
 new IntersectionObserver(es=>{for(const e of es)$('mini').classList.toggle('on',!e.isIntersecting&&!$('live').hidden)},{threshold:0}).observe($('heroBox'));
 // ---- laadscherm ----
 const SP={t0:Date.now(),done:false};
-const spStep=(t,p)=>{if(SP.done)return;$('spSt').textContent=t;$('spBar').style.width=p+'%'};
-function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,1900-(Date.now()-SP.t0));
-  setTimeout(()=>{$('spBar').style.width='100%';$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),500);try{obStart()}catch(e){}},w)}
-spStep('Rit '+S.train+' ophalen…',25);
+const spStep=(t,p)=>{if(SP.done)return;const box=$('spChk'),cur=box.querySelector('.go');
+  if(cur){cur.className='ok';cur.querySelector('i').textContent='✓';const sp=cur.querySelector('span');if(sp){sp.removeAttribute('id');sp.textContent=sp.textContent.replace(/…$/,'').replace(/ ophalen$/,' opgehaald').replace(/ klaarzetten$/,' klaar')}}
+  const d=document.createElement('div');d.className='go';d.innerHTML='<i></i><span id="spSt"></span>';d.querySelector('span').textContent=t;box.append(d);while(box.children.length>4)box.firstElementChild.remove();$('spBar').style.width=p+'%'};
+function spEnd(){if(SP.done)return;SP.done=true;const w=Math.max(0,2300-(Date.now()-SP.t0));
+  setTimeout(()=>{$('spBar').style.width='100%';const g=$('spChk').querySelector('.go');if(g){g.className='ok';g.querySelector('i').textContent='✓'}
+    setTimeout(()=>{document.documentElement.classList.add('boot');$('splash').classList.add('out');setTimeout(()=>{$('splash').remove();setTimeout(()=>document.documentElement.classList.remove('boot'),1400)},700);try{obStart()}catch(e){}},350)},w)}
+spStep(S.train?'Rit '+S.train+' ophalen…':'Treinen op de lijn ophalen…',25);
 setTimeout(spEnd,4500);
 let n=0;
 const trackP=loadTrack().then(()=>{buildProfiles();render();setTimeout(()=>loadPLS().then(()=>render()),3000)});
 const wxP=loadWx().then(()=>{WX.key='';render()});
 view();
 setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').innerHTML=recogHTML(true)}},4000);
-const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
-Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
+const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':S.train?'Rit '+S.train+' geladen':'Treinen geladen',55));
+Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging ProRail',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
 if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,AS,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
@@ -3849,6 +3862,18 @@ html.home .top::after{background:linear-gradient(90deg,transparent,#38d4ff,trans
 .brk i{width:8px;height:8px;border-radius:99px;background:#ffd84d;box-shadow:0 0 10px #ffd84d;animation:brP 1.4s ease-in-out infinite}@keyframes brP{50%{opacity:.35}}
 .ti.tisvg{padding:0;display:grid;place-items:center;overflow:hidden}.ti.tisvg svg{width:30px;height:30px}
 @media (prefers-reduced-motion:reduce){.brsv *{animation:none!important}}
+</style>
+<style>
+html.boot .top{animation:bootTop .8s cubic-bezier(.2,.9,.2,1) both}
+html.boot .top .hero,html.boot .top .hh,html.boot .hstrip{animation:bootUp .7s cubic-bezier(.2,.9,.2,1) .12s both}
+html.boot #live>*{animation:bootUp .6s cubic-bezier(.2,.9,.2,1) both}
+html.boot #live>*:nth-child(2){animation-delay:.18s}html.boot #live>*:nth-child(3){animation-delay:.26s}html.boot #live>*:nth-child(4){animation-delay:.34s}html.boot #live>*:nth-child(n+5){animation-delay:.42s}
+html.boot .tabbar{animation:bootBar .7s cubic-bezier(.2,.9,.2,1) .3s both}
+html.boot .ht{animation:bootUp .5s ease .5s both}
+@keyframes bootTop{from{transform:translateY(-30px);opacity:0}}
+@keyframes bootUp{from{transform:translateY(22px);opacity:0}}
+@keyframes bootBar{from{transform:translateY(120%) translateZ(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){html.boot *{animation:none!important}}
 </style>
 </body>
 </html>
