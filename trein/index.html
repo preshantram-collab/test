@@ -919,7 +919,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.11.1',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.11.2',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -2929,6 +2929,13 @@ function render(){
   const now=Date.now(),st=S.stops,sim=!G.on&&S.demo?simFix(now):null;let x=status(now);
   const g=G.on?gpsEst(now,G.fix,G.v??0):sim?gpsEst(now,sim.fix,sim.v):null;
   track(now,g);
+  /* GPS gaat voor de NS-tijden: */
+  const gOk=g&&(g.trk||g.x<200)&&(G.on||sim);
+  // 1) aangekomen op het eindpunt (stil binnen 150 m): meteen 'aangekomen', ook als NS nog 'rijdt' zegt → keren en finish
+  if(gOk&&x&&g.atStn&&g.stn===st.length-1&&x.k!=='wait'){const e=st.at(-1);if(!EV.arr[e.name])EV.arr[e.name]=now;x={k:'end',i:st.length-1,to:now,from:EV.arr[e.name],lab:'Aangekomen',tgt:e,pos:st.length-1}}
+  // 2) NS denkt dat je verder bent dan je echt bent (bv. 's nachts zonder actuele tijden): blijf bij het station dat nog moet komen
+  else if(gOk&&x&&!g.atStn&&(x.k==='ride'||x.k==='end'||x.k==='dwell')&&g.i<(x.k==='dwell'?x.i+1:x.i)&&!(x.k==='dwell'&&g.i===x.i&&g.r<150)){const n=st[g.i];
+    x={k:'ride',i:g.i,to:Math.max(g.eta,now+5000),from:EV.dep[st[g.i-1]?.name]??now,lab:'Volgend station · aankomst over',tgt:n,pos:g.i-1+g.f}}
   if(x&&g?.atStn&&st[g.stn].pd!=null&&x.k!=='wait'){const s=st[g.stn];x={k:'dwell',i:g.stn,to:s.ad??s.pd,from:EV.arr[s.name]??s.aa??now,lab:'Op station · vertrek over',tgt:s,pos:g.stn}}
   if(g&&x&&x.k==='ride'&&g.i===x.i&&!g.atStn){x.to=g.eta;x.pos=g.i-1+g.f}
   // GPS: je rijdt weg van het station (> 60 m, > 7 km/u) → meteen het volgende station, niet wachten op de NS-tijd
@@ -3575,7 +3582,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':'Rit '+S.train+' geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging geladen',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,AS,parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
