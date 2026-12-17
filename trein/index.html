@@ -169,15 +169,20 @@ button.card:active,.card[role=button]:active,.repBtn:active{transform:scale(.975
  <path d="M-26 -174 Q-24 -190 0 -191 Q24 -190 26 -174Z" fill="#1b1e23"/><ellipse cx="0" cy="-182" rx="7" ry="4.5" fill="url(#tgLamp)" class="hl"/>
  <path d="M-94 -8 L-96 -136 Q-95 -164 -74 -172 Q-60 -176 -40 -176 L40 -176 Q60 -176 74 -172 Q95 -164 96 -136 L94 -8Z" fill="url(#tgRed)"/>
  <path d="M-60 -170 Q-20 -176 30 -172 Q-10 -150 -70 -120 Q-74 -150 -60 -170Z" fill="#ffffff14"/>
+ <linearGradient id="tgGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5059"/><stop offset="1" stop-color="#2b2f35"/></linearGradient>
+ <path d="M-95.5 -118 Q-88 -80 -64 -62 Q-52 -52 -52 -30 L-50 -8 L-94 -8 L-95.5 -60Z" fill="url(#tgGr)"/>
+ <path d="M95.5 -118 Q88 -80 64 -62 Q52 -52 52 -30 L50 -8 L94 -8 L95.5 -60Z" fill="url(#tgGr)"/>
+ <path d="M-95.5 -118 Q-88 -80 -64 -62 Q-52 -52 -52 -30" fill="none" stroke="#ffffff22" stroke-width="1.2"/><path d="M95.5 -118 Q88 -80 64 -62 Q52 -52 52 -30" fill="none" stroke="#ffffff22" stroke-width="1.2"/>
+ 
  <path d="M-67 -163 L67 -163 Q76 -163 75 -154 L70 -90 Q69 -82 61 -82 L-61 -82 Q-69 -82 -70 -90 L-75 -154 Q-76 -163 -67 -163Z" fill="url(#tgWin)" stroke="#20252b" stroke-width="3"/>
  <path d="M-62 -100 Q-10 -112 64 -104 L62 -88 L-62 -88Z" fill="#ffffff10"/>
  <rect x="-46" y="-159" width="92" height="15" rx="1.5" fill="#050705"/>
  <text x="0" y="-147.6" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="11" fill="#b9e24c" letter-spacing="1.1" style="filter:drop-shadow(0 0 2px #b9e24c)">GORINCHEM</text>
  <path d="M-44 -86 L-14 -128" stroke="#15191e" stroke-width="2.8" stroke-linecap="round"/><path d="M-44 -86 L-50 -84" stroke="#15191e" stroke-width="3" stroke-linecap="round"/>
  <rect x="-15" y="-76" width="30" height="13" rx="1.5" fill="none" stroke="#b81c24" stroke-width="1.4"/>
- <path d="M-90 -50 Q-90 -58 -82 -58 L-48 -58 Q-40 -58 -41 -50 L-42 -38 Q-43 -32 -50 -32 L-82 -32 Q-89 -32 -89 -40Z" fill="#191c21"/>
- <path d="M90 -50 Q90 -58 82 -58 L48 -58 Q40 -58 41 -50 L42 -38 Q43 -32 50 -32 L82 -32 Q89 -32 89 -40Z" fill="#191c21"/>
- <circle class="hl" cx="-58" cy="-45" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="-78" cy="-45" r="5"/><circle class="hl" cx="58" cy="-45" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="78" cy="-45" r="5"/>
+ <path d="M-92 -52 Q-92 -60 -84 -60 L-56 -60 Q-48 -60 -49 -52 L-50 -40 Q-51 -34 -58 -34 L-84 -34 Q-91 -34 -91 -42Z" fill="#15181c"/>
+ <path d="M92 -52 Q92 -60 84 -60 L56 -60 Q48 -60 49 -52 L50 -40 Q51 -34 58 -34 L84 -34 Q91 -34 91 -42Z" fill="#15181c"/>
+ <circle class="hl" cx="-62" cy="-47" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="-80" cy="-47" r="5"/><circle class="hl" cx="62" cy="-47" r="7.5" fill="url(#tgLamp)"/><circle class="hl2" cx="80" cy="-47" r="5"/>
  <path d="M-95 -8 L95 -8 L93 24 L-93 24Z" fill="url(#tgSk)"/>
  <g fill="#121418"><rect x="-90" y="-4" width="34" height="24" rx="3"/><rect x="56" y="-4" width="34" height="24" rx="3"/></g>
  <path d="M-86 2 H-60 M-86 7 H-60 M-86 12 H-60 M-86 17 H-60 M60 2 H86 M60 7 H86 M60 12 H86 M60 17 H86" stroke="#2f343b" stroke-width="1.5"/>
@@ -981,7 +986,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.4',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
