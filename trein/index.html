@@ -986,7 +986,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.5',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.14.6',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1043,9 +1043,10 @@ async function journey0(nr){
   return st.map(s=>({...s,pa:sh(s.pa),aa:s.pa==null?null:sh(s.pa),pd:sh(s.pd),ad:s.pd==null?null:sh(s.pd),shifted:true}));
 }
 /* stellen tellen: elk trainPart (met eigen stelnummer) is één stel. numberOfParts telt bij een GTW de bakken, niet de stellen */
-function stockOf(k){if(!k)return null;const parts=(k.trainParts||[]).filter(p=>p&&(p.stockIdentifier||p.image)),ids=[...new Set(parts.map(p=>p.stockIdentifier).filter(Boolean))],type=k.trainType||'',
-    bak=+(/(\d)\/\d/.exec(type)?.[1]||0);let n=ids.length||parts.length;
-  if(!n&&k.numberOfParts)n=bak>1?Math.max(1,Math.round(k.numberOfParts/bak)):k.numberOfParts;if(!n)return null;
+function stockOf(k){if(!k)return null;const parts=(k.trainParts||[]).filter(Boolean),type=k.trainType||'',
+    ids=parts.map(p=>String(p.stockIdentifier??'')).filter(v=>v&&v!=='0'),bak=+(/(\d)\/\d/.exec(type)?.[1]||0);
+  /* elk trainPart is één stel (ook als NS geen stelnummer meegeeft, dan staat er '0'); numberOfParts telt bij GTW soms bakken */
+  let n=parts.length;if(!n&&k.numberOfParts)n=bak>1?Math.max(1,Math.round(k.numberOfParts/bak)):k.numberOfParts;if(!n)return null;
   return{n,type,seats:k.numberOfSeats||0,ids,bakken:k.numberOfParts||0}}
 /* eigen icoon van een treinstel (2-delig motorrijtuig), n stuks achter elkaar */
 function stelIcon(n,h=18){n=Math.max(1,Math.min(4,n|0));const w=64,g=3,W=n*w+(n-1)*g;let u='';
