@@ -177,6 +177,7 @@ function histSave($t, $h) { jsave(histFile($t), $h);
 function histTrains($ALL, $cx, $now) {
   $h = histLoad($now);
   foreach ($ALL as $nr => $st) {
+    $d0 = $st[0]['ad'] ?? $st[0]['pd']; if (!$d0 || $d0 > $now) continue;   // alleen ritten die echt vertrokken zijn
     $t = $h['trains'][$nr] ?? ['from' => $st[0]['name'], 'to' => end($st)['name'], 'dep' => $st[0]['pd'], 'max' => 0, 'maxAt' => '', 'maxT' => 0, 'end' => null];
     foreach ($st as $q) {
       foreach ([['aa', 'pa'], ['ad', 'pd']] as [$a, $p]) if ($q[$a] !== null && $q[$p] !== null && $q[$a] <= $now + 60) {
