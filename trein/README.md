@@ -4,7 +4,7 @@
 
 **Live ritinformatie voor de machinist op de Merwedelingelijn (Dordrecht – Geldermalsen)**
 
-![versie](https://img.shields.io/badge/versie-3.14.11-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
+![versie](https://img.shields.io/badge/versie-3.15.0-d9001b) ![platform](https://img.shields.io/badge/iPhone%20%C2%B7%20Android-PWA-2b3036) ![data](https://img.shields.io/badge/data-NS%20API%20%C2%B7%20ProRail-2f6fd6)
 
 **[▶ Open de app](https://preshantram-collab.github.io/test/trein/)**
 
@@ -68,6 +68,9 @@ De serverversie (met `api.php` en installatie-uitleg in `LEESMIJ.md`) is een apa
 Wijkt de km af van de hectometerborden? Tik in **Live** op het vakje **Positie km** en vul het getal van het bord in. Doe dit op een paar plekken verspreid over de lijn; de app rekent ertussen. Vul `0` in om alle correcties te wissen.
 
 ## Versies
+
+### v3.15.0 — 19 december 2026
+- **Dienstkaartje gecontroleerd met NS**: na het importeren en bij het openen op je dienstdag worden tijden, van/naar en sporen van elke rit vergeleken met NS en verbeterd (fotofouten zoals 14:58 i.p.v. 14:56, Ddr5 i.p.v. Ddr15, Gdm i.p.v. Gr, rare codes als 72). Melding met wat er is aangepast; per rit te zien onder *Verbeterd met NS*
 
 ### v3.14.11 — 17 december 2026
 - Te laat weer vanaf 3 minuten

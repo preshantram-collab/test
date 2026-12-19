@@ -920,7 +920,7 @@ main.vin>.card:nth-of-type(4),main.vin>*>.card:nth-of-type(4){animation-delay:.1
 </div>
 
 <script>
-const APP_VER='3.14.11',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
+const APP_VER='3.15.0',APP_DATE='2026-12-11';   // versie: ook in sw.js en README.md bijwerken
 {
 const BASE='https://gateway.apiportal.ns.nl/reisinformatie-api/api';
 const $=id=>document.getElementById(id);
@@ -1447,6 +1447,23 @@ const SAMPLE_DN={id:'Voorbeeld',date:'2026-12-10',plaats:'Dordrecht',start:'17:3
 let DN=(()=>{try{return JSON.parse(store.get('tl_dienst','null'))}catch(e){return null}})();
 /* openbare versie: geen voorbeelddienst */
 if(0)try{const a=JSON.parse(store.get('tl_dnarch','{}'));if(!Object.keys(a).length){const s=SAMPLE_DN;a[s.date+'|'+s.id]={id:s.id,date:s.date,start:s.start,end:s.end,items:s.items};store.set('tl_dnarch',JSON.stringify(a))}}catch(e){}
+/* ---------- dienstkaartje controleren met NS: tijden, van/naar en sporen van elke rit (OCR maakt fouten) ---------- */
+let N2C_=null;const N2Cf=()=>N2C_||(N2C_=Object.fromEntries(Object.entries(STC).map(([k,v])=>[v,STCODES[k]||k[0].toUpperCase()+k.slice(1)]).reverse()));
+async function dnNsCheck(force){
+  if(!DN||DN.sample||S.demo)return;if(DN.date!==todayStr())return;if(!force&&DN.ver===DN.date+'|'+(DN.items||[]).length)return;
+  let fix=0,ok=0;const fx=[];
+  for(const it of DN.items||[]){if(it.type!=='rit'||!/^\d{4,6}$/.test(String(it.nr||'')))continue;
+    let st=null;try{st=await journey(String(it.nr))}catch(e){continue}
+    if(!st?.length)continue;const a=st[0],b=st.at(-1);if(a.cancelled&&b.cancelled)continue;ok++;
+    const N2C=N2Cf(),from=(N2C[a.name]||a.name)+(a.ptrack||a.track||''),to=(N2C[b.name]||b.name)+(b.ptrack||b.track||''),dep=hm(a.pd),arr=hm(b.pa);
+    const z=v=>String(v||'').replace(/^0/,''),ch=[];if(z(it.dep)!==z(dep)){ch.push(`vertrek ${it.dep||'?'} → ${dep}`);it.dep=dep}if(z(it.arr)!==z(arr)){ch.push(`aankomst ${it.arr||'?'} → ${arr}`);it.arr=arr}
+    if(stCode(it.from).n!==a.name||stCode(it.from).sp!==(a.ptrack||a.track||'')){ch.push(`van ${it.from||'?'} → ${from}`);it.from=from}
+    if(stCode(it.to).n!==b.name||(b.ptrack||b.track)&&stCode(it.to).sp!==(b.ptrack||b.track)){ch.push(`naar ${it.to||'?'} → ${to}`);it.to=to}
+    if(it.code&&!/^(RS|R|TC|OV|OA|IC|SPR|ST)\w*$/i.test(it.code)){ch.push(`code ${it.code} weg`);delete it.code}
+    if(ch.length){fix++;it.nsfix=ch.join(' · ');fx.push(it.nr+': '+ch.join(', '))}}
+  if(!ok)return;DN.ver=DN.date+'|'+(DN.items||[]).length;store.set('tl_dienst',JSON.stringify(DN));
+  if(fix){DN_HTML='';try{renderDienst()}catch(e){}toast('Dienstkaartje gecontroleerd met NS',`${fix} rit${fix>1?'ten':''} verbeterd: ${fx.slice(0,3).join(' · ')}${fx.length>3?' …':''}`)}}
+setTimeout(()=>dnNsCheck(),7000);
 const saveDN=()=>{store.set('tl_dienst',JSON.stringify(DN));archiveDN();if(typeof syncDienst==='function'){syncDienst();syncTemplates()}};
 const tMin=t=>{const m=/(\d{1,2})[:.](\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 function dnItems(){
@@ -1619,6 +1636,7 @@ function openDnItem(idx){const ds=dnState(Date.now()),i=(ds?.it||[]).find(x=>x.i
   h+=row('Tijd',`<span class="num">${hm(i.s)} – ${hm(i.e)}</span> · ${dur>=60?Math.floor(dur/60)+' u '+(dur%60)+' min':dur+' min'}`);
   if(i.from||i.to)h+=row(i.type==='rit'?'Route':'Van → naar',`${esc(f.n)}${f.sp?` <span class="bd">sp ${esc(f.sp)}</span>`:''} → ${esc(t.n)}${t.sp?` <span class="bd">sp ${esc(t.sp)}</span>`:''}`);
   if(extra.length)h+=row('Opmerking',extra.map(esc).join('<br>'));
+  if(it.nsfix)h+=row('Verbeterd met NS',esc(it.nsfix));
   if(i.code&&DCODE[i.code])h+=row('Code '+esc(i.code),esc(DCODE[i.code]));
   if(i.type==='rit'&&i.from&&i.to){const L=segGet(f.n,t.n);if(L)h+=row('Geleerde rijtijd',`±${mmss(L.m*1000)} (alleen eerste baanvak)`)}
   if(i.type==='rit')h+=`<div style="display:flex;gap:8px"><button class="obBtn" id="diTrain" style="margin:4px 0 0;flex:1">Rit bekijken</button><button class="obBtn" id="diFollow" style="margin:4px 0 0;flex:1;background:var(--bg);color:var(--ink);box-shadow:none">Deze rit volgen</button></div>`;
@@ -1759,7 +1777,7 @@ $('dnEditBody').addEventListener('click',e=>{
   if(e.target.id==='dnParse'){const d=parseDienst($('dnPasteText').value);if(d.items.length){DN={...DN,...d,date:d.date||DN?.date||todayStr()};openDnEdit()}else $('dnPasteText').placeholder='Niets herkend…';return}
   const del=e.target.closest('[data-del]');if(del){DN=readDnEdit();DN.items.splice(+del.dataset.del,1);openDnEdit()}});
 $('dnAdd').addEventListener('click',()=>{DN=readDnEdit();DN.items.push({type:'rit',dep:''});openDnEdit();const b=$('dnEditBody');b.scrollTop=b.scrollHeight});
-$('dnSave').addEventListener('click',()=>{DN=readDnEdit();saveDN();DN_HTML='';$('dnSheet').classList.remove('on');renderDienst()});
+$('dnSave').addEventListener('click',()=>{DN=readDnEdit();delete DN.ver;saveDN();DN_HTML='';$('dnSheet').classList.remove('on');renderDienst();setTimeout(()=>dnNsCheck(true),300)});
 $('dnClose').addEventListener('click',()=>$('dnSheet').classList.remove('on'));
 
 // ---- verstoringsdetectie: collega die ongewoon lang stilstaat ----
@@ -3652,7 +3670,7 @@ setTimeout(()=>{try{syncTemplates()}catch(e){}if(!S.demo){$('dnRecogLive').inner
 const refreshP=refresh(true).then(()=>spStep(S.demo?'Voorbeelddata klaarzetten…':S.train?'Rit '+S.train+' geladen':'Treinen geladen',55));
 Promise.allSettled([refreshP,trackP.then(()=>spStep('Spoorligging ProRail',75)),wxP.then(()=>spStep('Weer langs de lijn',90))]).then(spEnd);
 if(S.auto&&!S.demo)setTimeout(()=>{if(!G.on)gpsToggle()},500);
-if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,delayDiag,dbToday,AS,loadOsmOw,get INF(){return INF},parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
+if(/[?&]test\b/.test(location.search))window.__T={S,LN,LINE,dnNsCheck,get DN(){return DN},JC,delayDiag,dbToday,AS,loadOsmOw,get INF(){return INF},parseDienst,stCode,SEG,get G(){return G},segGet,segFrac,rkSnap,openDisr,canCross,demoTrack,RK,get TRK(){return TRK},loadLine,loadCross,openTrain,sporenplan,lnEvents,checkAnom,AN,cxSync,get DN(){return DN},dnState,G,dnPrep,parseDienst,INF,kmOf,LINE,renderLine,LE,lnEv,renderTick,AS};   // alleen voor de simulatietest
 const tick=setInterval(()=>{if(n%30===13)loadFeeders().catch(()=>{});if(n%60===11)applyTheme();if(n%30===7&&!S.demo){$('dnRecogLive').innerHTML=recogHTML(true);recogNotify()}if(n%15===3){(Date.now()-LN.t>55000?loadLine():Promise.resolve()).then(()=>checkAnom(Date.now())).catch(()=>{})}if(n%20===5)gpsGuard();dnLive(Date.now());if(!$('dienst').hidden)renderDienst();if(SV.tr?.j&&Date.now()-SV.tr.t>30000){SV.tr.t=Date.now();const nr=SV.tr.nr;(S.demo?Promise.resolve():journey(nr).then(j=>{if(SV.tr?.nr===nr)SV.tr.j=j})).catch(()=>{}).then(renderStation)}
   else if(SV.name&&!SV.tr&&Date.now()-SV.t>30000&&SV.tab!=='wx'){SV.t=Date.now();loadStation()}if(n%60===30)loadWx().then(()=>{WX.key=''});if(!$('live').hidden)render();else if(!$('stats').hidden){if(n%10===0)renderStats()}
   else if(!$('lijn').hidden){if(n%2===0)renderLine();if(Date.now()-LN.t>30000)loadLine().then(renderLine)}n++;if(n%2===0)lnEvents(Date.now());if(!S.demo&&n%30===0)refresh(n%60===0);
