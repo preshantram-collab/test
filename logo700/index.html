@@ -2,6 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8">
 <title>LOGO 700 vliegsim</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>if(window.caches)caches.keys().then(async k=>{const o=k.filter(x=>x.startsWith('logo700-'));if(!o.length)return;await Promise.all(o.map(x=>caches.delete(x)));try{for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope.endsWith(location.pathname.replace(/[^/]*$/,'')))await r.unregister()}catch(e){}location.replace('./?nieuw='+Date.now())}).catch(()=>{})</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LOGO 700"><meta name="theme-color" content="#10144a">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icoon180.png"><link rel="icon" href="icoon192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700;800&display=swap">
@@ -61,7 +62,7 @@ h1{margin:0;font-weight:800;font-size:clamp(42px,9cqw,76px);line-height:.95;text
  <div id="crash" hidden><h2></h2><p></p><button>Opnieuw</button></div>
 </div>
 <div id="menu"><div>
- <h1>LOGO 700</h1><p id="uitleg">Vliegen met je eigen heli. Het model laden…</p>
+ <h1>LOGO 700 <small style="font-size:14px;font-weight:500;letter-spacing:0">versie 01-01 15:02</small></h1><p id="uitleg">Vliegen met je eigen heli. Het model laden…</p>
  <div class="rij" id="rt"></div><div class="rij" id="rn"></div>
  <div id="opt"><label>Sticks <select id="oS"><option value="2">Mode 2 (gas links)</option><option value="1">Mode 1 (gas rechts)</option><option value="3">Mode 3</option><option value="4">Mode 4</option></select></label><label>Licht <select id="oL"><option value="dag">Middag</option><option value="avond">Avondzon</option></select></label><label>Wind <input type="range" id="oW" min="0" max="9" step="1" value="2"><output id="oWt">2 m/s</output></label><label>Toeren <select id="oT"><option>1700</option><option selected>1900</option><option>2100</option></select></label><label>Omgedraaid <select id="oO"><option value="c">Pitch</option><option value="p">Nick</option><option value="cp">Pitch en nick</option><option value="">Niets</option></select></label><label id="lS">3D-stijl <select id="oD"><option value="soepel">Soepel</option><option value="normaal">Normaal</option><option value="hard">Hard</option></select></label><label id="lP">Gas in 3D <select id="oP"><option value="blijft">Blijft staan</option><option value="veert">Veert terug</option></select></label><label id="lZ" hidden>Zender <select id="oG"><option value="aetr">AETR</option><option value="pad">Gamepad</option></select></label></div>
  <button id="go" disabled>Laden…</button>
