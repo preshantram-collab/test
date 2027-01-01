@@ -194,9 +194,10 @@ document.addEventListener('touchmove',e=>{if(!pauze)e.preventDefault()},{passive
 const toets={};addEventListener('keydown',e=>{if(pauze)return;toets[e.code]=1;if(e.code==='KeyR')klaarzetO();if(e.code==='KeyC')wissel();if(e.code==='KeyM')$('mot').click();if(e.code==='Escape')menu(true);if(/Arrow|Space/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>{toets[e.code]=0});
 const MD={1:{sl:['y','p'],sr:['r','c']},2:{sl:['y','c'],sr:['r','p']},3:{sl:['r','p'],sr:['y','c']},4:{sl:['r','c'],sr:['y','p']}},NM={y:'draaien',p:'nick',r:'rol',c:'gas'};
 const label=()=>{for(const k in Ss){const m=MD[ST.stick][k];$(k).querySelector('em').textContent=m[1]==='c'?'Gas en draaien'.replace('draaien',NM[m[0]]):'Nick en '+NM[m[0]]}};
+const isZ=x=>x&&x.connected&&x.axes.length>=4&&(x.mapping==='standard'||/frsky|opentx|edgetx|ethos|radiomaster|jumper|spektrum|futaba|jeti|vbar|taranis|horus|tandem|twin|1209|0483/i.test(x.id));   // joysticks voor vliegtuigsims tellen niet mee
 const kz={p:0,r:0,y:0,c:0};function invoer(dt){const s=h.st,m=MD[ST.stick];for(const k in Ss){s[m[k][0]]=Ss[k].x;s[m[k][1]]=Ss[k].y}
  const a=(n,p,q)=>{const d=(toets[p]?1:0)-(toets[q]?1:0);kz[n]=n==='c'&&h.mode===2&&ST.gas3!=='veert'?clamp(kz[n]+d*dt*1.6,-1,1):kz[n]+clamp(d-kz[n],-dt*5,dt*5);if(kz[n])s[n]=clamp(s[n]+kz[n],-1,1)};a('p','ArrowUp','ArrowDown');a('r','ArrowRight','ArrowLeft');a('y','KeyD','KeyA');a('c','KeyW','KeyS');
- try{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(x=>x&&x.connected&&x.axes.length>=4);if(g){const q=g.axes;if(ST.zend==='aetr'){s.r=q[0];s.p=q[1];s.c=q[2];s.y=q[3]}else{s.y=q[0];s.c=-q[1];s.r=q[2];s.p=-q[3]}hud.classList.add('pad')}}catch(e){}
+ try{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(isZ);if(g){const q=g.axes;if(g.mapping!=='standard'&&ST.zend==='aetr'){s.r=q[0];s.p=q[1];s.c=q[2];s.y=q[3]}else{s.y=q[0];s.c=-q[1];s.r=q[2];s.p=-q[3]}hud.classList.add('pad')}}catch(e){}
  h.rescue=redt||!!toets.Space}
 let redt=false;{const b=$('red'),a=x=>e=>{e.preventDefault();e.stopPropagation();redt=x;b.classList.toggle('aan',x)};b.addEventListener('pointerdown',a(true));for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,a(false))}
 $('mot').onclick=()=>{h.motor=!h.motor;mot()};
@@ -204,7 +205,7 @@ const wissel=()=>{camM=(camM+1)%3;cam.up.set(0,1,0);cs=null};$('bC').onclick=wis
 // ---------- menu
 const keus=(el,L_,k)=>{el.innerHTML=L_.map(([v,a,b])=>`<button data-v="${v}" aria-pressed="${String(ST[k])===String(v)}"><b>${a}</b><small>${b}</small></button>`).join('');for(const b of el.children)b.onclick=()=>{ST[k]=k==='niv'?+b.dataset.v:b.dataset.v;bewaar();keus(el,L_,k);toon3()}};const toon3=()=>{$('lS').hidden=$('lP').hidden=+ST.niv!==2};
 keus($('rt'),Object.entries(OEF).map(([k,a])=>[k,...a]),'oef');keus($('rn'),NIV.map((a,i)=>[i,...a]),'niv');
-const sel=(i,k,f)=>{const e=$(i);e.value=ST[k];e.onchange=()=>{ST[k]=e.value;bewaar();f&&f()}};sel('oS','stick',label);sel('oL','licht',()=>licht(ST.licht));sel('oT','toer');sel('oG','zend');sel('oD','stijl');sel('oP','gas3');toon3();addEventListener('gamepadconnected',()=>{$('lZ').hidden=false});{const e=$('oW');e.value=ST.wind;const f=()=>{ST.wind=+e.value;$('oWt').textContent=e.value+' m/s';bewaar()};e.oninput=f;f()}
+const sel=(i,k,f)=>{const e=$(i);e.value=ST[k];e.onchange=()=>{ST[k]=e.value;bewaar();f&&f()}};sel('oS','stick',label);sel('oL','licht',()=>licht(ST.licht));sel('oT','toer');sel('oG','zend');sel('oD','stijl');sel('oP','gas3');toon3();addEventListener('gamepadconnected',e=>{if(isZ(e.gamepad))$('lZ').hidden=false});{const e=$('oW');e.value=ST.wind;const f=()=>{ST.wind=+e.value;$('oWt').textContent=e.value+' m/s';bewaar()};e.oninput=f;f()}
 function menu(o){pauze=o;$('menu').hidden=!o;hud.hidden=o;if(o)cs=null;maat()}
 // volledig scherm: echt waar het kan, anders het beeld zelf dwars over het hele scherm
 const isVol=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);let volAan=false;
