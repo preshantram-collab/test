@@ -3,7 +3,7 @@ const {Heli,P,rot,CFG}=window.PHYS,$=i=>document.getElementById(i),clamp=(x,a,b)
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},rr=(a,b)=>a+(b-a)*rnd();
 // ---------- opslag
-const ST={oef:'vrij',niv:0,stick:'2',licht:'dag',wind:2,toer:'1900',zend:'aetr',stijl:'normaal',gas3:'blijft',best:{}};
+const ST={oef:'vrij',niv:0,stick:'2',licht:'dag',wind:2,toer:'1900',zend:'aetr',stijl:'normaal',gas3:'blijft',om:'c',best:{}};
 try{Object.assign(ST,JSON.parse(localStorage.getItem('logo700sim')||'{}'))}catch(e){}
 const bewaar=()=>{try{localStorage.setItem('logo700sim',JSON.stringify(ST))}catch(e){}};
 // ---------- renderer
@@ -171,7 +171,7 @@ function taakStart(){tk={t:0,f:0,n:0,s:0,loopt:false};ring.visible=false;for(con
 const klaarT=(a,b)=>{const c=$('crash');c.hidden=false;c.className='goed';c.children[0].textContent=a;c.children[1].textContent=b;tk.af=true;toon(660,.25);setTimeout(()=>toon(880,.5),140)};
 function taakCrash(){setTimeout(()=>{if(!klapt)return;const c=$('crash');c.hidden=false;c.className='';c.children[0].textContent='Crash';c.children[1].textContent=klapt.why[0].toUpperCase()+klapt.why.slice(1)+'.'},1300)}
 function taakStap(dt){if(!tk||tk.af||klapt)return;const p=V(...h.p),vl=!h.grounded&&h.p[1]>.35;if(vl)tk.loopt=true;if(tk.loopt)tk.t+=dt;
- if(ST.oef=='vrij'){if(!tk.loopt&&h.mode==0)taak('Geef gas om op te stijgen',ST.stick%2==0?'Linker stick omhoog':'Rechter stick omhoog');else if(!tk.loopt)taak('Geef pitch om op te stijgen',h.mode==2&&ST.gas3!=='veert'?'In 3D blijft de gasstick staan waar je hem loslaat':'');else taak();return}
+ if(ST.oef=='vrij'){if(!tk.loopt&&h.mode==0)taak('Geef gas om op te stijgen',(ST.stick%2==0?'Linker stick ':'Rechter stick ')+(ST.om.includes('c')?'omlaag':'omhoog'));else if(!tk.loopt)taak('Geef pitch om op te stijgen',h.mode==2&&ST.gas3!=='veert'?'In 3D blijft de gasstick staan waar je hem loslaat':'');else taak();return}
  if(ST.oef=='hover'){const q=HV[tk.f],yw=Math.atan2(h.R[2],h.R[8]),dy=Math.abs(Math.atan2(Math.sin(yw-q[1]),Math.cos(yw-q[1])));ring.rotation.y=q[1];const d=Math.hypot(p.x-ring.position.x,p.z-ring.position.z),ok=d<1.25&&Math.abs(p.y-2)<.75&&dy<.6;ring.userData.m.color.set(ok?0x6dff6a:0xf6e11f);if(ok){tk.s+=dt}else tk.s=Math.max(0,tk.s-dt*.5);
   taak(q[0],ok?'Houd vast':dy>=.6&&d<1.6?'Draai de neus naar de pijl':'Vlieg in de ring op 2 meter',tk.s/8);if(tk.s>=8){tk.s=0;tk.f++;toon(760,.3);if(tk.f>3){const n=rec('hover'+ST.niv,+tk.t.toFixed(1),1);ring.visible=false;taak();klaarT('Alle vier de kanten',`Tijd ${tk.t.toFixed(1)} s${n?', nieuw record':', record '+ST.best['hover'+ST.niv]+' s'}.`)}}return}
  if(ST.oef=='ballon'){const c=V(...h.p).add(V(0,.19,0).applyQuaternion(H.quaternion)),up=V(0,1,0).applyQuaternion(H.quaternion);for(const b of ball)if(b.visible){const e=b.position.clone().sub(c),y=e.dot(up),r=Math.sqrt(Math.max(0,e.lengthSq()-y*y));if((r<.98&&Math.abs(y)<.24)||e.length()<.42){b.visible=false;tk.n++;knal(2600,.16,.9,'bandpass');for(let i=0;i<7;i++)puf(b.position.clone(),V((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5),b.material.color.getHex(),.10,.4,.9,0)}}
@@ -198,6 +198,7 @@ const isZ=x=>x&&x.connected&&x.axes.length>=4&&(x.mapping==='standard'||/frsky|o
 const kz={p:0,r:0,y:0,c:0};function invoer(dt){const s=h.st,m=MD[ST.stick];for(const k in Ss){s[m[k][0]]=Ss[k].x;s[m[k][1]]=Ss[k].y}
  const a=(n,p,q)=>{const d=(toets[p]?1:0)-(toets[q]?1:0);kz[n]=n==='c'&&h.mode===2&&ST.gas3!=='veert'?clamp(kz[n]+d*dt*1.6,-1,1):kz[n]+clamp(d-kz[n],-dt*5,dt*5);if(kz[n])s[n]=clamp(s[n]+kz[n],-1,1)};a('p','ArrowUp','ArrowDown');a('r','ArrowRight','ArrowLeft');a('y','KeyD','KeyA');a('c','KeyW','KeyS');
  try{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(isZ);if(g){const q=g.axes;if(g.mapping!=='standard'&&ST.zend==='aetr'){s.r=q[0];s.p=q[1];s.c=q[2];s.y=q[3]}else{s.y=q[0];s.c=-q[1];s.r=q[2];s.p=-q[3]}hud.classList.add('pad')}}catch(e){}
+ if(ST.om.includes('c'))s.c=-s.c;if(ST.om.includes('p'))s.p=-s.p;
  h.rescue=redt||!!toets.Space}
 let redt=false;{const b=$('red'),a=x=>e=>{e.preventDefault();e.stopPropagation();redt=x;b.classList.toggle('aan',x)};b.addEventListener('pointerdown',a(true));for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,a(false))}
 $('mot').onclick=()=>{h.motor=!h.motor;mot()};
@@ -205,7 +206,7 @@ const wissel=()=>{camM=(camM+1)%3;cam.up.set(0,1,0);cs=null};$('bC').onclick=wis
 // ---------- menu
 const keus=(el,L_,k)=>{el.innerHTML=L_.map(([v,a,b])=>`<button data-v="${v}" aria-pressed="${String(ST[k])===String(v)}"><b>${a}</b><small>${b}</small></button>`).join('');for(const b of el.children)b.onclick=()=>{ST[k]=k==='niv'?+b.dataset.v:b.dataset.v;bewaar();keus(el,L_,k);toon3()}};const toon3=()=>{$('lS').hidden=$('lP').hidden=+ST.niv!==2};
 keus($('rt'),Object.entries(OEF).map(([k,a])=>[k,...a]),'oef');keus($('rn'),NIV.map((a,i)=>[i,...a]),'niv');
-const sel=(i,k,f)=>{const e=$(i);e.value=ST[k];e.onchange=()=>{ST[k]=e.value;bewaar();f&&f()}};sel('oS','stick',label);sel('oL','licht',()=>licht(ST.licht));sel('oT','toer');sel('oG','zend');sel('oD','stijl');sel('oP','gas3');toon3();addEventListener('gamepadconnected',e=>{if(isZ(e.gamepad))$('lZ').hidden=false});{const e=$('oW');e.value=ST.wind;const f=()=>{ST.wind=+e.value;$('oWt').textContent=e.value+' m/s';bewaar()};e.oninput=f;f()}
+const sel=(i,k,f)=>{const e=$(i);e.value=ST[k];e.onchange=()=>{ST[k]=e.value;bewaar();f&&f()}};sel('oS','stick',label);sel('oL','licht',()=>licht(ST.licht));sel('oT','toer');sel('oG','zend');sel('oD','stijl');sel('oO','om');sel('oP','gas3');toon3();addEventListener('gamepadconnected',e=>{if(isZ(e.gamepad))$('lZ').hidden=false});{const e=$('oW');e.value=ST.wind;const f=()=>{ST.wind=+e.value;$('oWt').textContent=e.value+' m/s';bewaar()};e.oninput=f;f()}
 function menu(o){pauze=o;$('menu').hidden=!o;hud.hidden=o;if(o)cs=null;maat()}
 // volledig scherm: echt waar het kan, anders het beeld zelf dwars over het hele scherm
 const isVol=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);let volAan=false;
