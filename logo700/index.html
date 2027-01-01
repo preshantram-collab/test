@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>LOGO 700 vliegsim</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="LOGO 700"><meta name="theme-color" content="#10144a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icoon180.png"><link rel="icon" href="icoon192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--geel:#f6e11f;--rood:#f4491c;--blauw:#1c2280;--nacht:rgba(13,17,52,.74);--ink:#fff;--sl:max(12px,env(safe-area-inset-left,0px));--sr:max(12px,env(safe-area-inset-right,0px));--st:max(10px,env(safe-area-inset-top,0px));--sb:max(14px,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#7fb0dc;color:var(--ink);font:16px/1.4 "Saira Semi Condensed",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--geel);outline-offset:2px}
+#w{position:fixed;inset:0;container-type:size;overflow:hidden}
+#w.draai{inset:auto;left:0;top:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--sl:max(12px,env(safe-area-inset-top,0px));--sr:max(12px,env(safe-area-inset-bottom,0px));--st:max(10px,env(safe-area-inset-right,0px));--sb:max(14px,env(safe-area-inset-left,0px))}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#hud{position:absolute;inset:0;pointer-events:none}
+#tele{position:absolute;left:var(--sl);top:var(--st);display:flex;gap:14px;background:var(--nacht);border-radius:10px;padding:6px 14px 7px}
+#tele div{display:grid}#tele b{font-weight:700;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums;min-width:2.1em}#tele span{font-size:13px;color:#c9cdf0;line-height:1.15}
+#accu i{display:block;height:4px;border-radius:2px;background:#ffffff2b;margin-top:3px;overflow:hidden}#accu i::after{content:"";display:block;height:100%;width:var(--a,100%);background:var(--geel)}
+#knop{position:absolute;right:var(--sr);top:var(--st);display:flex;gap:8px;pointer-events:auto}
+.kn{min-width:48px;height:48px;border-radius:12px;background:var(--nacht);font-weight:600;padding:0 14px;display:grid;place-items:center}
+.kn svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.kn:active{background:var(--blauw)}
+#red{position:absolute;display:grid;place-items:center;pointer-events:auto;background:var(--rood);left:calc(50% + 4px);bottom:var(--sb);height:50px;padding:0 20px;font-weight:700;font-size:17px;border-radius:27px;touch-action:none}#red.aan{background:var(--geel);color:#16194f}
+#mot{position:absolute;pointer-events:auto;right:calc(50% + 4px);bottom:var(--sb);height:50px;border-radius:25px;white-space:nowrap}
+.stick{position:absolute;bottom:var(--sb);width:var(--d);height:var(--d);--d:min(168px,38cqw,46cqh);border-radius:50%;background:radial-gradient(circle,rgba(13,17,52,.28) 0 55%,rgba(13,17,52,.5) 100%);border:2px solid #ffffff66}
+.stick::before,.stick::after{content:"";position:absolute;background:#ffffff40}.stick::before{left:50%;top:9%;bottom:9%;width:1px}.stick::after{top:50%;left:9%;right:9%;height:1px}
+.stick i{position:absolute;z-index:1;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff8a8,var(--geel) 46%,#c9a900 100%);box-shadow:0 5px 12px #0007,inset 0 -3px 6px #0003}
+#sl{left:calc(var(--sl) + 6px)}#sr{right:calc(var(--sr) + 6px)}
+.stick em{position:absolute;top:-24px;left:0;right:0;text-align:center;font-style:normal;font-size:14px;font-weight:600;text-shadow:0 1px 4px #000a;white-space:nowrap}
+#taak{position:absolute;left:50%;top:calc(var(--st) + 60px);transform:translateX(-50%);text-align:center;background:var(--nacht);border-radius:12px;padding:8px 18px;max-width:min(92cqw,520px)}
+#taak b{display:block;font-size:20px;line-height:1.15}#taak span{font-size:15px;color:#e3e5ff}#taak i{display:block;height:5px;border-radius:3px;background:#ffffff2b;margin-top:6px;overflow:hidden}#taak i::after{content:"";display:block;height:100%;width:var(--v,0%);background:var(--geel)}
+#crash{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);background:var(--rood);border-radius:16px;padding:16px 22px;text-align:center;pointer-events:auto;width:min(88cqw,360px)}
+#crash.goed{background:var(--blauw)}#crash h2{margin:0;font-size:28px;line-height:1.1}#crash p{margin:6px 0 14px}#crash button{height:50px;border-radius:25px;background:#fff;color:#16194f;font-weight:700;padding:0 26px}
+#menu{position:absolute;inset:0;display:grid;align-content:end;padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(#0000 22%,rgba(16,20,74,.72) 42%,rgba(16,20,74,.95) 75%);overflow:auto;touch-action:pan-y}
+#menu>div{width:min(100%,920px);margin:auto auto 0}
+h1{margin:0;font-weight:800;font-size:clamp(42px,9cqw,76px);line-height:.95;text-shadow:0 3px 18px #0006}
+#menu p{margin:6px 0 14px;max-width:56ch;text-shadow:0 1px 6px #0008}
+.rij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.rij button{background:rgba(255,255,255,.13);border-radius:12px;padding:10px 12px;text-align:left;min-height:62px;line-height:1.2}.rij b{display:block;font-size:18px}.rij small{font-size:14px;color:#dfe1ff}
+.rij button[aria-pressed=true]{background:var(--geel);color:#15184c}.rij button[aria-pressed=true] small{color:#33366f}
+#rn{grid-template-columns:repeat(3,minmax(0,1fr))}
+#opt{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}#opt label{display:flex;gap:8px;align-items:center;font-size:15px}#opt select{background:rgba(255,255,255,.16);border-radius:8px;height:44px;padding:0 10px;font-size:16px}#opt option{color:#111}#opt input[type=range]{width:110px;accent-color:var(--geel);height:44px}
+#go{width:100%;height:60px;border-radius:30px;background:var(--rood);font-size:22px;font-weight:700}#go:disabled{background:#ffffff38}
+@container(max-width:600px){.rij{grid-template-columns:repeat(2,minmax(0,1fr))}#rn{grid-template-columns:repeat(3,minmax(0,1fr))}#rn button{padding:9px 8px}#rn small{font-size:13px}#tele{gap:9px;padding:5px 10px 6px}#tele b{font-size:16px}.kn{min-width:44px;height:44px;padding:0 10px}#knop{gap:6px;top:calc(var(--st) + 54px)}#taak{top:calc(var(--st) + 108px)}#red,#mot{bottom:calc(var(--sb) + min(168px,38cqw) + 40px)}}
+@container(max-height:460px){#menu{background:linear-gradient(90deg,rgba(16,20,74,.88),rgba(16,20,74,.6) 42%,#0000 62%);align-content:center}#menu>div{margin:auto 0;width:min(100%,440px)}h1{font-size:36px;margin-bottom:8px}#menu p.ok{display:none}.rij{margin-bottom:6px;gap:6px}.rij button{min-height:44px;padding:4px 6px;text-align:center}.rij small{display:none}.rij b{font-size:15px}#opt{margin-bottom:8px;gap:6px 12px}#opt label{font-size:14px;gap:6px}#opt select{height:40px;font-size:16px;max-width:176px}#opt input[type=range]{height:40px;width:84px}#go{height:48px;font-size:19px}#taak{top:var(--st);padding:5px 14px}#taak b{font-size:17px}#tele .mk{display:none}}
+</style></head><body>
+<div id="w">
+<canvas id="c" aria-label="3D-beeld van de helikopter boven het vliegveld"></canvas>
+<div id="hud" hidden>
+ <div id="tele"><div><b id="tR">0</b><span>tpm</span></div><div><b id="tH">0</b><span>m hoog</span></div><div><b id="tV">0</b><span>km/h</span></div><div class="mk"><b id="tA">0</b><span>ampère</span></div><div id="accu"><b id="tB">100%</b><span>accu</span><i></i></div></div>
+ <div id="knop">
+  <button class="kn" id="bF" aria-label="Volledig scherm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="kn" id="bC" aria-label="Camera wisselen"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+  <button class="kn" id="bR" aria-label="Opnieuw klaarzetten"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button>
+  <button class="kn" id="bM" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+ <div id="taak" hidden><b></b><span></span><i></i></div>
+ <div class="stick" id="sl"><em></em><i></i></div><div class="stick" id="sr"><em></em><i></i></div>
+ <button id="red">Redding</button><button id="mot" class="kn">Motor uit</button>
+ <div id="crash" hidden><h2></h2><p></p><button>Opnieuw</button></div>
+</div>
+<div id="menu"><div>
+ <h1>LOGO 700</h1><p id="uitleg">Vliegen met je eigen heli. Het model laden…</p>
+ <div class="rij" id="rt"></div><div class="rij" id="rn"></div>
+ <div id="opt"><label>Sticks <select id="oS"><option value="2">Mode 2 (gas links)</option><option value="1">Mode 1 (gas rechts)</option><option value="3">Mode 3</option><option value="4">Mode 4</option></select></label><label>Licht <select id="oL"><option value="dag">Middag</option><option value="avond">Avondzon</option></select></label><label>Wind <input type="range" id="oW" min="0" max="9" step="1" value="2"><output id="oWt">2 m/s</output></label><label>Toeren <select id="oT"><option>1700</option><option selected>1900</option><option>2100</option></select></label><label id="lS">3D-stijl <select id="oD"><option value="soepel">Soepel</option><option value="normaal">Normaal</option><option value="hard">Hard</option></select></label><label id="lP">Gas in 3D <select id="oP"><option value="blijft">Blijft staan</option><option value="veert">Veert terug</option></select></label><label id="lZ" hidden>Zender <select id="oG"><option value="aetr">AETR</option><option value="pad">Gamepad</option></select></label></div>
+ <button id="go" disabled>Laden…</button>
+</div></div>
+</div>
+<script src="phys.js"></script>
+<script src="model.js"></script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module" src="sim.js"></script>
+<script>addEventListener('load',()=>{const vol=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||navigator.standalone,ios=/iP(hone|od|ad)/.test(navigator.userAgent),e=document.createElement('p');if(vol||!ios)return;e.style.cssText='order:-1;background:#f6e11f;color:#15184c;border-radius:10px;padding:8px 12px;font-weight:600;text-shadow:none;margin:0 0 10px';e.textContent='Voor volledig scherm op iPhone: tik op Deel, kies "Zet op beginscherm" en start hem vanaf daar.';document.getElementById('opt').after(e)})</script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
